@@ -48,9 +48,15 @@ public sealed class FavoriteTarget
     public static FavoriteTarget FromAudiobook(string bookId) =>
         new() { ContentType = HistoryContentType.Audiobook, TargetId = bookId };
 
-    /// <summary>构造小说或漫画书架收藏目标。</summary>
-    /// <param name="bookId">小说或漫画 ID。</param>
+    /// <summary>构造小说书架收藏目标。</summary>
+    /// <param name="bookId">小说 ID。</param>
     /// <returns>小说收藏目标描述符。</returns>
     public static FavoriteTarget FromNovel(string bookId) =>
         new() { ContentType = HistoryContentType.Novel, TargetId = bookId };
+
+    /// <summary>构造漫画书架收藏目标。</summary>
+    /// <param name="comicId">漫画 ID。</param>
+    /// <returns>漫画收藏目标描述符。</returns>
+    public static FavoriteTarget FromComic(string comicId) =>
+        new() { ContentType = HistoryContentType.Novel, TargetId = comicId };
 }

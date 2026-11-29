@@ -90,21 +90,21 @@ public sealed partial class PhoenixReadApiClient
             cancellationToken
         );
 
-    /// <summary>获取当前客户端账号的小说与漫画阅读历史（服务端 book_type=0）。</summary>
+    /// <summary>获取当前客户端账号的小说与漫画阅读历史（服务端 book_type=0，返回 <see cref="BookHistoryItem"/> 联合类型）。</summary>
     /// <param name="offset">偏移量；首次请求使用 0，后续使用上一页的 NextOffset。</param>
     /// <param name="count">本页数量，范围为 1 到 50。</param>
     /// <param name="querySoftDeleted">是否包含已软删除的历史记录。</param>
     /// <param name="lastMinReadTimestampMilliseconds">只读取该时间之后的记录，0 表示不限制。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
-    /// <returns>小说与漫画阅读历史和分页状态。</returns>
-    public Task<HistoryPage<Novel>> GetNovelHistoryAsync(
+    /// <returns>小说或漫画阅读历史和分页状态。</returns>
+    public Task<HistoryPage<BookHistoryItem>> GetBookHistoryAsync(
         int offset = 0,
         int count = 20,
         bool querySoftDeleted = false,
         long lastMinReadTimestampMilliseconds = 0,
         CancellationToken cancellationToken = default
     ) =>
-        _history.GetNovelHistoryAsync(
+        _history.GetBookHistoryAsync(
             offset,
             count,
             querySoftDeleted,
@@ -177,6 +177,31 @@ public sealed partial class PhoenixReadApiClient
         IEnumerable<ProgressUpdate> updates,
         CancellationToken cancellationToken = default
     ) => _history.ReportProgressAsync(updates, cancellationToken);
+
+    /// <summary>查询单个作品的细粒度阅读或播放进度（走 read_progress/get/v）。</summary>
+    /// <param name="query">查询目标描述符（可通过 <see cref="ProgressQuery"/> 的静态工厂方法构造）。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>匹配到的精细进度记录；若服务端无记录则返回 null。</returns>
+    public async Task<ProgressRecord?> GetProgressAsync(
+        ProgressQuery query,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        IReadOnlyList<ProgressRecord> records = await _history
+            .GetProgressAsync([query], cancellationToken)
+            .ConfigureAwait(false);
+        return records.Count > 0 ? records[0] : null;
+    }
+
+    /// <summary>批量查询多个作品的细粒度阅读或播放进度（支持混合多种内容类型）。</summary>
+    /// <param name="queries">待查询的目标描述符集合。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>服务端返回的精细进度记录列表。</returns>
+    public Task<IReadOnlyList<ProgressRecord>> GetProgressAsync(
+        IEnumerable<ProgressQuery> queries,
+        CancellationToken cancellationToken = default
+    ) => _history.GetProgressAsync(queries, cancellationToken);
 
     /// <summary>批量删除一条或多条阅读/观看历史（支持在同一次请求中混合多种类型）。</summary>
     /// <param name="entries">待删除的历史条目集合（可通过 <see cref="HistoryDeleteEntry"/> 的静态工厂方法构造）。</param>

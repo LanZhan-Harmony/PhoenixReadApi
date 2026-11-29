@@ -146,7 +146,7 @@ internal sealed class FollowService : PhoenixFeatureService
                     IsVerified = tag.IsBlueVip,
                     IsCreator = isCreator,
                     CreatorRoles = roles,
-                    CanFollow = relation.CanFollow,
+                    CanFollow = relation.CanFollow ?? true,
                     IsFollowing = relation.RelationType is 2 or 4,
                 }
             );

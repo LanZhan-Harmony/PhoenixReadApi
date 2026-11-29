@@ -96,19 +96,7 @@ internal static class DramaMapper
             detail?.Description,
             albumInfo?.Intro
         );
-        string cover = ValueNormalizer.First(
-            value.SeriesCover,
-            value.Cover,
-            value.CoverUrl,
-            value.ThumbUrl,
-            value.ExpandThumbUrl,
-            detail?.SeriesCover,
-            detail?.Cover,
-            detail?.CoverUrl,
-            detail?.ThumbUrl,
-            detail?.ExpandThumbUrl,
-            albumInfo?.Cover
-        );
+        string cover = ResolveCover(value);
         string score = ValueNormalizer.First(
             value.FinalScoreV2,
             value.FinalScore,
@@ -181,6 +169,25 @@ internal static class DramaMapper
             FollowCount = followCount,
             LikeCount = likeCount,
         };
+    }
+
+    internal static string ResolveCover(DramaDto value)
+    {
+        var detail = value.VideoDetail;
+        var albumInfo = value.AlbumInfo;
+        return ValueNormalizer.First(
+            value.SeriesCover,
+            value.Cover,
+            value.CoverUrl,
+            value.ThumbUrl,
+            value.ExpandThumbUrl,
+            detail?.SeriesCover,
+            detail?.Cover,
+            detail?.CoverUrl,
+            detail?.ThumbUrl,
+            detail?.ExpandThumbUrl,
+            albumInfo?.Cover
+        );
     }
 
     internal static Drama FromRelatedDrama(

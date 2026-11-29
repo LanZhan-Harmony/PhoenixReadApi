@@ -196,7 +196,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
         return BuildSearchPage(parsed.Discussions, parsed);
     }
 
-    internal async Task<SearchPage<Novel>> SearchNovelsAsync(
+    internal async Task<SearchPage<BookSearchItem>> SearchBooksAsync(
         string keyword,
         int offset,
         int count,
@@ -215,7 +215,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
                 cancellationToken
             )
             .ConfigureAwait(false);
-        return BuildSearchPage(parsed.Novels, parsed);
+        return BuildSearchPage(parsed.Books, parsed);
     }
 
     internal async Task<SearchPage<User>> SearchUsersAsync(
@@ -1532,7 +1532,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                     video.Intro,
                                     string.Empty
                                 ),
-                                CoverUrl = ValueNormalizer.First(video.SeriesCover, string.Empty),
+                                CoverUrl = DramaMapper.ResolveCover(video),
                                 DurationSeconds = Math.Max(0, video.DurationSeconds),
                             };
                             result.ShortVideos.Add(shortVideo);
@@ -1587,13 +1587,18 @@ internal sealed partial class SearchService : PhoenixFeatureService
 
                     bool isAudio =
                         tabType == "2"
+                        || book.BookType == "1"
                         || book.Genre == "4"
-                        || !string.IsNullOrWhiteSpace(book.AudioThumbUri);
+                        || book.GenreType == 1;
 
-                    if (isAudio && seenAudiobooks is not null)
+                    if (isAudio && (seenAudiobooks is not null || seenNovels is not null))
                     {
-                        if (seenAudiobooks.Add(book.BookId))
+                        bool addedAudio = seenAudiobooks is not null && seenAudiobooks.Add(book.BookId);
+                        bool addedBook = seenNovels is not null && seenNovels.Add(book.BookId);
+                        if (addedAudio || addedBook)
                         {
+                            (NovelCreationStatus status, string statusText) =
+                                ValueNormalizer.NovelStatus(book.CreationStatus);
                             Audiobook audiobook = new()
                             {
                                 Id = book.BookId,
@@ -1601,8 +1606,8 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                 Author = book.Author,
                                 Description = book.Abstract,
                                 Category = book.Category,
-                                Status = MapNovelStatus(book.CreationStatus),
-                                StatusText = book.CreationStatus,
+                                Status = status,
+                                StatusText = statusText,
                                 CoverUrl = ValueNormalizer.First(
                                     book.AudioThumbUrlHd,
                                     book.AudioThumbUri,
@@ -1619,40 +1624,69 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                         .Where(static s => !string.IsNullOrWhiteSpace(s)),
                                 ],
                             };
-                            result.Audiobooks.Add(audiobook);
-                            result.Comprehensive.Add(audiobook);
+                            if (addedAudio)
+                            {
+                                result.Audiobooks.Add(audiobook);
+                                result.Comprehensive.Add(audiobook);
+                            }
+
+                            if (addedBook)
+                            {
+                                result.Books.Add(audiobook);
+                            }
                         }
 
-                        if (tabType == "2")
-                        {
-                            continue;
-                        }
+                        continue;
                     }
 
+                    bool isComic = book.GenreType == 110 || book.Genre == "1";
                     if (seenNovels is not null && seenNovels.Add(book.BookId))
                     {
-                        Novel novel = new()
+                        IReadOnlyList<string> tags =
+                        [
+                            .. book
+                                .Tags.Select(static t => t.Name)
+                                .Where(static s => !string.IsNullOrWhiteSpace(s)),
+                        ];
+
+                        (NovelCreationStatus status, string statusText) =
+                            ValueNormalizer.NovelStatus(book.CreationStatus);
+                        if (isComic)
                         {
-                            Id = book.BookId,
-                            Title = book.BookName,
-                            ShortTitle = book.BookShortName,
-                            Author = book.Author,
-                            Description = book.Abstract,
-                            Status = MapNovelStatus(book.CreationStatus),
-                            StatusText = book.CreationStatus,
-                            CoverUrl = book.CoverUrl,
-                            SerialCount = book.SerialCount,
-                            ReadCount = book.ReadCount,
-                            Tags =
-                            [
-                                .. book
-                                    .Tags.Select(static t => t.Name)
-                                    .Where(static s => !string.IsNullOrWhiteSpace(s)),
-                            ],
-                        };
-                        result.Novels.Add(novel);
-                        if (!isAudio)
+                            Comic comic = new()
+                            {
+                                Id = book.BookId,
+                                Title = book.BookName,
+                                ShortTitle = book.BookShortName,
+                                Author = book.Author,
+                                Description = book.Abstract,
+                                Status = status,
+                                StatusText = statusText,
+                                CoverUrl = book.CoverUrl,
+                                SerialCount = book.SerialCount,
+                                ReadCount = book.ReadCount,
+                                Tags = tags,
+                            };
+                            result.Books.Add(comic);
+                            result.Comprehensive.Add(comic);
+                        }
+                        else
                         {
+                            Novel novel = new()
+                            {
+                                Id = book.BookId,
+                                Title = book.BookName,
+                                ShortTitle = book.BookShortName,
+                                Author = book.Author,
+                                Description = book.Abstract,
+                                Status = status,
+                                StatusText = statusText,
+                                CoverUrl = book.CoverUrl,
+                                SerialCount = book.SerialCount,
+                                ReadCount = book.ReadCount,
+                                Tags = tags,
+                            };
+                            result.Books.Add(novel);
                             result.Comprehensive.Add(novel);
                         }
                     }
@@ -1786,14 +1820,6 @@ internal sealed partial class SearchService : PhoenixFeatureService
         };
     }
 
-    private static NovelCreationStatus MapNovelStatus(string? status) =>
-        status switch
-        {
-            "0" => NovelCreationStatus.Completed,
-            "1" => NovelCreationStatus.Ongoing,
-            _ => NovelCreationStatus.Unknown,
-        };
-
     private sealed class ParsedSearchTabData
     {
         public List<ComprehensiveSearchItem> Comprehensive { get; } = [];
@@ -1802,7 +1828,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
         public List<ShortVideo> ShortVideos { get; } = [];
         public List<VideoSearchItem> Videos { get; } = [];
         public List<Post> Discussions { get; } = [];
-        public List<Novel> Novels { get; } = [];
+        public List<BookSearchItem> Books { get; } = [];
         public List<User> Users { get; } = [];
         public List<Audiobook> Audiobooks { get; } = [];
         public int Offset { get; set; }

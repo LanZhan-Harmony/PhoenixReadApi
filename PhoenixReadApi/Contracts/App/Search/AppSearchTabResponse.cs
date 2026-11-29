@@ -131,6 +131,10 @@ internal sealed class AppSearchBookDto
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string Genre { get; init; } = string.Empty;
 
+    [JsonPropertyName("genre_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int GenreType { get; init; }
+
     [JsonPropertyName("book_type")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string BookType { get; init; } = string.Empty;

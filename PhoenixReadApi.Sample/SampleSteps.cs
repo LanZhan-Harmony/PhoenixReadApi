@@ -354,7 +354,12 @@ internal static partial class SampleSteps
         UserWorkPage? userWorks = await TryWhenIdAsync(
             "GetUserWorksAsync",
             context.ProfileUserId,
-            id => client.GetUserWorksAsync(id, new UserWorksQuery { Count = 10 }, cancellationToken)
+            id =>
+                client.GetUserWorksAsync(
+                    id,
+                    new UserWorksQuery { SubTab = UserWorkSubTab.Reservation, Count = 10 },
+                    cancellationToken
+                )
         );
         PrintCount("  用户作品", userWorks?.Items.Count);
 

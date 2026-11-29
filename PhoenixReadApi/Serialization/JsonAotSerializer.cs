@@ -145,6 +145,8 @@ namespace PhoenixReadApi.Internal.Serialization;
 [JsonSerializable(typeof(AppPlayerBatchDetailPayload))]
 [JsonSerializable(typeof(AppPlayerSeriesEntry))]
 [JsonSerializable(typeof(AppReadHistoryUpdatePayload))]
+[JsonSerializable(typeof(AppReadProgressGetData))]
+[JsonSerializable(typeof(AppReadProgressGetPayload))]
 [JsonSerializable(typeof(AppReadProgressUploadPayload))]
 [JsonSerializable(typeof(AppReplyAddData))]
 [JsonSerializable(typeof(AppReplyBusinessParameter))]

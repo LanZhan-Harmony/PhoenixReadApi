@@ -2,6 +2,7 @@ using System.Globalization;
 using PhoenixReadApi.Internal.Contracts.App.Catalog;
 using PhoenixReadApi.Internal.Features.Shared;
 using PhoenixReadApi.Internal.Infrastructure.Runtime;
+using PhoenixReadApi.Internal.Serialization;
 
 namespace PhoenixReadApi.Internal.Features.Catalog;
 
@@ -56,19 +57,9 @@ internal sealed class NovelCategoryService : PhoenixFeatureService
                     ),
                 ];
 
-            NovelCreationStatus status = dto.CreationStatus switch
-            {
-                "1" => NovelCreationStatus.Ongoing,
-                "2" => NovelCreationStatus.Completed,
-                _ => NovelCreationStatus.Unknown,
-            };
-
-            string statusText = dto.CreationStatus switch
-            {
-                "1" => "连载中",
-                "2" => "已完结",
-                _ => string.Empty,
-            };
+            (NovelCreationStatus status, string statusText) = ValueNormalizer.NovelStatus(
+                dto.CreationStatus
+            );
 
             books.Add(
                 new Novel

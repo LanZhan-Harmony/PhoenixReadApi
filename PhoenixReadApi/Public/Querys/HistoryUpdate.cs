@@ -137,6 +137,17 @@ public sealed class HistoryUpdate
             UpdatedAtUnixMilliseconds = Math.Max(0, updatedAtUnixMilliseconds),
         };
 
+    /// <summary>构造漫画阅读历史记录上报条目。</summary>
+    /// <param name="comicId">漫画 ID。</param>
+    /// <param name="chapterIndex">从 0 开始的章节序号。</param>
+    /// <param name="updatedAtUnixMilliseconds">最近阅读时间（Unix 毫秒）；0 表示当前时间。</param>
+    /// <returns>漫画阅读历史记录上报描述符。</returns>
+    public static HistoryUpdate FromComic(
+        string comicId,
+        int chapterIndex = 0,
+        long updatedAtUnixMilliseconds = 0
+    ) => FromNovel(comicId, chapterIndex, updatedAtUnixMilliseconds);
+
     /// <summary>构造有声听书历史记录上报条目。</summary>
     /// <param name="bookId">书籍主 ID。</param>
     /// <param name="listenBookId">听书资源 ID（<c>listen_book_id</c>）。</param>

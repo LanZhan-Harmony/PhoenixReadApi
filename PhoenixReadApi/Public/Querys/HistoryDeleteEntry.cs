@@ -60,9 +60,13 @@ public sealed class HistoryDeleteEntry
     public static HistoryDeleteEntry FromPost(string postId) =>
         new() { ContentType = HistoryContentType.Post, TargetId = postId };
 
-    /// <summary>构造删除小说或漫画历史的条目。</summary>
+    /// <summary>构造删除小说历史的条目。</summary>
     public static HistoryDeleteEntry FromNovel(string bookId) =>
         new() { ContentType = HistoryContentType.Novel, TargetId = bookId };
+
+    /// <summary>构造删除漫画历史的条目。</summary>
+    public static HistoryDeleteEntry FromComic(string comicId) =>
+        new() { ContentType = HistoryContentType.Novel, TargetId = comicId };
 
     /// <summary>构造删除有声听书历史的条目。</summary>
     public static HistoryDeleteEntry FromAudiobook(string bookId, string listenBookId = "") =>
@@ -86,6 +90,7 @@ public sealed class HistoryDeleteEntry
             ),
             Post p => FromPost(p.Id),
             Novel n => FromNovel(n.Id),
+            Comic c => FromComic(c.Id),
             Audiobook ab => FromAudiobook(ab.Id, ab.ListenBookId),
             _ => throw new NotSupportedException($"不支持的历史记录目标类型: {typeof(T).Name}"),
         };

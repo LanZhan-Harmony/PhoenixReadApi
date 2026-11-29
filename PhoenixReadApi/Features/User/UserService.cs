@@ -240,16 +240,10 @@ internal sealed class UserService : PhoenixFeatureService
                 break;
             }
         }
-        Task<AppUserProfileData?> worksTask =
+        Task<UserWorkPage> worksTask =
             worksTabType != 0
-                ? LoadProfileTabAsync(
-                    user.Id,
-                    worksTabType,
-                    PageSize,
-                    string.Empty,
-                    cancellationToken
-                )
-                : Task.FromResult<AppUserProfileData?>(null);
+                ? GetWorksAsync(user.Id, new UserWorksQuery { Count = PageSize }, cancellationToken)
+                : Task.FromResult(new UserWorkPage());
 
         Task<CirclePage> circleTask = tabTypes.Contains((int)UserProfileTabType.Circle)
             ? _circleService.GetUserCircleAsync(user.Id, string.Empty, PageSize, cancellationToken)
@@ -265,7 +259,7 @@ internal sealed class UserService : PhoenixFeatureService
 
         await Task.WhenAll(worksTask, circleTask, collectionsTask, likesTask).ConfigureAwait(false);
 
-        AppUserProfileData? worksData = await worksTask.ConfigureAwait(false);
+        UserWorkPage worksPage = await worksTask.ConfigureAwait(false);
         CirclePage circlePage = await circleTask.ConfigureAwait(false);
         AppUserShelfData? collections = await collectionsTask.ConfigureAwait(false);
         AppUserActionData? likes = await likesTask.ConfigureAwait(false);
@@ -318,8 +312,10 @@ internal sealed class UserService : PhoenixFeatureService
             || actorRoles.Any(static r => r.Contains("演员", StringComparison.OrdinalIgnoreCase))
             || worksTabType != 0;
 
-        IReadOnlyList<UserWork> works = MapWorks(worksData);
-        long worksTotal = worksTabType != 0 ? TabTotal(metadata, worksTabType) : 0;
+        long worksTotal = Math.Max(
+            worksTabType != 0 ? TabTotal(metadata, worksTabType) : 0,
+            worksPage.Total
+        );
 
         string bgCover = ValueNormalizer.First(ugc?.BgCover, ugcResponse?.Data?.BgCover);
 
@@ -356,12 +352,12 @@ internal sealed class UserService : PhoenixFeatureService
             CanFollow = ugc?.UserRelation?.CanFollow ?? true,
             IsFollowing = ugc?.UserRelation?.RelationType is 2 or 4,
             BackgroundCoverUrl = bgCover,
-            Works = works,
+            Works = worksPage.Items,
             WorksPage = new UserWorkPage
             {
-                Items = works,
-                Cursor = worksData?.ListInfo?.Cursor ?? string.Empty,
-                HasMore = worksData?.ListInfo?.HasMore ?? false,
+                Items = worksPage.Items,
+                Cursor = worksPage.Cursor,
+                HasMore = worksPage.HasMore,
                 Total = worksTotal,
             },
             Collections = MapFavorites(collections),
@@ -410,34 +406,6 @@ internal sealed class UserService : PhoenixFeatureService
             // 非致命降级：主账号资料接口若未返回，不阻断主页其余内容呈现
             return null;
         }
-    }
-
-    private async Task<AppUserProfileData?> LoadProfileTabAsync(
-        string userId,
-        int tabType,
-        int count,
-        string cursor,
-        CancellationToken cancellationToken
-    )
-    {
-        AppUserProfilePayload payload = new()
-        {
-            Count = count,
-            Cursor = cursor,
-            TabType = tabType,
-            TargetUserId = userId,
-        };
-        AppResponse<AppUserProfileData> response = await _appTransport
-            .PostAsync<AppUserProfilePayload, AppUserProfileData>(
-                "/novel/commentapi/user/profile/" + userId + "/v1",
-                payload,
-                commentRequest: true,
-                cancellationToken,
-                commentSource: 1506,
-                serverChannel: null
-            )
-            .ConfigureAwait(false);
-        return response.Data;
     }
 
     private async Task<AppUserShelfData?> LoadCollectionsAsync(

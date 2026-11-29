@@ -281,11 +281,22 @@ foreach (VideoSearchItem item in videoSearch.Items)
     }
 }
 
-// 3. 搜索原著小说
-SearchPage<Novel> novelSearch = await client.SearchNovelsAsync("逆袭", offset: 0, count: 10, cancellationToken: cts.Token);
-foreach (Novel novel in novelSearch.Items)
+// 3. 搜索书籍（返回小说 Novel、漫画 Comic 或有声听书 Audiobook 联合类型）
+SearchPage<BookSearchItem> bookSearch = await client.SearchBooksAsync("逆袭", offset: 0, count: 10, cancellationToken: cts.Token);
+foreach (BookSearchItem item in bookSearch.Items)
 {
-    Console.WriteLine($"原著小说: 《{novel.Title}》 作者: {novel.Author} (连载: {novel.StatusText})");
+    switch (item.Value)
+    {
+        case Novel novel:
+            Console.WriteLine($"小说: 《{novel.Title}》 作者: {novel.Author}");
+            break;
+        case Comic comic:
+            Console.WriteLine($"漫画: 《{comic.Title}》 作者: {comic.Author}");
+            break;
+        case Audiobook audio:
+            Console.WriteLine($"有声书: 《{audio.Title}》");
+            break;
+    }
 }
 
 // 4. 搜索明星演职人员
@@ -487,7 +498,7 @@ if (reviews.Items.FirstOrDefault() is { } firstReview)
 ### 6. 书架、阅读历史与播放进度
 
 ```csharp
-// 查询个人短剧观看历史（另有 GetVideoAlbumHistoryAsync / GetShortVideoHistoryAsync / GetPostHistoryAsync / GetNovelHistoryAsync / GetAudiobookHistoryAsync）
+// 查询个人短剧观看历史（另有 GetVideoAlbumHistoryAsync / GetShortVideoHistoryAsync / GetPostHistoryAsync / GetBookHistoryAsync / GetAudiobookHistoryAsync）
 HistoryPage<Drama> history = await client.GetDramaHistoryAsync(cancellationToken: cts.Token);
 
 // 上报粗粒度阅读/观看历史（支持短剧、合集、短视频、图文、小说、有声书）

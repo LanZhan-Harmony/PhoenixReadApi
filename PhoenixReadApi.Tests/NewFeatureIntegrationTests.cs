@@ -192,15 +192,15 @@ public sealed class NewFeatureIntegrationTests
             await Assert.That(secondPage.Items).IsNotNull();
         }
 
-        // 2. 原著小说搜索
-        SearchPage<Novel> novelSearch = await SharedScenario.Client.SearchNovelsAsync(
+        // 2. 书籍搜索（小说 / 漫画 / 有声书联合类型）
+        SearchPage<BookSearchItem> bookSearch = await SharedScenario.Client.SearchBooksAsync(
             "逆袭",
             count: 10,
             cancellationToken: timeout.Token
         );
 
-        await Assert.That(novelSearch).IsNotNull();
-        await Assert.That(novelSearch.Items).IsNotNull();
+        await Assert.That(bookSearch).IsNotNull();
+        await Assert.That(bookSearch.Items).IsNotNull();
 
         // 3. 用户/演员搜索
         SearchPage<User> userSearch = await SharedScenario.Client.SearchUsersAsync(

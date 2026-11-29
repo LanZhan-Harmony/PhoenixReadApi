@@ -35,12 +35,19 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _favorite.GetPostFavoritesAsync(offset, count, cancellationToken);
 
-    /// <summary>获取当前客户端账号书架中收藏的小说列表（服务端 book_type=0，全量返回）。</summary>
+    /// <summary>获取当前客户端账号书架中收藏的小说列表（服务端 book_type=0 且非漫画，全量返回）。</summary>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>收藏的小说列表。</returns>
     public Task<IReadOnlyList<Novel>> GetNovelFavoritesAsync(
         CancellationToken cancellationToken = default
     ) => _favorite.GetNovelFavoritesAsync(cancellationToken);
+
+    /// <summary>获取当前客户端账号书架中收藏的漫画列表（服务端 book_type=0 且 genre_type=110，全量返回）。</summary>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>收藏的漫画列表。</returns>
+    public Task<IReadOnlyList<Comic>> GetComicFavoritesAsync(
+        CancellationToken cancellationToken = default
+    ) => _favorite.GetComicFavoritesAsync(cancellationToken);
 
     /// <summary>获取当前客户端账号书架中收藏的有声听书列表（服务端 book_type=1，全量返回）。</summary>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>

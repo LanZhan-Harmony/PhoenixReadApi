@@ -222,8 +222,9 @@ internal static partial class SampleSteps
                 }
             }
 
-            IReadOnlyList<RelatedWorkItem>? related = await TryAsync("GetDramaRelatedWorksAsync", () =>
-                client.GetDramaRelatedWorksAsync(sampleDrama.Id, cancellationToken)
+            IReadOnlyList<RelatedWorkItem>? related = await TryAsync(
+                "GetDramaRelatedWorksAsync",
+                () => client.GetDramaRelatedWorksAsync(sampleDrama.Id, cancellationToken)
             );
             PrintCount("  相关作品数", related?.Count);
             if (related?.Count > 0)
@@ -238,13 +239,18 @@ internal static partial class SampleSteps
                     }
                     else if (item.Value is Novel novel)
                     {
-                        Console.WriteLine($"     - 原著小说: 《{novel.Title}》 - 作者: {novel.Author}");
+                        Console.WriteLine(
+                            $"     - 原著小说: 《{novel.Title}》 - 作者: {novel.Author}"
+                        );
                     }
                 }
             }
 
             RecommendationFeedPage? guessYouLike = await TryAsync("GetDramaGuessYouLikeAsync", () =>
-                client.GetDramaGuessYouLikeAsync(sampleDrama.Id, cancellationToken: cancellationToken)
+                client.GetDramaGuessYouLikeAsync(
+                    sampleDrama.Id,
+                    cancellationToken: cancellationToken
+                )
             );
             PrintCount("  猜你喜欢数", guessYouLike?.Items.Count);
         }
@@ -253,12 +259,20 @@ internal static partial class SampleSteps
         // 功能展示 7: 跨模态搜索
         // ==========================================
         SearchPage<VideoSearchItem>? videoSearch = await TryAsync("SearchVideosAsync", () =>
-            client.SearchVideosAsync("娇女诡爱畸恋", count: 20, cancellationToken: cancellationToken)
+            client.SearchVideosAsync(
+                "娇女诡爱畸恋",
+                count: 20,
+                cancellationToken: cancellationToken
+            )
         );
         PrintCount("  搜索视频结果数", videoSearch?.Items.Count);
         SearchPage<User>? userSearch = await TryAsync("SearchUsersAsync", () =>
             client.SearchUsersAsync("请君入我怀", count: 20, cancellationToken: cancellationToken)
         );
         PrintCount("  搜索用户结果数", userSearch?.Items.Count);
+        SearchPage<BookSearchItem>? bookSearch = await TryAsync("SearchBooksAsync", () =>
+            client.SearchBooksAsync("请君入我怀", count: 20, cancellationToken: cancellationToken)
+        );
+        PrintCount("  搜索书籍结果数", bookSearch?.Items.Count);
     }
 }

@@ -88,7 +88,7 @@ public sealed class AlbumAndShortVideoTests
                           "series_id": 7689008778074655806,
                           "series_id_str": "7689008778074655806",
                           "series_title": "独立短视频",
-                          "series_cover": "https://example.com/short-cover.jpg",
+                          "thumb_url": "https://example.com/short-cover.jpg",
                           "content_type": 1001,
                           "duration": 189
                         }
@@ -156,6 +156,7 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(shortHit).IsNotNull();
         await Assert.That(albumHit!.Id).IsEqualTo("7706480483017690137");
         await Assert.That(shortHit!.VideoId).IsEqualTo("7689008778074655806");
+        await Assert.That(shortHit.CoverUrl).IsEqualTo("https://example.com/short-cover.jpg");
         await Assert.That(shortHit.DurationSeconds).IsEqualTo(189);
 
         VideoAlbumDetails albumDetails = await client.GetVideoAlbumDetailsAsync(albumHit.Id);
@@ -395,10 +396,10 @@ public sealed class AlbumAndShortVideoTests
         using HttpClient httpClient = new(handler);
         using PhoenixReadApiClient client = new(httpClient);
 
-        var novelPage = await client.GetNovelHistoryAsync();
-        await Assert.That(novelPage.Items.Count).IsEqualTo(2);
-        await Assert.That(novelPage.Items[0].Target.Id).IsEqualTo("7486750519621323800");
-        await Assert.That(novelPage.Items[1].Target.Tags.Contains("漫画")).IsTrue();
+        var bookPage = await client.GetBookHistoryAsync();
+        await Assert.That(bookPage.Items.Count).IsEqualTo(2);
+        await Assert.That((bookPage.Items[0].Target.Value as Novel)?.Id).IsEqualTo("7486750519621323800");
+        await Assert.That((bookPage.Items[1].Target.Value as Comic)?.Id).IsEqualTo("7680864609909083198");
 
         var audioPage = await client.GetAudiobookHistoryAsync();
         await Assert.That(audioPage.Items.Count).IsEqualTo(1);
@@ -979,6 +980,242 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(progressReq.Body).Contains("\"books\":[");
         await Assert.That(progressReq.Body).Contains("\"start_container_index\":44");
         await Assert.That(progressReq.Body).Contains("\"player_cumulative_total_duration\":143986");
+    }
+
+    [Test]
+    public async Task SearchBooks_GetComicFavorites_AndGetProgress_MapExpectedTypes()
+    {
+        const string searchBooksJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "search_tabs": [
+                {
+                  "tab_type": "1",
+                  "data": [
+                    {
+                      "book_data": [
+                        {
+                          "book_id": "7181811308424072249",
+                          "book_name": "请君入我怀",
+                          "genre": "0",
+                          "genre_type": 0,
+                          "book_type": "0",
+                          "creation_status": "0",
+                          "audio_thumb_uri": "https://example.com/novel-audio-thumb.png"
+                        },
+                        {
+                          "book_id": "7680864609909083198",
+                          "book_name": "请君入我怀漫画",
+                          "genre": "1",
+                          "genre_type": 110,
+                          "book_type": "0",
+                          "creation_status": "1",
+                          "audio_thumb_uri": "https://example.com/comic-thumb.png"
+                        },
+                        {
+                          "book_id": "7259706204455373885",
+                          "book_name": "和离当天有声版",
+                          "genre": "4",
+                          "genre_type": 1,
+                          "book_type": "1",
+                          "creation_status": "2",
+                          "audio_thumb_uri": "https://example.com/audio-thumb.png"
+                        }
+                      ]
+                    }
+                  ],
+                  "has_more": false
+                }
+              ]
+            }
+            """;
+
+        const string shelfJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "data": {
+                "book_shelf_info_all": [
+                  { "book_id": "7414011485757639704", "book_type": 0, "genre_type": 0, "serial_count": "515" },
+                  { "book_id": "7680864609909083198", "book_type": 0, "genre_type": 110, "serial_count": "48" },
+                  { "book_id": "7181811308424072249", "book_type": 1, "genre_type": 1, "serial_count": "471" }
+                ]
+              }
+            }
+            """;
+
+        const string progressGetJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "data": [
+                {
+                  "book_id": "7414011485757639704",
+                  "book_type": "0",
+                  "genre_type": "0",
+                  "item_id": "7414011725348864536",
+                  "title": "第1章 魂瓶",
+                  "real_chapter_order": "1",
+                  "page_progress_rate": "0.0011",
+                  "progress_rate": "0.0019",
+                  "paragraph_id": "44",
+                  "paragraph_offset": "0",
+                  "progress_pos_info_v2": {
+                    "start_container_index": 44,
+                    "start_element_index": 0,
+                    "start_element_offset": 0
+                  },
+                  "read_timestamp_ms": "1795783728431"
+                }
+              ],
+              "video_data": [
+                {
+                  "series_id": "7706480483017690137",
+                  "vid": "7712411168609946686",
+                  "vid_index": 56,
+                  "last_watch_time": 1795878892370,
+                  "current_play_time": 0,
+                  "current_total_time": 93000,
+                  "book_type": 3,
+                  "player_cumulative_total_duration": 710597
+                }
+              ]
+            }
+            """;
+
+        string? capturedProgressGetBody = null;
+        using MockHandler handler = new(
+            (req, body) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("/search/tab/v"))
+                {
+                    return searchBooksJson;
+                }
+                if (path.Contains("/bookshelf/list/v"))
+                {
+                    return shelfJson;
+                }
+                if (path.Contains("/read_progress/get/v"))
+                {
+                    capturedProgressGetBody = body;
+                    return progressGetJson;
+                }
+                return """{"code":0,"message":"SUCCESS"}""";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        SearchPage<BookSearchItem> books = await client.SearchBooksAsync("请君入我怀");
+        await Assert.That(books.Items.Count).IsEqualTo(3);
+        await Assert.That((books.Items[0].Value as Novel)?.Id).IsEqualTo("7181811308424072249");
+        await Assert.That((books.Items[0].Value as Novel)?.Status).IsEqualTo(NovelCreationStatus.Completed);
+        await Assert.That((books.Items[0].Value as Novel)?.StatusText).IsEqualTo("已完结");
+        await Assert.That((books.Items[1].Value as Comic)?.Id).IsEqualTo("7680864609909083198");
+        await Assert.That((books.Items[1].Value as Comic)?.Status).IsEqualTo(NovelCreationStatus.Ongoing);
+        await Assert.That((books.Items[1].Value as Comic)?.StatusText).IsEqualTo("连载中");
+        await Assert.That((books.Items[2].Value as Audiobook)?.Id).IsEqualTo("7259706204455373885");
+        await Assert.That((books.Items[2].Value as Audiobook)?.Status).IsEqualTo(NovelCreationStatus.Completed);
+        await Assert.That((books.Items[2].Value as Audiobook)?.StatusText).IsEqualTo("已完结");
+
+        IReadOnlyList<Novel> novelFavs = await client.GetNovelFavoritesAsync();
+        IReadOnlyList<Comic> comicFavs = await client.GetComicFavoritesAsync();
+        await Assert.That(novelFavs.Count).IsEqualTo(1);
+        await Assert.That(novelFavs[0].Id).IsEqualTo("7414011485757639704");
+        await Assert.That(comicFavs.Count).IsEqualTo(1);
+        await Assert.That(comicFavs[0].Id).IsEqualTo("7680864609909083198");
+
+        IReadOnlyList<ProgressRecord> records = await client.GetProgressAsync(
+            [
+                ProgressQuery.FromNovel("7414011485757639704"),
+                ProgressQuery.FromVideoAlbum("7706480483017690137"),
+            ]
+        );
+        await Assert.That(capturedProgressGetBody).Contains("\"0\":[7414011485757639704]");
+        await Assert.That(capturedProgressGetBody).Contains("\"3\":[7706480483017690137]");
+        await Assert.That(records.Count).IsEqualTo(2);
+        await Assert.That(records[0].ContentType).IsEqualTo(HistoryContentType.Novel);
+        await Assert.That(records[0].Position?.StartContainerIndex).IsEqualTo(44);
+        await Assert.That(records[1].ContentType).IsEqualTo(HistoryContentType.VideoAlbum);
+        await Assert.That(records[1].CumulativeTotalDurationMs).IsEqualTo(710597);
+    }
+
+    [Test]
+    public async Task GetUserProfile_NormalUserWithNullBoolFields_MapsNameAndCanFollow()
+    {
+        const string ugcProfileJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "data": {
+                "ugc_user": {
+                  "user_id": "1532048522099843",
+                  "base_info": {
+                    "user_id": "1532048522099843",
+                    "user_name": "请君入我怀",
+                    "user_avatar": "https://example.com/avatar.jpg",
+                    "biz_user_id": "129972723716"
+                  },
+                  "user_tag": {
+                    "is_blue_vip": null,
+                    "user_title_info": null,
+                    "creator_types_full": null
+                  },
+                  "user_relation": {
+                    "can_follow": null,
+                    "relation_type": 0,
+                    "fans_num": 2,
+                    "follow_user_num": 1,
+                    "recv_digged_count": 3
+                  }
+                }
+              }
+            }
+            """;
+
+        const string commentProfileJson = """
+            {
+              "code": 0,
+              "message": "请求成功",
+              "data": {
+                "common_list_info": {
+                  "cursor": "",
+                  "has_more": false
+                },
+                "tabs": []
+              }
+            }
+            """;
+
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("/reading/user/profile/get/v1/"))
+                {
+                    return ugcProfileJson;
+                }
+                if (path.Contains("/novel/commentapi/user/profile/"))
+                {
+                    return commentProfileJson;
+                }
+                return """{"code":0,"message":"SUCCESS","data":{}}""";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        UserProfile profile = await client.GetUserProfileAsync("1532048522099843");
+        await Assert.That(profile.User.Id).IsEqualTo("1532048522099843");
+        await Assert.That(profile.User.Name).IsEqualTo("请君入我怀");
+        await Assert.That(profile.HongguoId).IsEqualTo("129972723716");
+        await Assert.That(profile.IsVerified).IsFalse();
+        await Assert.That(profile.CanFollow).IsTrue();
+        await Assert.That(profile.FansCount).IsEqualTo(2);
     }
 
     private sealed class MockHandler(Func<HttpRequestMessage, string?, string> responder)

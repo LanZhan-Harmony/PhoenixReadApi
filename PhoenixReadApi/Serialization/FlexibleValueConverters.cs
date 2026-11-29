@@ -174,6 +174,79 @@ internal sealed class FlexibleDoubleConverter : JsonConverter<double>
     }
 }
 
+/// <summary>转换可能为布尔、数字、字符串或 null 的可空布尔值。</summary>
+internal sealed class FlexibleNullableBoolConverter : JsonConverter<bool?>
+{
+    public override bool? Read(
+        ref Utf8JsonReader reader,
+        Type typeToConvert,
+        JsonSerializerOptions options
+    ) =>
+        reader.TokenType switch
+        {
+            JsonTokenType.Null => null,
+            JsonTokenType.True => true,
+            JsonTokenType.False => false,
+            JsonTokenType.Number => reader.TryGetInt64(out long n) && n != 0,
+            JsonTokenType.String => ParseString(reader.GetString()),
+            _ => null,
+        };
+
+    public override void Write(
+        Utf8JsonWriter writer,
+        bool? value,
+        JsonSerializerOptions options
+    )
+    {
+        if (value.HasValue)
+        {
+            writer.WriteBooleanValue(value.Value);
+        }
+        else
+        {
+            writer.WriteNullValue();
+        }
+    }
+
+    private static bool? ParseString(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        if (bool.TryParse(text, out bool parsed))
+        {
+            return parsed;
+        }
+
+        if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long n))
+        {
+            return n != 0;
+        }
+
+        return null;
+    }
+}
+
+/// <summary>转换可能为布尔、数字、字符串或 null 的布尔值。</summary>
+internal sealed class FlexibleBoolConverter : JsonConverter<bool>
+{
+    private static readonly FlexibleNullableBoolConverter Inner = new();
+
+    public override bool Read(
+        ref Utf8JsonReader reader,
+        Type typeToConvert,
+        JsonSerializerOptions options
+    ) => Inner.Read(ref reader, typeof(bool?), options) ?? false;
+
+    public override void Write(
+        Utf8JsonWriter writer,
+        bool value,
+        JsonSerializerOptions options
+    ) => writer.WriteBooleanValue(value);
+}
+
 /// <summary>读取播放接口中的 video_model，兼容 JSON 对象和 JSON 字符串。</summary>
 internal sealed class VideoModelDtoConverter : JsonConverter<AppPlaybackModel>
 {

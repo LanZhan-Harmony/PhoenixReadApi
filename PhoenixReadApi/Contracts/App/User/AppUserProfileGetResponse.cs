@@ -74,6 +74,7 @@ internal sealed class AppUgcUserBaseInfo
 internal sealed class AppUgcUserTag
 {
     [JsonPropertyName("is_blue_vip")]
+    [JsonConverter(typeof(FlexibleBoolConverter))]
     public bool IsBlueVip { get; init; }
 
     [JsonPropertyName("user_title_info")]
@@ -131,7 +132,8 @@ internal sealed class AppUgcHonorTagDetail
 internal sealed class AppUgcUserRelation
 {
     [JsonPropertyName("can_follow")]
-    public bool CanFollow { get; init; }
+    [JsonConverter(typeof(FlexibleNullableBoolConverter))]
+    public bool? CanFollow { get; init; }
 
     [JsonPropertyName("relation_type")]
     [JsonConverter(typeof(FlexibleIntConverter))]

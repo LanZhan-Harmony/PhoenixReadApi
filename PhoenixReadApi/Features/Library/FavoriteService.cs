@@ -233,8 +233,35 @@ internal sealed class FavoriteService : LibraryServiceBase
         return
         [
             .. (data.Items ?? [])
-                .Where(static raw => !string.IsNullOrWhiteSpace(raw.BookId) && raw.BookType != 1)
+                .Where(static raw =>
+                    !string.IsNullOrWhiteSpace(raw.BookId)
+                    && raw.BookType != 1
+                    && raw.GenreType != 110
+                )
                 .Select(raw => new Novel
+                {
+                    Id = raw.BookId,
+                    SerialCount = raw.SerialCount,
+                    Tags = ParseTags(raw.Tags),
+                }),
+        ];
+    }
+
+    internal async Task<IReadOnlyList<Comic>> GetComicFavoritesAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        AppBookShelfListData data = await FetchBookShelfAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return
+        [
+            .. (data.Items ?? [])
+                .Where(static raw =>
+                    !string.IsNullOrWhiteSpace(raw.BookId)
+                    && raw.BookType != 1
+                    && raw.GenreType == 110
+                )
+                .Select(raw => new Comic
                 {
                     Id = raw.BookId,
                     SerialCount = raw.SerialCount,

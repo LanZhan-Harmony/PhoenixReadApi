@@ -105,6 +105,50 @@ public sealed class ProgressUpdate
             UpdatedAtUnixMilliseconds = Math.Max(0, updatedAtUnixMilliseconds),
         };
 
+    /// <summary>构造漫画精细阅读进度上报条目（默认 <c>genre_type = 110</c>）。</summary>
+    /// <param name="comicId">漫画 ID。</param>
+    /// <param name="chapterId">章节 ID（<c>item_id</c>）。</param>
+    /// <param name="pageIndex">章节内页码索引。</param>
+    /// <param name="pageProgressRate">页内阅读进度比例。</param>
+    /// <param name="chapterProgressRate">当前章节进度百分比字符串。</param>
+    /// <param name="bookProgressRate">全书阅读进度比例字符串。</param>
+    /// <param name="paragraphId">段落 ID。</param>
+    /// <param name="paragraphOffset">段落内偏移量。</param>
+    /// <param name="position">精细段落定位信息。</param>
+    /// <param name="channelId">频道 ID。</param>
+    /// <param name="toneId">音色 ID。</param>
+    /// <param name="updatedAtUnixMilliseconds">最近阅读时间（Unix 毫秒）；0 表示当前时间。</param>
+    /// <returns>漫画精细进度上报描述符。</returns>
+    public static ProgressUpdate FromComic(
+        string comicId,
+        string chapterId,
+        int pageIndex = 0,
+        float pageProgressRate = 0,
+        string? chapterProgressRate = null,
+        string? bookProgressRate = null,
+        string paragraphId = "-1",
+        int paragraphOffset = 0,
+        ReadingPosition? position = null,
+        long channelId = 0,
+        int toneId = -1,
+        long updatedAtUnixMilliseconds = 0
+    ) =>
+        FromNovel(
+            comicId,
+            chapterId,
+            pageIndex,
+            pageProgressRate,
+            chapterProgressRate,
+            bookProgressRate,
+            paragraphId,
+            paragraphOffset,
+            position,
+            channelId,
+            genreType: 110,
+            toneId,
+            updatedAtUnixMilliseconds
+        );
+
     /// <summary>构造有声书精细播放进度上报条目。</summary>
     /// <param name="listenBookId">听书资源 ID（抓包中该接口的 <c>book_id</c> 使用 <c>listen_book_id</c>）。</param>
     /// <param name="chapterId">音频章节 ID（<c>item_id</c>）。</param>

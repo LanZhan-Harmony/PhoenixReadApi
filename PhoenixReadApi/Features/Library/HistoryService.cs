@@ -137,31 +137,54 @@ internal sealed class HistoryService : LibraryServiceBase
             cancellationToken
         );
 
-    internal Task<HistoryPage<Novel>> GetNovelHistoryAsync(
+    internal async Task<HistoryPage<BookHistoryItem>> GetBookHistoryAsync(
         int offset,
         int count,
         bool querySoftDeleted,
         long lastMinReadTimestampMilliseconds,
         CancellationToken cancellationToken
-    ) =>
-        FetchHistoryAsync(
-            bookType: "0",
-            offset,
-            count,
-            querySoftDeleted,
-            lastMinReadTimestampMilliseconds,
-            static (item, id, _, _, title, cover) =>
-                id.Length == 0
-                    ? null
-                    : new Novel
-                    {
-                        Id = id,
-                        Title = title,
-                        CoverUrl = cover,
-                        Tags = item.GenreType == 110 ? ["漫画"] : [],
-                    },
-            cancellationToken
-        );
+    )
+    {
+        AppHistoryData data = await FetchHistoryDataAsync(
+                bookType: "0",
+                offset,
+                count,
+                querySoftDeleted,
+                lastMinReadTimestampMilliseconds,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        List<HistoryItem<BookHistoryItem>> items = data.Items.Count > 0 ? new(data.Items.Count) : [];
+        foreach (AppHistoryItem raw in data.Items)
+        {
+            if (raw is null)
+            {
+                continue;
+            }
+
+            string id = ResolveTargetId(raw, raw.Video ?? new());
+            if (id.Length == 0)
+            {
+                continue;
+            }
+
+            string title = ValueNormalizer.First(raw.BookName, raw.Title, raw.Video?.Title ?? string.Empty);
+            string cover = ValueNormalizer.First(raw.ThumbUrl, raw.CoverUrl, raw.Video?.CoverUrl ?? string.Empty);
+            BookHistoryItem target = raw.GenreType == 110
+                ? new BookHistoryItem(new Comic { Id = id, Title = title, CoverUrl = cover })
+                : new BookHistoryItem(new Novel { Id = id, Title = title, CoverUrl = cover });
+
+            items.Add(MapHistoryItem(raw, target, videoId: string.Empty, episodeNumber: 0));
+        }
+
+        return new HistoryPage<BookHistoryItem>
+        {
+            Items = items,
+            Total = data.Total,
+            NextOffset = data.NextOffset,
+            HasMore = data.HasMore,
+        };
+    }
 
     internal Task<HistoryPage<Audiobook>> GetAudiobookHistoryAsync(
         int offset,
@@ -200,6 +223,56 @@ internal sealed class HistoryService : LibraryServiceBase
     )
         where T : class
     {
+        AppHistoryData data = await FetchHistoryDataAsync(
+                bookType,
+                offset,
+                count,
+                querySoftDeleted,
+                lastMinReadTimestampMilliseconds,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        List<HistoryItem<T>> items = data.Items.Count > 0 ? new(data.Items.Count) : [];
+        foreach (AppHistoryItem raw in data.Items)
+        {
+            if (raw is null)
+            {
+                continue;
+            }
+
+            AppHistoryVideoData video = raw.Video ?? new();
+            string targetId = ResolveTargetId(raw, video);
+            string videoId = ValueNormalizer.First(raw.VideoId, raw.VideoIdAlias, video.VideoId);
+            int ep = raw.EpisodeNumber > 0 ? raw.EpisodeNumber : video.EpisodeNumber;
+            string title = ValueNormalizer.First(raw.BookName, raw.Title, video.Title);
+            string cover = ValueNormalizer.First(raw.ThumbUrl, raw.CoverUrl, video.CoverUrl);
+            T? target = targetMapper(raw, targetId, videoId, ep, title, cover);
+            if (target is null)
+            {
+                continue;
+            }
+
+            items.Add(MapHistoryItem(raw, target, videoId, ep));
+        }
+
+        return new HistoryPage<T>
+        {
+            Items = items,
+            Total = data.Total,
+            NextOffset = data.NextOffset,
+            HasMore = data.HasMore,
+        };
+    }
+
+    private async Task<AppHistoryData> FetchHistoryDataAsync(
+        string bookType,
+        int offset,
+        int count,
+        bool querySoftDeleted,
+        long lastMinReadTimestampMilliseconds,
+        CancellationToken cancellationToken
+    )
+    {
         ValidatePage(count, offset);
         AppResponse<AppHistoryData> response = await _appTransport
             .GetAsync<AppHistoryData>(
@@ -219,57 +292,175 @@ internal sealed class HistoryService : LibraryServiceBase
                 cancellationToken
             )
             .ConfigureAwait(false);
-        AppHistoryData data = response.Data ?? new();
-        List<HistoryItem<T>> items = data.Items.Count > 0 ? new(data.Items.Count) : [];
-        foreach (AppHistoryItem raw in data.Items)
+        return response.Data ?? new();
+    }
+
+    private static string ResolveTargetId(AppHistoryItem raw, AppHistoryVideoData video) =>
+        ValueNormalizer.First(raw.BookIdString, raw.SeriesId, raw.BookId, video.SeriesId);
+
+    private static HistoryItem<T> MapHistoryItem<T>(
+        AppHistoryItem raw,
+        T target,
+        string videoId,
+        int episodeNumber
+    ) =>
+        new()
         {
-            if (raw is null)
+            Id = raw.Id,
+            Target = target,
+            VideoId = videoId,
+            EpisodeNumber = episodeNumber,
+            CurrentPositionMs = Math.Max(raw.CurrentPositionMs, raw.CurrentPositionAlias),
+            AccumulatedPlayTimeMs = Math.Max(0, raw.AccumulatedPlayTimeMs),
+            DurationMs = Math.Max(0, raw.DurationMs),
+            UpdatedAtUnixMilliseconds = Math.Max(
+                Math.Max(0, raw.UpdatedAtUnixMilliseconds),
+                Math.Max(0, raw.ReadTimestampMilliseconds)
+            ),
+        };
+
+    internal async Task<IReadOnlyList<ProgressRecord>> GetProgressAsync(
+        IEnumerable<ProgressQuery> queries,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(queries);
+        Dictionary<string, List<long>> grouped = [];
+        int count = 0;
+
+        foreach (ProgressQuery query in queries)
+        {
+            if (query is null)
             {
                 continue;
             }
 
-            AppHistoryVideoData video = raw.Video ?? new();
-            string targetId = ValueNormalizer.First(
-                raw.BookIdString,
-                raw.SeriesId,
-                raw.BookId,
-                video.SeriesId
+            if (!Enum.IsDefined(query.ContentType))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(queries),
+                    "不支持的进度查询内容类型。"
+                );
+            }
+
+            string targetId = NormalizeDramaId(query.TargetId);
+            long numericId = long.Parse(targetId, CultureInfo.InvariantCulture);
+            string key = ((int)query.ContentType).ToString(CultureInfo.InvariantCulture);
+            if (!grouped.TryGetValue(key, out List<long>? ids))
+            {
+                ids = [];
+                grouped[key] = ids;
+            }
+
+            if (!ids.Contains(numericId))
+            {
+                ids.Add(numericId);
+            }
+
+            count++;
+        }
+
+        if (count == 0)
+        {
+            throw new ArgumentException("至少需要指定一个待查询的作品。", nameof(queries));
+        }
+
+        Dictionary<string, IReadOnlyList<long>> bookIds = [];
+        foreach (KeyValuePair<string, List<long>> pair in grouped)
+        {
+            bookIds[pair.Key] = pair.Value;
+        }
+
+        AppReadProgressGetPayload payload = new() { BookIds = bookIds };
+        byte[] body = JsonAotSerializer.SerializeToUtf8Bytes(payload);
+        string rawJson = await _appTransport
+            .PostRawStringAsync(
+                "/reading/bookapi/read_progress/get/v",
+                body,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        AppReadProgressGetData? response = JsonAotSerializer.Deserialize<AppReadProgressGetData>(
+            rawJson
+        );
+        if (response is null)
+        {
+            throw new PhoenixReadApiResponseException("进度查询响应解析失败。", "read_progress_get");
+        }
+
+        if (response.Code != 0)
+        {
+            throw new PhoenixReadApiProviderException(
+                string.IsNullOrWhiteSpace(response.Message) ? "进度查询失败。" : response.Message,
+                response.Code.ToString(CultureInfo.InvariantCulture),
+                "read_progress_get"
             );
-            string videoId = ValueNormalizer.First(raw.VideoId, raw.VideoIdAlias, video.VideoId);
-            int ep = raw.EpisodeNumber > 0 ? raw.EpisodeNumber : video.EpisodeNumber;
-            string title = ValueNormalizer.First(raw.BookName, raw.Title, video.Title);
-            string cover = ValueNormalizer.First(raw.ThumbUrl, raw.CoverUrl, video.CoverUrl);
-            T? target = targetMapper(raw, targetId, videoId, ep, title, cover);
-            if (target is null)
+        }
+
+        List<ProgressRecord> records = [];
+        foreach (AppReadProgressBookItem item in response.Data ?? [])
+        {
+            if (item is null || string.IsNullOrWhiteSpace(item.BookId))
             {
                 continue;
             }
 
-            items.Add(
-                new HistoryItem<T>
+            records.Add(
+                new ProgressRecord
                 {
-                    Id = raw.Id,
-                    Target = target,
-                    VideoId = videoId,
-                    EpisodeNumber = ep,
-                    CurrentPositionMs = Math.Max(raw.CurrentPositionMs, raw.CurrentPositionAlias),
-                    AccumulatedPlayTimeMs = Math.Max(0, raw.AccumulatedPlayTimeMs),
-                    DurationMs = Math.Max(0, raw.DurationMs),
-                    UpdatedAtUnixMilliseconds = Math.Max(
-                        Math.Max(0, raw.UpdatedAtUnixMilliseconds),
-                        Math.Max(0, raw.ReadTimestampMilliseconds)
-                    ),
+                    ContentType = Enum.IsDefined((HistoryContentType)item.BookType)
+                        ? (HistoryContentType)item.BookType
+                        : HistoryContentType.Novel,
+                    TargetId = item.BookId,
+                    ItemId = item.ItemId,
+                    Title = item.Title,
+                    ChapterOrder = Math.Max(0, item.RealChapterOrder),
+                    GenreType = item.GenreType,
+                    ProgressRate = item.ProgressRate,
+                    PageProgressRate = item.PageProgressRate,
+                    ParagraphId = item.ParagraphId,
+                    ParagraphOffset = Math.Max(0, item.ParagraphOffset),
+                    Position = item.ProgressPosInfoV2 is { } pos
+                        ? new ReadingPosition
+                        {
+                            StartContainerIndex = pos.StartContainerIndex,
+                            StartElementIndex = pos.StartElementIndex,
+                            StartElementOffset = pos.StartElementOffset,
+                        }
+                        : null,
+                    UpdatedAtUnixMilliseconds =
+                        item.ReadTimestampMs > 0
+                            ? item.ReadTimestampMs
+                            : Math.Max(0, item.ReadTimestampSeconds) * 1000L,
                 }
             );
         }
 
-        return new HistoryPage<T>
+        foreach (AppReadProgressVideoItem video in response.VideoData ?? [])
         {
-            Items = items,
-            Total = data.Total,
-            NextOffset = data.NextOffset,
-            HasMore = data.HasMore,
-        };
+            if (video is null || string.IsNullOrWhiteSpace(video.SeriesId))
+            {
+                continue;
+            }
+
+            records.Add(
+                new ProgressRecord
+                {
+                    ContentType = Enum.IsDefined((HistoryContentType)video.BookType)
+                        ? (HistoryContentType)video.BookType
+                        : HistoryContentType.Drama,
+                    TargetId = video.SeriesId,
+                    ItemId = video.VideoId,
+                    ChapterOrder = Math.Max(0, video.VideoIndex),
+                    CurrentPlayTimeMs = Math.Max(0, video.CurrentPlayTime),
+                    CurrentTotalTimeMs = Math.Max(0, video.CurrentTotalTime),
+                    CumulativeTotalDurationMs = Math.Max(0, video.PlayerCumulativeTotalDuration),
+                    UpdatedAtUnixMilliseconds = Math.Max(0, video.LastWatchTime),
+                }
+            );
+        }
+
+        return records;
     }
 
     internal async Task<PhoenixOperationResult> ReportHistoryAsync(

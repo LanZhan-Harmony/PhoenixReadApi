@@ -23,6 +23,10 @@ internal sealed class AppBookShelfItem
     [JsonConverter(typeof(FlexibleIntConverter))]
     public int BookType { get; init; }
 
+    [JsonPropertyName("genre_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int GenreType { get; init; }
+
     [JsonPropertyName("serial_count")]
     [JsonConverter(typeof(FlexibleIntConverter))]
     public int SerialCount { get; init; }
