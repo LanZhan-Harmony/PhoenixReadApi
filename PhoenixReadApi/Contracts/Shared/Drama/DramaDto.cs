@@ -165,6 +165,9 @@ internal sealed class DramaDto
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string CreateTime { get; init; } = string.Empty;
 
+    [JsonPropertyName("ugc_user_info")]
+    public DramaCreatorUserDto? UgcUserInfo { get; init; }
+
     [JsonPropertyName("rec_text")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string RecText { get; init; } = string.Empty;
@@ -303,6 +306,9 @@ internal sealed class DramaAlbumInfoDto
     [JsonPropertyName("create_time")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string CreateTime { get; init; } = string.Empty;
+
+    [JsonPropertyName("ugc_user_info")]
+    public DramaCreatorUserDto? UgcUserInfo { get; init; }
 
     [JsonIgnore]
     public string EffectiveAlbumId =>
@@ -457,6 +463,9 @@ internal sealed class DramaVideoDetailDto
     [JsonPropertyName("create_time")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string CreateTime { get; init; } = string.Empty;
+
+    [JsonPropertyName("ugc_user_info")]
+    public DramaCreatorUserDto? UgcUserInfo { get; init; }
 
     [JsonPropertyName("rec_text")]
     [JsonConverter(typeof(FlexibleStringConverter))]

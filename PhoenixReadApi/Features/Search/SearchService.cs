@@ -1494,6 +1494,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                     string.Empty
                                 ),
                                 VideoCount = Math.Max(0, video.AlbumInfo.EpisodeCount),
+                                Author = MapAlbumAuthor(video.AlbumInfo.UgcUserInfo),
                             };
                             result.Albums.Add(album);
                             result.Videos.Add(album);
@@ -1817,6 +1818,28 @@ internal sealed partial class SearchService : PhoenixFeatureService
             IsLiked = post.HasDigg,
             IsCollected = post.HasFavorite,
             RelatedDramas = relatedDramas,
+        };
+    }
+
+    private static User MapAlbumAuthor(DramaCreatorUserDto? ugcUser)
+    {
+        if (ugcUser is null)
+        {
+            return new User();
+        }
+
+        string userId = ValueNormalizer.First(ugcUser.UserId, ugcUser.BaseInfo?.UserId);
+        if (!ValueNormalizer.IsNumericId(userId))
+        {
+            userId = string.Empty;
+        }
+
+        return new User
+        {
+            Id = userId,
+            Name = ugcUser.BaseInfo?.Name ?? string.Empty,
+            Introduction = ugcUser.BaseInfo?.Description ?? string.Empty,
+            AvatarUrl = ugcUser.BaseInfo?.AvatarUrl ?? string.Empty,
         };
     }
 

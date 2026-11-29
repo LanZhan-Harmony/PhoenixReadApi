@@ -17,4 +17,7 @@ public sealed class VideoAlbum
 
     /// <summary>合集收录的视频数量。</summary>
     public int VideoCount { get; init; }
+
+    /// <summary>合集发布者信息（仅部分接口返回；未返回时为空 <see cref="User"/>）。</summary>
+    public User Author { get; init; } = new();
 }

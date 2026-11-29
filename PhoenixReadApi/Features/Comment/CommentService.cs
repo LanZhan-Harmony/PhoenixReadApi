@@ -1175,7 +1175,7 @@ internal sealed class CommentService : PhoenixFeatureService
             bookId: videoId,
             targetId: videoId,
             commentSource: 4,
-            serverChannel: 26,
+            serverChannel: 27,
             groupType: 1,
             commentType: 4,
             count: count,
