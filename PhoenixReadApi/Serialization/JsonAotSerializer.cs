@@ -99,6 +99,7 @@ namespace PhoenixReadApi.Internal.Serialization;
 [JsonSerializable(typeof(AppDailyReleaseItemDto))]
 [JsonSerializable(typeof(AppDailyReleaseResponse))]
 [JsonSerializable(typeof(AppDailyReleaseSubscribeDataDto))]
+[JsonSerializable(typeof(AppDetailBizParam))]
 [JsonSerializable(typeof(AppDetailPayload))]
 [JsonSerializable(typeof(AppDeviceRegisterPayload))]
 [JsonSerializable(typeof(AppDeviceRegisterOaid))]
