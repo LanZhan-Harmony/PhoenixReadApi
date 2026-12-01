@@ -26,7 +26,7 @@ internal sealed class SampleContext
     public Comment? SampleComment { get; set; }
     public CommentReplyPage? Replies { get; set; }
     public IReadOnlyList<Drama>? Favorites { get; set; }
-    public DramaPage? Likes { get; set; }
+    public LikePage? Likes { get; set; }
     public HistoryPage<Drama>? History { get; set; }
     public ReservationPage? UpcomingReservations { get; set; }
 

@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using PhoenixReadApi.Internal.Contracts.App.Circle;
+using PhoenixReadApi.Internal.Contracts.Shared.Drama;
 using PhoenixReadApi.Internal.Serialization;
 
 namespace PhoenixReadApi.Internal.Contracts.App.Comment;
@@ -26,8 +28,27 @@ internal sealed class AppUserActionRecord
     [JsonConverter(typeof(FlexibleIntConverter))]
     public int DataType { get; init; }
 
+    [JsonPropertyName("video_category_type")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string VideoCategoryType { get; init; } = string.Empty;
+
     [JsonPropertyName("video_data")]
-    public AppUserActionVideoData Video { get; init; } = new();
+    public AppUserActionVideoData? Video { get; init; }
+
+    [JsonPropertyName("video_detail_info")]
+    public AppUserActionVideoDetailContainer? VideoDetailContainer { get; init; }
+
+    [JsonPropertyName("post_data")]
+    public AppCirclePostItem? PostData { get; init; }
+
+    [JsonPropertyName("post")]
+    public AppCirclePostItem? Post { get; init; }
+}
+
+internal sealed class AppUserActionVideoDetailContainer
+{
+    [JsonPropertyName("video_detail_info")]
+    public DramaDto? VideoDetail { get; init; }
 }
 
 internal sealed class AppUserActionVideoData
@@ -55,6 +76,18 @@ internal sealed class AppUserActionVideoData
     [JsonPropertyName("episode_cnt")]
     [JsonConverter(typeof(FlexibleIntConverter))]
     public int EpisodeCount { get; init; }
+
+    [JsonPropertyName("duration")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int DurationSeconds { get; init; }
+
+    [JsonPropertyName("content_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int ContentType { get; init; }
+
+    [JsonPropertyName("digged_count")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long DiggedCount { get; init; }
 
     [JsonPropertyName("vid_index")]
     [JsonConverter(typeof(FlexibleIntConverter))]

@@ -248,6 +248,9 @@ internal sealed class DramaDto
     [JsonPropertyName("album_info")]
     public DramaAlbumInfoDto? AlbumInfo { get; init; }
 
+    [JsonPropertyName("subscribe_item")]
+    public DramaSubscribeItemDto? SubscribeItem { get; init; }
+
     [JsonIgnore]
     public string EffectiveAlbumId =>
         !string.IsNullOrWhiteSpace(RelatedAlbumId) && RelatedAlbumId != "0"
@@ -591,4 +594,11 @@ internal sealed class DramaRelateBookInfoDto
     [JsonPropertyName("tags")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string Tags { get; init; } = string.Empty;
+}
+
+internal sealed class DramaSubscribeItemDto
+{
+    [JsonPropertyName("item_id")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string ItemId { get; init; } = string.Empty;
 }

@@ -111,6 +111,7 @@ internal static class DramaMapper
         string status = ValueNormalizer.First(
             value.SeriesStatus,
             value.Status,
+            IsUpcomingHint(value, episodeCount) ? "upcoming" : string.Empty,
             detail?.SeriesStatus,
             detail?.Status,
             albumInfo?.SeriesStatus
@@ -292,6 +293,38 @@ internal static class DramaMapper
         }
 
         return DramaReleaseStatus.Unknown;
+    }
+
+    private static bool IsUpcomingHint(DramaDto value, int episodeCount)
+    {
+        if (episodeCount > 0)
+        {
+            return false;
+        }
+
+        if (value.ContentType == 1007 || value.SubscribeItem is not null)
+        {
+            return true;
+        }
+
+        foreach (DramaSubtitleDto? subtitle in value.Subtitles ?? [])
+        {
+            string? text = subtitle?.Content;
+            if (
+                !string.IsNullOrWhiteSpace(text)
+                && (
+                    text.Contains("预告", StringComparison.OrdinalIgnoreCase)
+                    || text.Contains("预约", StringComparison.OrdinalIgnoreCase)
+                    || text.Contains("待播", StringComparison.OrdinalIgnoreCase)
+                    || text.Contains("即将上线", StringComparison.OrdinalIgnoreCase)
+                )
+            )
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static DramaReleaseStatus StatusFromText(string? raw)

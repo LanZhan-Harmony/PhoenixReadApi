@@ -45,9 +45,12 @@ public sealed class UserTests
             await SharedScenario.AssertValidDrama(drama);
         }
 
-        foreach (Drama drama in profile.Likes)
+        foreach (LikeItem item in profile.Likes)
         {
-            await SharedScenario.AssertValidDrama(drama);
+            if (item.Target.Value is Drama drama)
+            {
+                await SharedScenario.AssertValidDrama(drama);
+            }
         }
 
         foreach (CircleItem item in profile.CircleItems)
@@ -226,7 +229,7 @@ public sealed class UserTests
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
         TestDramaScenario scenario = await SharedScenario.GetScenarioAsync(timeout.Token);
 
-        UserDramaPage likes = await SharedScenario.Client.GetUserLikesAsync(
+        LikePage likes = await SharedScenario.Client.GetUserLikesAsync(
             scenario.UserId,
             count: 10,
             offset: 0,
@@ -238,14 +241,17 @@ public sealed class UserTests
         await Assert.That(likes.NextOffset >= 0).IsTrue();
         await Assert.That(likes.Total >= 0).IsTrue();
 
-        foreach (Drama drama in likes.Items)
+        foreach (LikeItem item in likes.Items)
         {
-            await SharedScenario.AssertValidDrama(drama);
+            if (item.Target.Value is Drama drama)
+            {
+                await SharedScenario.AssertValidDrama(drama);
+            }
         }
 
         if (likes is { HasMore: true, NextOffset: > 0 })
         {
-            UserDramaPage nextPage = await SharedScenario.Client.GetUserLikesAsync(
+            LikePage nextPage = await SharedScenario.Client.GetUserLikesAsync(
                 scenario.UserId,
                 count: 10,
                 offset: likes.NextOffset,

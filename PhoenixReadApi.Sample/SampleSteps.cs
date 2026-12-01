@@ -370,10 +370,8 @@ internal static partial class SampleSteps
         );
         PrintCount("  用户收藏", userFavorites?.Items.Count);
 
-        UserDramaPage? userLikes = await TryWhenIdAsync(
-            "GetUserLikesAsync",
-            context.ProfileUserId,
-            id => client.GetUserLikesAsync(id, cancellationToken: cancellationToken)
+        LikePage? userLikes = await TryWhenIdAsync("GetUserLikesAsync", context.ProfileUserId, id =>
+            client.GetUserLikesAsync(id, cancellationToken: cancellationToken)
         );
         PrintCount("  用户点赞", userLikes?.Items.Count);
 
@@ -408,9 +406,9 @@ internal static partial class SampleSteps
         PrintCount("  短剧收藏", context.Favorites?.Count);
 
         context.Likes = await TryAsync("GetLikesAsync", () =>
-            client.GetDramaLikesAsync(cancellationToken: cancellationToken)
+            client.GetLikesAsync(cancellationToken: cancellationToken)
         );
-        PrintCount("  点赞剧集", context.Likes?.Items.Count);
+        PrintCount("  点赞条目", context.Likes?.Items.Count);
 
         ReservationPage? pendingReservations = await TryAsync("GetPendingReservationsAsync", () =>
             client.GetPendingReservationsAsync(cancellationToken: cancellationToken)

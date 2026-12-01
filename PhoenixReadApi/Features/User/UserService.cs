@@ -3,6 +3,7 @@ using PhoenixReadApi.Internal.Contracts.App;
 using PhoenixReadApi.Internal.Contracts.App.Comment;
 using PhoenixReadApi.Internal.Contracts.App.User;
 using PhoenixReadApi.Internal.Features.Circle;
+using PhoenixReadApi.Internal.Features.Library;
 using PhoenixReadApi.Internal.Features.Shared;
 using PhoenixReadApi.Internal.Infrastructure.Runtime;
 using PhoenixReadApi.Internal.Serialization;
@@ -161,7 +162,7 @@ internal sealed class UserService : PhoenixFeatureService
         };
     }
 
-    internal async Task<UserDramaPage> GetLikesAsync(
+    internal async Task<LikePage> GetLikesAsync(
         string userId,
         int offset,
         int count,
@@ -173,9 +174,9 @@ internal sealed class UserService : PhoenixFeatureService
         ValidateOffset(offset);
         AppUserActionData? data = await LoadLikesAsync(userId, count, offset, cancellationToken)
             .ConfigureAwait(false);
-        return new UserDramaPage
+        return new LikePage
         {
-            Items = MapLikes(data),
+            Items = LikeService.MapLikes(data),
             NextOffset = data?.NextOffset ?? offset,
             HasMore = data?.HasMore ?? false,
             Total = data?.Total ?? 0,
@@ -370,7 +371,7 @@ internal sealed class UserService : PhoenixFeatureService
                     TabTotal(metadata, (int)UserProfileTabType.Favorite)
                 ),
             },
-            Likes = MapLikes(likes),
+            Likes = LikeService.MapLikes(likes),
             LikesPage = new UserPageInfo
             {
                 NextOffset = likes?.NextOffset ?? 0,
@@ -724,46 +725,6 @@ internal sealed class UserService : PhoenixFeatureService
                     item.Video.EpisodeCount,
                     item.SeriesStatus,
                     item.Tags
-                )
-            );
-        }
-
-        return result;
-    }
-
-    private static IReadOnlyList<Drama> MapLikes(AppUserActionData? data)
-    {
-        if (data is null)
-        {
-            return [];
-        }
-
-        List<Drama> result = [];
-        HashSet<string> seen = [with(StringComparer.Ordinal)];
-        foreach (AppUserActionRecord? record in data.Items ?? [])
-        {
-            if (record?.Video is null)
-            {
-                continue;
-            }
-
-            AppUserActionVideoData video = record.Video;
-            AppUserActionSeriesDetail drama = video.Series;
-            string id = ValueNormalizer.First(drama.SeriesId, video.SeriesId).Trim();
-            if (!ValueNormalizer.IsNumericId(id) || !seen.Add(id))
-            {
-                continue;
-            }
-
-            result.Add(
-                DramaMapper.FromAction(
-                    id,
-                    drama.Title,
-                    drama.Introduction.Length > 0 ? drama.Introduction : video.Description,
-                    drama.CoverUrl.Length > 0 ? drama.CoverUrl : video.CoverUrl,
-                    Math.Max(drama.EpisodeCount, video.EpisodeCount),
-                    drama.Status,
-                    drama.Tags
                 )
             );
         }

@@ -51,7 +51,7 @@ public sealed class LibraryTests
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
 
-        DramaPage likes = await SharedScenario.Client.GetDramaLikesAsync(
+        LikePage likes = await SharedScenario.Client.GetLikesAsync(
             count: 10,
             offset: 0,
             cancellationToken: timeout.Token
@@ -62,9 +62,24 @@ public sealed class LibraryTests
         await Assert.That(likes.NextOffset >= 0).IsTrue();
         await Assert.That(likes.Total >= 0).IsTrue();
 
-        foreach (Drama drama in likes.Items)
+        foreach (LikeItem item in likes.Items)
         {
-            await SharedScenario.AssertValidDrama(drama, allowSparse: true);
+            if (item.Target.Value is Drama drama)
+            {
+                await SharedScenario.AssertValidDrama(drama, allowSparse: true);
+            }
+            else if (item.Target.Value is VideoAlbum album)
+            {
+                await Assert.That(album.Id).IsNotEmpty();
+            }
+            else if (item.Target.Value is ShortVideo sv)
+            {
+                await Assert.That(sv.Id).IsNotEmpty();
+            }
+            else if (item.Target.Value is Post post)
+            {
+                await Assert.That(post.Id).IsNotEmpty();
+            }
         }
     }
 

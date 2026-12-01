@@ -261,6 +261,8 @@ namespace PhoenixReadApi.Internal.Serialization;
 [JsonSerializable(typeof(AppResponse<AppTagLandingData>))]
 [JsonSerializable(typeof(AppResponse<AppUploadPictureData>))]
 [JsonSerializable(typeof(AppResponse<AppUserActionData>))]
+[JsonSerializable(typeof(AppUserActionVideoDetailContainer))]
+[JsonSerializable(typeof(DramaSubscribeItemDto))]
 [JsonSerializable(typeof(AppResponse<AppUserProfileData>))]
 [JsonSerializable(typeof(AppResponse<AppUserProfileGetResponse>))]
 [JsonSerializable(typeof(AppResponse<AppUserRelationListData>))]

@@ -54,8 +54,8 @@ public sealed class UserProfile
     /// <summary>收藏列表的分页状态。</summary>
     public UserPageInfo CollectionsPage { get; init; } = new();
 
-    /// <summary>账号点赞过的剧集。</summary>
-    public IReadOnlyList<Drama> Likes { get; init; } = [];
+    /// <summary>账号点赞过的条目。</summary>
+    public IReadOnlyList<LikeItem> Likes { get; init; } = [];
 
     /// <summary>点赞列表的分页状态。</summary>
     public UserPageInfo LikesPage { get; init; } = new();

@@ -20,7 +20,7 @@ internal static partial class SampleSteps
             .ToHashSet(StringComparer.Ordinal)
             ?? [];
         HashSet<string> likedDramaIds = context
-            .Likes?.Items.Select(static item => item.Id)
+            .Likes?.Items.Select(static item => item.Target.Value is Drama d ? d.Id : string.Empty)
             .Where(static id => id.Length > 0)
             .ToHashSet(StringComparer.Ordinal)
             ?? [];

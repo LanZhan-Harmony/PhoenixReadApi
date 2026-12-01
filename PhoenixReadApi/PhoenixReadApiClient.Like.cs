@@ -2,12 +2,12 @@ namespace PhoenixReadApi;
 
 public sealed partial class PhoenixReadApiClient
 {
-    /// <summary>获取当前客户端账号点赞的剧集。</summary>
+    /// <summary>获取当前客户端账号的点赞列表（包含短剧按集、视频合集按集、独立短视频与图文帖子）。</summary>
     /// <param name="offset">偏移量；首次请求使用 0，后续使用上一页的 NextOffset。</param>
     /// <param name="count">本页数量，范围为 1 到 50。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
-    /// <returns>点赞剧集和分页状态。</returns>
-    public Task<DramaPage> GetDramaLikesAsync(
+    /// <returns>点赞条目和分页状态。</returns>
+    public Task<LikePage> GetLikesAsync(
         int offset = 0,
         int count = 20,
         CancellationToken cancellationToken = default

@@ -1218,6 +1218,131 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(profile.FansCount).IsEqualTo(2);
     }
 
+    [Test]
+    public async Task GetLikes_AndRelatedWorksUpcoming_MapExpectedTypes()
+    {
+        const string likesJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "data": {
+                "mixed_data_list": [
+                  {
+                    "data_type": 35,
+                    "video_category_type": "pugc_album_video",
+                    "video_detail_info": {
+                      "video_detail_info": {
+                        "series_id": 7706480472527752216,
+                        "related_album_id": 7706480483017690137,
+                        "series_title": "娇女诡爱畸恋第1集",
+                        "ugc_user_info": {
+                          "user_id": "4320455320409872",
+                          "base_info": { "user_id": "4320455320409872", "user_name": "大橘AIGC" }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "data_type": 35,
+                    "video_category_type": "",
+                    "video_detail_info": {
+                      "video_detail_info": {
+                        "series_id": 7666132887825042494,
+                        "series_title": "独立短视频",
+                        "duration": 34
+                      }
+                    }
+                  },
+                  {
+                    "data_type": 30,
+                    "video_data": {
+                      "vid": "7484637255500319769",
+                      "vid_index": 5,
+                      "series_id": "7484566994277125145",
+                      "user_digg_timestamp_ms": 1795085785000,
+                      "video_detail": {
+                        "series_id": "7484566994277125145",
+                        "series_title": "请君入我怀",
+                        "series_status": "1"
+                      }
+                    }
+                  },
+                  {
+                    "data_type": 32,
+                    "post_data": {
+                      "post_id": "7684461338474578456",
+                      "content": "图文动态"
+                    }
+                  }
+                ],
+                "count": 4,
+                "next_offset": 4,
+                "has_more": false
+              }
+            }
+            """;
+
+        const string planJson = """
+            {
+              "code": 0,
+              "data": [
+                {
+                  "show_type": 547,
+                  "video_data": [
+                    {
+                      "series_id": "7712340773420682264",
+                      "title": "我自昆仑下山来第二季",
+                      "content_type": 1007,
+                      "episode_cnt": 0,
+                      "video_detail": { "status": 0 },
+                      "sub_title_list": [
+                        { "content": "预告" },
+                        { "content": "16.7万人已预约" }
+                      ],
+                      "subscribe_item": { "item_id": 7712340773420682264 }
+                    }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("/ugc/action/mget/v"))
+                {
+                    return likesJson;
+                }
+                if (path.Contains("/bookapi/plan/v1/"))
+                {
+                    return planJson;
+                }
+                return """{"code":0,"message":"SUCCESS","data":{}}""";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        LikePage likes = await client.GetLikesAsync();
+        await Assert.That(likes.Items.Count).IsEqualTo(4);
+        await Assert.That((likes.Items[0].Target.Value as VideoAlbum)?.Id).IsEqualTo("7706480483017690137");
+        await Assert.That(likes.Items[0].VideoId).IsEqualTo("7706480472527752216");
+        await Assert.That((likes.Items[0].Target.Value as VideoAlbum)?.Author.Name).IsEqualTo("大橘AIGC");
+        await Assert.That((likes.Items[1].Target.Value as ShortVideo)?.Id).IsEqualTo("7666132887825042494");
+        await Assert.That((likes.Items[2].Target.Value as Drama)?.Id).IsEqualTo("7484566994277125145");
+        await Assert.That(likes.Items[2].VideoId).IsEqualTo("7484637255500319769");
+        await Assert.That(likes.Items[2].Episode).IsEqualTo(5);
+        await Assert.That(likes.Items[2].LikedAtUnixMilliseconds).IsEqualTo(1795085785000);
+        await Assert.That((likes.Items[3].Target.Value as Post)?.Id).IsEqualTo("7684461338474578456");
+
+        IReadOnlyList<RelatedWorkItem> related = await client.GetDramaRelatedWorksAsync("7710882919933283352");
+        await Assert.That(related.Count).IsEqualTo(1);
+        await Assert.That((related[0].Value as Drama)?.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Upcoming);
+    }
+
     private sealed class MockHandler(Func<HttpRequestMessage, string?, string> responder)
         : HttpMessageHandler
     {
