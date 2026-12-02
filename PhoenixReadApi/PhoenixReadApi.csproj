@@ -26,6 +26,7 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Description>使用 C# 编写的 PhoenixRead 红果免费短剧 API</Description>
     <PackageReleaseNotes>首个剧库、搜索、播放和弹幕客户端版本。</PackageReleaseNotes>
+    <PackageIcon>Icon.png</PackageIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -33,6 +34,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\Icon.png" Pack="true" PackagePath="Icon.png" Visible="false" />
     <None Include="..\README.md" Pack="true" PackagePath="README.md" />
   </ItemGroup>
 
