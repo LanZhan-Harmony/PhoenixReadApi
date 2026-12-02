@@ -74,6 +74,52 @@ internal sealed class AppSearchTabCell
 
     [JsonPropertyName("post_data")]
     public IReadOnlyList<AppSearchPostDto> PostData { get; init; } = [];
+
+    [JsonPropertyName("subscribe_items")]
+    [JsonConverter(typeof(FlexibleSubscribeItemListConverter))]
+    public IReadOnlyList<AppSearchSubscribeItemDto> SubscribeItems { get; init; } = [];
+}
+
+/// <summary>搜索结果中的预约/待播剧集 DTO。</summary>
+internal sealed class AppSearchSubscribeItemDto
+{
+    [JsonPropertyName("item_id_str")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string ItemIdStr { get; init; } = string.Empty;
+
+    [JsonPropertyName("item_id")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string ItemId { get; init; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Name { get; init; } = string.Empty;
+
+    [JsonPropertyName("cover")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Cover { get; init; } = string.Empty;
+
+    [JsonPropertyName("sub_info")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string SubInfo { get; init; } = string.Empty;
+
+    [JsonPropertyName("item_desc")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string ItemDesc { get; init; } = string.Empty;
+
+    [JsonPropertyName("category_schema")]
+    [JsonConverter(typeof(CategorySchemaConverter))]
+    public IReadOnlyList<string> CategorySchema { get; init; } = [];
+
+    [JsonPropertyName("schedule_publish_time")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long SchedulePublishTime { get; init; }
+
+    [JsonPropertyName("tag_info")]
+    public DramaTagInfoDto? TagInfo { get; init; }
+
+    [JsonPropertyName("sub_title_list")]
+    public IReadOnlyList<DramaSubtitleDto> Subtitles { get; init; } = [];
 }
 
 /// <summary>搜索结果中的原著小说 DTO。</summary>

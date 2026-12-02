@@ -161,6 +161,8 @@ namespace PhoenixReadApi.Internal.Serialization;
 [JsonSerializable(typeof(AppSearchCueResponse))]
 [JsonSerializable(typeof(AppSearchPostDto))]
 [JsonSerializable(typeof(AppSearchPostUserDto))]
+[JsonSerializable(typeof(AppSearchSubscribeItemDto))]
+[JsonSerializable(typeof(IReadOnlyList<AppSearchSubscribeItemDto>))]
 [JsonSerializable(typeof(AppSearchTabCell))]
 [JsonSerializable(typeof(AppSearchTabData))]
 [JsonSerializable(typeof(AppSearchTabItem))]

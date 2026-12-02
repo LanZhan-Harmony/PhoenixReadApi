@@ -631,7 +631,13 @@ internal sealed partial class SearchService : PhoenixFeatureService
             }
         }
 
-        merged.Sort((left, right) => CompareSearchDrama(left, right, keyword));
+        merged =
+        [
+            .. merged.OrderBy(
+                static d => d,
+                Comparer<Drama>.Create((left, right) => CompareSearchDrama(left, right, keyword))
+            ),
+        ];
 
         return new SearchPage<Drama>
         {
@@ -1171,7 +1177,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
             return leftSeason.CompareTo(rightSeason);
         }
 
-        return string.Compare(left.Title, right.Title, StringComparison.Ordinal);
+        return 0;
     }
 
     private static bool TryParseSeason(
@@ -1209,7 +1215,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
             return false;
         }
 
-        baseTitle = title[..match.Index].TrimEnd().TrimEnd("，。！？:：、·-— ".ToCharArray());
+        baseTitle = match.Groups[1].Value.TrimEnd().TrimEnd("，。！？:：、·-— ".ToCharArray());
 
         unit = match.Groups[3].Value;
 
@@ -1378,7 +1384,21 @@ internal sealed partial class SearchService : PhoenixFeatureService
                 .Select(SearchText),
         ];
 
-        return words.Length > 0 && words.All(normalizedTitle.Contains) ? 3 : 4;
+        if (words.Length > 0 && words.All(normalizedTitle.Contains))
+        {
+            return 3;
+        }
+
+        if (
+            TryParseSeason(query, out string queryBase, out _, out _)
+            && SearchText(queryBase) is { Length: > 0 } normalizedBase
+            && normalizedTitle.Contains(normalizedBase, StringComparison.Ordinal)
+        )
+        {
+            return 4;
+        }
+
+        return 5;
     }
 
     private bool TryGetCache<T>(Dictionary<string, CachedValue<T>> cache, string key, out T? value)
@@ -1454,6 +1474,24 @@ internal sealed partial class SearchService : PhoenixFeatureService
             if (cell is null)
             {
                 continue;
+            }
+
+            if (seenDramas is not null && cell.SubscribeItems is { Count: > 0 })
+            {
+                foreach (AppSearchSubscribeItemDto sub in cell.SubscribeItems)
+                {
+                    if (sub is null)
+                    {
+                        continue;
+                    }
+
+                    Drama? upcomingDrama = MapSubscribeDrama(sub);
+                    if (upcomingDrama is not null && seenDramas.Add(upcomingDrama.Id))
+                    {
+                        result.Dramas.Add(upcomingDrama);
+                        result.Comprehensive.Add(upcomingDrama);
+                    }
+                }
             }
 
             if ((seenDramas is not null || seenAlbums is not null || seenShortVideos is not null) && cell.VideoData is { Count: > 0 })
@@ -1840,6 +1878,35 @@ internal sealed partial class SearchService : PhoenixFeatureService
             Name = ugcUser.BaseInfo?.Name ?? string.Empty,
             Introduction = ugcUser.BaseInfo?.Description ?? string.Empty,
             AvatarUrl = ugcUser.BaseInfo?.AvatarUrl ?? string.Empty,
+        };
+    }
+
+    private static Drama? MapSubscribeDrama(AppSearchSubscribeItemDto item)
+    {
+        string id = ValueNormalizer.First(item.ItemIdStr, item.ItemId);
+        if (!ValueNormalizer.IsNumericId(id))
+        {
+            return null;
+        }
+
+        string onlineDate = item.SchedulePublishTime > 0
+            ? DateTimeOffset
+                .FromUnixTimeSeconds(item.SchedulePublishTime)
+                .ToLocalTime()
+                .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            : string.Empty;
+
+        return new Drama
+        {
+            Id = id,
+            Title = item.Name,
+            Description = item.ItemDesc,
+            CoverUrl = item.Cover,
+            Category = item.CategorySchema.FirstOrDefault() ?? "短剧",
+            Remark = ValueNormalizer.First(item.SubInfo, item.TagInfo?.Text),
+            Tags = item.CategorySchema,
+            ReleaseStatus = DramaReleaseStatus.Upcoming,
+            OnlineDate = onlineDate,
         };
     }
 

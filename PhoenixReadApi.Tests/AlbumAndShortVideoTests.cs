@@ -1343,6 +1343,87 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That((related[0].Value as Drama)?.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Upcoming);
     }
 
+    [Test]
+    public async Task SearchDramasAndComprehensive_SubscribeItemsAndSeasonRelevance_ArePreserved()
+    {
+        const string tabJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "search_tabs": [
+                {
+                  "tab_type": "29",
+                  "data": [
+                    {
+                      "subscribe_items": {
+                        "item_id_str": "7708627749404953624",
+                        "name": "持械入宋：第十二季",
+                        "cover": "https://example.com/12.jpg",
+                        "sub_info": "预计12月18日上线",
+                        "item_desc": "第十二季简介",
+                        "schedule_publish_time": 1797523200,
+                        "category_schema": "[{\"name\":\"古代\"},{\"name\":\"剧情\"}]",
+                        "tag_info": { "text": "预告" }
+                      }
+                    },
+                    {
+                      "video_data": [
+                        {
+                          "series_id": "7638480377572510745",
+                          "title": "东北神枪手1946",
+                          "series_status": "1"
+                        }
+                      ]
+                    },
+                    {
+                      "video_data": [
+                        {
+                          "series_id": "7704532495357725721",
+                          "title": "持械入宋：第十一季",
+                          "series_status": "1"
+                        }
+                      ]
+                    }
+                  ],
+                  "has_more": false
+                }
+              ]
+            }
+            """;
+
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("/search/tab/v"))
+                {
+                    return tabJson;
+                }
+                if (path.Contains("/incent_resource/suggestion"))
+                {
+                    return """{"data":[]}""";
+                }
+                return """{"code":0,"message":"SUCCESS","data":{}}""";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        SearchPage<Drama> dramas = await client.SearchDramasAsync("持械入宋：第十二季");
+        await Assert.That(dramas.Items.Count).IsEqualTo(3);
+        await Assert.That(dramas.Items[0].Id).IsEqualTo("7708627749404953624");
+        await Assert.That(dramas.Items[0].ReleaseStatus).IsEqualTo(DramaReleaseStatus.Upcoming);
+        await Assert.That(dramas.Items[0].Remark).IsEqualTo("预计12月18日上线");
+        await Assert.That(dramas.Items[1].Id).IsEqualTo("7704532495357725721");
+        await Assert.That(dramas.Items[2].Id).IsEqualTo("7638480377572510745");
+
+        SearchPage<ComprehensiveSearchItem> comp = await client.SearchComprehensiveAsync("持械入宋：第十二季");
+        await Assert.That(comp.Items.Count).IsEqualTo(3);
+        await Assert.That((comp.Items[0].Value as Drama)?.Id).IsEqualTo("7708627749404953624");
+        await Assert.That((comp.Items[0].Value as Drama)?.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Upcoming);
+    }
+
     private sealed class MockHandler(Func<HttpRequestMessage, string?, string> responder)
         : HttpMessageHandler
     {

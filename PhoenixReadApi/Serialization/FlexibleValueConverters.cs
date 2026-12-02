@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using PhoenixReadApi.Internal.Contracts.App.Comment;
 using PhoenixReadApi.Internal.Contracts.App.Playback;
+using PhoenixReadApi.Internal.Contracts.App.Search;
 using PhoenixReadApi.Internal.Contracts.Shared.Drama;
 using PhoenixReadApi.Internal.Infrastructure.Crypto;
 
@@ -861,5 +862,67 @@ internal sealed class FlexibleCommentImageDataListConverter
         }
         writer.WriteEndArray();
         writer.WriteEndObject();
+    }
+}
+
+/// <summary>将可能为数组、单个对象或 null 的 subscribe_items 统一转为只读列表。</summary>
+internal sealed class FlexibleSubscribeItemListConverter
+    : JsonConverter<IReadOnlyList<AppSearchSubscribeItemDto>>
+{
+    public override bool HandleNull => true;
+
+    public override IReadOnlyList<AppSearchSubscribeItemDto> Read(
+        ref Utf8JsonReader reader,
+        Type typeToConvert,
+        JsonSerializerOptions options
+    )
+    {
+        if (reader.TokenType == JsonTokenType.Null)
+        {
+            return [];
+        }
+
+        using JsonDocument document = JsonDocument.ParseValue(ref reader);
+        JsonElement root = document.RootElement;
+        if (root.ValueKind == JsonValueKind.Array)
+        {
+            List<AppSearchSubscribeItemDto> result = new(root.GetArrayLength());
+            foreach (JsonElement value in root.EnumerateArray())
+            {
+                if (value.ValueKind == JsonValueKind.Object)
+                {
+                    AppSearchSubscribeItemDto? item =
+                        JsonAotSerializer.Deserialize<AppSearchSubscribeItemDto>(value);
+                    if (item is not null)
+                    {
+                        result.Add(item);
+                    }
+                }
+            }
+            return result;
+        }
+
+        if (root.ValueKind == JsonValueKind.Object)
+        {
+            AppSearchSubscribeItemDto? item =
+                JsonAotSerializer.Deserialize<AppSearchSubscribeItemDto>(root);
+            return item is not null ? [item] : [];
+        }
+
+        return [];
+    }
+
+    public override void Write(
+        Utf8JsonWriter writer,
+        IReadOnlyList<AppSearchSubscribeItemDto> value,
+        JsonSerializerOptions options
+    )
+    {
+        writer.WriteStartArray();
+        foreach (AppSearchSubscribeItemDto item in value)
+        {
+            JsonAotSerializer.Serialize(writer, item);
+        }
+        writer.WriteEndArray();
     }
 }
