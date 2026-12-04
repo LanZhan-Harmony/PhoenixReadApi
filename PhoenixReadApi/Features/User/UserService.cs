@@ -555,7 +555,7 @@ internal sealed class UserService : PhoenixFeatureService
                     Tags = tags,
                     Heat = Math.Max(0, hot),
                     PlayCount = Math.Max(0, viewCount),
-                    FollowCount = Math.Max(0, followCount),
+                    FavoriteCount = Math.Max(0, followCount),
                     CreatedAtUnixSeconds = Math.Max(0, common.CreatedAt),
                 };
 
@@ -684,7 +684,7 @@ internal sealed class UserService : PhoenixFeatureService
                     OnlineDate = onlineDate,
                     Remark = sub.SubInfo,
                     Tags = tags,
-                    FollowCount = followCount,
+                    FavoriteCount = followCount,
                 };
 
                 result.Add(drama);

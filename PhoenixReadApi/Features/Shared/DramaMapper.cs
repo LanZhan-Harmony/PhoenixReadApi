@@ -167,7 +167,7 @@ internal static class DramaMapper
             CreatedAtUnixSeconds = DtoCreatedAtUnixSeconds(value),
             Credits = DtoCredits(creators, celebrities),
             PlayCount = playCount,
-            FollowCount = followCount,
+            FavoriteCount = followCount,
             LikeCount = likeCount,
         };
     }

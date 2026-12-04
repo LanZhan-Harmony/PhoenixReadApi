@@ -1588,7 +1588,7 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(album.PlayCount).IsEqualTo(934547);
         await Assert.That(album.Heat).IsEqualTo(41_060_000);
         await Assert.That(album.LikeCount).IsEqualTo(8448);
-        await Assert.That(album.FollowCount).IsEqualTo(129697);
+        await Assert.That(album.FavoriteCount).IsEqualTo(129697);
         await Assert.That(album.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Ongoing);
         await Assert.That(album.Remark).IsEqualTo("更新至76集");
         await Assert.That(album.CreatedAtUnixSeconds).IsEqualTo(1794304811);

@@ -615,7 +615,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
                 PlayCount = Math.Max(0, model.PlayCount),
                 Heat = ValueNormalizer.Heat(model.HotScoreText),
                 LikeCount = Math.Max(0, model.DiggCount),
-                FollowCount = Math.Max(0, model.FollowedCount),
+                FavoriteCount = Math.Max(0, model.FollowedCount),
                 ReleaseStatus = DramaMapper.ReleaseStatusFromValue(model.SeriesStatus),
                 CreatedAtUnixSeconds = Math.Max(0, model.CreateTime),
             },

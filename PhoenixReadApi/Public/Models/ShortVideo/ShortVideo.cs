@@ -37,7 +37,7 @@ public sealed class ShortVideo
     public long CommentCount { get; init; }
 
     /// <summary>收藏总数。</summary>
-    public long CollectCount { get; init; }
+    public long FavoriteCount { get; init; }
 
     /// <summary>播放总数。</summary>
     public long PlayCount { get; init; }

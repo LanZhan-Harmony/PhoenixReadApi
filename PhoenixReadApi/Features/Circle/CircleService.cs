@@ -398,7 +398,7 @@ internal sealed class CircleService : PhoenixFeatureService
             CreatedAtUnixSeconds = Math.Max(0, common.CreatedAt),
             LikeCount = Math.Max(0, stat.DiggCount),
             CommentCount = Math.Max(0, stat.ReplyCount),
-            CollectCount = Math.Max(0, stat.CollectCount),
+            FavoriteCount = Math.Max(0, stat.CollectCount),
             IsLiked = post.UserAction.UserDigg,
             IsCollected = post.UserAction.UserCollect,
             RelatedDramas = relatedDramas,

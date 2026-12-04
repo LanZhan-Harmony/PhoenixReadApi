@@ -31,7 +31,7 @@ public sealed class Post
     public long CommentCount { get; init; }
 
     /// <summary>收藏总数。</summary>
-    public long CollectCount { get; init; }
+    public long FavoriteCount { get; init; }
 
     /// <summary>当前登录账号是否已点赞。</summary>
     public bool IsLiked { get; init; }

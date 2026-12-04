@@ -1569,7 +1569,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                 PlayCount = Math.Max(0, albumPlayCount),
                                 Heat = Math.Max(0, albumHeat),
                                 LikeCount = Math.Max(0, albumLikeCount),
-                                FollowCount = Math.Max(0, video.AlbumInfo.FollowedCount),
+                                FavoriteCount = Math.Max(0, video.AlbumInfo.FollowedCount),
                                 ReleaseStatus = DramaMapper.ReleaseStatusFromValue(
                                     video.AlbumInfo.SeriesStatus,
                                     albumRemark
@@ -1896,7 +1896,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
             CreatedAtUnixSeconds = Math.Max(0, post.CreateTime),
             LikeCount = Math.Max(0, post.DiggCount),
             CommentCount = Math.Max(0, post.ReplyCount),
-            CollectCount = Math.Max(0, post.FavoriteCount),
+            FavoriteCount = Math.Max(0, post.FavoriteCount),
             IsLiked = post.HasDigg,
             IsCollected = post.HasFavorite,
             RelatedDramas = relatedDramas,

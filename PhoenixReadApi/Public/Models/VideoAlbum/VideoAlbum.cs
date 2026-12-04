@@ -27,8 +27,8 @@ public sealed class VideoAlbum
     /// <summary>点赞数量（部分列表接口仅提供代表分集点赞数）。</summary>
     public long LikeCount { get; init; }
 
-    /// <summary>追剧/关注人数。</summary>
-    public long FollowCount { get; init; }
+    /// <summary>收藏/追剧人数。</summary>
+    public long FavoriteCount { get; init; }
 
     /// <summary>更新状态。</summary>
     public DramaReleaseStatus ReleaseStatus { get; init; } = DramaReleaseStatus.Unknown;

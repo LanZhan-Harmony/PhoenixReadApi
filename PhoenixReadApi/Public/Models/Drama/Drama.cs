@@ -52,8 +52,8 @@ public sealed class Drama
     /// <summary>总播放量数值。</summary>
     public long PlayCount { get; init; }
 
-    /// <summary>关注人数。</summary>
-    public long FollowCount { get; init; }
+    /// <summary>收藏/追剧人数。</summary>
+    public long FavoriteCount { get; init; }
 
     /// <summary>点赞数量。</summary>
     public long LikeCount { get; init; }

@@ -155,7 +155,7 @@ public sealed class DiscoverTests
         await Assert.That(first.EpisodeCount).IsEqualTo(150);
         await Assert.That(first.Remark).IsEqualTo("共150集");
         await Assert.That(first.PlayCount).IsEqualTo(1381055);
-        await Assert.That(first.FollowCount).IsEqualTo(577833);
+        await Assert.That(first.FavoriteCount).IsEqualTo(577833);
         await Assert.That(first.Heat).IsEqualTo(13_450_000);
         await Assert.That(first.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Finished);
 
