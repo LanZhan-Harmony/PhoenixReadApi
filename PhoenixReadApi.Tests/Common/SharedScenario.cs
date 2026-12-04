@@ -134,9 +134,9 @@ public static class SharedScenario
         await Assert.That(drama.CoverUrl).IsNotNull();
         await Assert.That(drama.Category).IsNotNull();
         await Assert.That(drama.Remark).IsNotNull();
-        await Assert.That(drama.Score).IsNotNull();
-        await Assert.That(drama.Views).IsNotNull();
-        await Assert.That(drama.Heat).IsNotNull();
+        await Assert.That(drama.Score >= 0).IsTrue();
+        await Assert.That(drama.Heat >= 0).IsTrue();
+        await Assert.That(drama.PlayCount >= 0).IsTrue();
         await Assert.That(drama.OnlineDate).IsNotNull();
         await Assert.That(drama.EpisodeCount >= 0).IsTrue();
         await Assert.That(Enum.IsDefined(typeof(DramaReleaseStatus), drama.ReleaseStatus)).IsTrue();
@@ -321,7 +321,7 @@ public static class SharedScenario
         await Assert.That(video.Description).IsNotNull();
         await Assert.That(video.CoverUrl).IsNotNull();
         await Assert.That(video.DurationSeconds >= 0).IsTrue();
-        await Assert.That(video.ViewCount >= 0).IsTrue();
+        await Assert.That(video.PlayCount >= 0).IsTrue();
         await Assert.That(video.LikeCount >= 0).IsTrue();
     }
 

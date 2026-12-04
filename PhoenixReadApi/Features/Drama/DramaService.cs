@@ -230,7 +230,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
             {
                 Id = dramaId,
                 Title = title,
-                Score = extraScore,
+                Score = ValueNormalizer.Score(extraScore),
             },
             Episodes = episodes,
         };
@@ -558,7 +558,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
             CoverUrl = cover.Trim(),
             Category = item.Category.Trim(),
             Remark = item.SubInfo.Trim(),
-            Score = score.Trim(),
+            Score = ValueNormalizer.Score(score),
             EpisodeCount = Math.Max(0, episodeCount),
             Tags = [.. tags.Distinct(StringComparer.Ordinal)],
         };
@@ -612,6 +612,12 @@ internal sealed partial class DramaService : PhoenixFeatureService
                 Description = model.EffectiveIntro,
                 CoverUrl = model.EffectiveCover,
                 VideoCount = count,
+                PlayCount = Math.Max(0, model.PlayCount),
+                Heat = ValueNormalizer.Heat(model.HotScoreText),
+                LikeCount = Math.Max(0, model.DiggCount),
+                FollowCount = Math.Max(0, model.FollowedCount),
+                ReleaseStatus = DramaMapper.ReleaseStatusFromValue(model.SeriesStatus),
+                CreatedAtUnixSeconds = Math.Max(0, model.CreateTime),
             },
             Videos = videos,
         };

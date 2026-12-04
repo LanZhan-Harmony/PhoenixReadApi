@@ -245,7 +245,7 @@ internal static partial class SampleSteps
                     client.SetReservationAsync(reservationDramaId, true, cancellationToken)
                 );
                 await TryAsync("DeleteReservationAsync", () =>
-                    client.DeleteReservationAsync(reservationDramaId, cancellationToken)
+                    client.SetReservationAsync(reservationDramaId, false, cancellationToken)
                 );
             }
         }

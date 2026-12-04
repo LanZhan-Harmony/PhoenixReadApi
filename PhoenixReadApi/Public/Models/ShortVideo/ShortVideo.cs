@@ -40,7 +40,7 @@ public sealed class ShortVideo
     public long CollectCount { get; init; }
 
     /// <summary>播放总数。</summary>
-    public long ViewCount { get; init; }
+    public long PlayCount { get; init; }
 
     /// <summary>当前登录账号是否已点赞。</summary>
     public bool IsLiked { get; init; }

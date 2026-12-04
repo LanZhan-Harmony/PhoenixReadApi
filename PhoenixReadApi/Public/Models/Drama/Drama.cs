@@ -21,17 +21,17 @@ public sealed class Drama
     /// <summary>剧集备注。</summary>
     public string Remark { get; init; } = string.Empty;
 
-    /// <summary>剧集评分。</summary>
-    public string Score { get; init; } = string.Empty;
+    /// <summary>剧集评分（无评分时为 0）。</summary>
+    public double Score { get; init; }
 
-    /// <summary>播放量文案（如 "120万"）。</summary>
-    public string Views { get; init; } = string.Empty;
+    /// <summary>热度数值（例如 40110000；无数据时为 0）。</summary>
+    public long Heat { get; init; }
 
-    /// <summary>热度值文案（如 "4011万热度"）。</summary>
-    public string Heat { get; init; } = string.Empty;
-
-    /// <summary>首次上架日期。</summary>
+    /// <summary>上架日期（预约剧使用）。</summary>
     public string OnlineDate { get; init; } = string.Empty;
+
+    /// <summary>创建或首次上线时间戳（Unix 秒数；未提供时为 0）。</summary>
+    public long CreatedAtUnixSeconds { get; init; }
 
     /// <summary>分集数量。</summary>
     public int EpisodeCount { get; init; }

@@ -53,6 +53,30 @@ internal sealed class AppAlbumModel
     [JsonConverter(typeof(FlexibleIntConverter))]
     public int EpisodeCount { get; init; }
 
+    [JsonPropertyName("followed_cnt")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long FollowedCount { get; init; }
+
+    [JsonPropertyName("play_cnt")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long PlayCount { get; init; }
+
+    [JsonPropertyName("digg_cnt")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long DiggCount { get; init; }
+
+    [JsonPropertyName("hot_score_text")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string HotScoreText { get; init; } = string.Empty;
+
+    [JsonPropertyName("series_status")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string SeriesStatus { get; init; } = string.Empty;
+
+    [JsonPropertyName("create_time")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long CreateTime { get; init; }
+
     [JsonPropertyName("series_list")]
     public IReadOnlyList<AppAlbumSeasonItemDto> SeriesList { get; init; } = [];
 

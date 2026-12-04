@@ -237,10 +237,13 @@ internal abstract class PhoenixFeatureService(PhoenixReadClientRuntime runtime)
             CoverUrl = ValueNormalizer.First(first.CoverUrl, second.CoverUrl),
             Category = ValueNormalizer.First(first.Category, second.Category),
             Remark = ValueNormalizer.First(first.Remark, second.Remark),
-            Score = ValueNormalizer.First(first.Score, second.Score),
-            Views = ValueNormalizer.First(first.Views, second.Views),
-            Heat = ValueNormalizer.First(first.Heat, second.Heat),
+            Score = first.Score > 0 ? first.Score : second.Score,
+            Heat = first.Heat > 0 ? first.Heat : second.Heat,
             OnlineDate = ValueNormalizer.First(first.OnlineDate, second.OnlineDate),
+            CreatedAtUnixSeconds =
+                first.CreatedAtUnixSeconds > 0
+                    ? first.CreatedAtUnixSeconds
+                    : second.CreatedAtUnixSeconds,
             EpisodeCount = Math.Max(first.EpisodeCount, second.EpisodeCount),
             ReleaseStatus =
                 first.ReleaseStatus != DramaReleaseStatus.Unknown

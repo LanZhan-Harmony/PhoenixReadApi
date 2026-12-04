@@ -156,13 +156,13 @@ public sealed class DiscoverTests
         await Assert.That(first.Remark).IsEqualTo("共150集");
         await Assert.That(first.PlayCount).IsEqualTo(1381055);
         await Assert.That(first.FollowCount).IsEqualTo(577833);
-        await Assert.That(first.Heat).IsEqualTo("1345万热搜");
+        await Assert.That(first.Heat).IsEqualTo(13_450_000);
         await Assert.That(first.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Finished);
 
         Drama second = page.Dramas[1];
         await SharedScenario.AssertValidDrama(second);
-        await Assert.That(second.Score).IsEqualTo("9.3");
-        await Assert.That(second.Heat).IsEqualTo("398万热搜");
+        await Assert.That(second.Score).IsEqualTo(9.3);
+        await Assert.That(second.Heat).IsEqualTo(3_980_000);
         await Assert.That(second.OnlineDate).IsEqualTo("2026-11-05");
         await Assert.That(second.Credits.Count).IsEqualTo(1);
         await Assert.That(second.Credits[0].User.Name).IsEqualTo("陈杨婷丹");
@@ -283,8 +283,8 @@ public sealed class DiscoverTests
         DiscoverPage page1 = await client.GetDiscoverPageAsync(DiscoverChannel.Explore);
         await Assert.That(handler.Requests.Count).IsEqualTo(1);
         await Assert.That(page1.Dramas.Count).IsEqualTo(1);
-        await Assert.That(page1.Dramas[0].Heat).IsEqualTo("5669万热度");
-        await Assert.That(page1.Dramas[0].Score).IsEqualTo("8.2");
+        await Assert.That(page1.Dramas[0].Heat).IsEqualTo(56_690_000);
+        await Assert.That(page1.Dramas[0].Score).IsEqualTo(8.2);
         await Assert.That(page1.Dramas[0].Tags.Contains("古装")).IsTrue();
 
         DiscoverPage page2 = await client.GetDiscoverPageAsync(DiscoverChannel.Explore, page1.Cursor);

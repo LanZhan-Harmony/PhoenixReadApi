@@ -98,7 +98,7 @@ internal sealed class HistoryService : LibraryServiceBase
                             AvatarUrl = item.PugcUserAvatar,
                         },
                         LikeCount = Math.Max(0, item.DiggCount),
-                        ViewCount = Math.Max(0, item.PlayCount),
+                        PlayCount = Math.Max(0, item.PlayCount),
                     };
             },
             cancellationToken

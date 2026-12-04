@@ -313,6 +313,22 @@ internal sealed class DramaAlbumInfoDto
     [JsonPropertyName("ugc_user_info")]
     public DramaCreatorUserDto? UgcUserInfo { get; init; }
 
+    [JsonPropertyName("sub_title_list")]
+    [JsonConverter(typeof(FlexibleStringListConverter))]
+    public IReadOnlyList<string> SubTitles { get; init; } = [];
+
+    [JsonPropertyName("play_cnt")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long PlayCount { get; init; }
+
+    [JsonPropertyName("digg_cnt")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long DiggCount { get; init; }
+
+    [JsonPropertyName("video_detail_list")]
+    [JsonConverter(typeof(FlexibleDramaListConverter))]
+    public IReadOnlyList<DramaDto> VideoDetailList { get; init; } = [];
+
     [JsonIgnore]
     public string EffectiveAlbumId =>
         !string.IsNullOrWhiteSpace(AlbumIdStr) && AlbumIdStr != "0"

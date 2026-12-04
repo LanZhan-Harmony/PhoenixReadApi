@@ -45,13 +45,4 @@ public sealed partial class PhoenixReadApiClient
         bool active = true,
         CancellationToken cancellationToken = default
     ) => _reservation.SetReservationAsync(dramaId, active, cancellationToken);
-
-    /// <summary>取消剧集预约。</summary>
-    /// <param name="dramaId">剧集 ID。</param>
-    /// <param name="cancellationToken">用于取消请求的令牌。</param>
-    /// <returns>服务端操作结果。</returns>
-    public Task<PhoenixOperationResult> DeleteReservationAsync(
-        string dramaId,
-        CancellationToken cancellationToken = default
-    ) => _reservation.SetReservationAsync(dramaId, active: false, cancellationToken);
 }

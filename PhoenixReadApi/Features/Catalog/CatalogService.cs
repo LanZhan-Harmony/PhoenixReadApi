@@ -500,7 +500,7 @@ internal sealed class CatalogService : PhoenixFeatureService
             Title = item.Title.Trim(),
             Description = item.VideoDesc.Trim(),
             CoverUrl = item.Cover.Trim(),
-            Score = item.Score.Trim(),
+            Score = ValueNormalizer.Score(item.Score),
             EpisodeCount = Math.Max(0, item.EpisodeCount),
             Remark = item.SubTitle.Trim(),
             Tags = tags,

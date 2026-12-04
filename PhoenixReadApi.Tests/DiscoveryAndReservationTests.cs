@@ -86,7 +86,7 @@ public sealed class DiscoveryAndReservationTests
         await Assert
             .That(async () =>
             {
-                await SharedScenario.Client.DeleteReservationAsync("");
+                await SharedScenario.Client.SetReservationAsync("", false);
             })
             .Throws<ArgumentException>();
     }
@@ -119,8 +119,9 @@ public sealed class DiscoveryAndReservationTests
         await Assert.That(setRes.Succeeded).IsTrue();
 
         // 2. 取消预约短剧
-        PhoenixOperationResult delRes = await authClient.DeleteReservationAsync(
+        PhoenixOperationResult delRes = await authClient.SetReservationAsync(
             scenario.DramaId,
+            false,
             timeout.Token
         );
         await Assert.That(delRes).IsNotNull();

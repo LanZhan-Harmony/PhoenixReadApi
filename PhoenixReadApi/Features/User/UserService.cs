@@ -539,7 +539,7 @@ internal sealed class UserService : PhoenixFeatureService
                             Author = CircleService.MapCommentUserInfo(common.UserInfo),
                             CreatedAtUnixSeconds = Math.Max(0, common.CreatedAt),
                             LikeCount = Math.Max(0, record.Video.Stat?.LikeCount ?? 0),
-                            ViewCount = Math.Max(0, viewCount),
+                            PlayCount = Math.Max(0, viewCount),
                         }
                     );
                     continue;
@@ -553,10 +553,10 @@ internal sealed class UserService : PhoenixFeatureService
                     CoverUrl = common.CoverUrl,
                     EpisodeCount = epCount,
                     Tags = tags,
-                    Heat = hot > 0 ? ValueNormalizer.FormatCount(hot) + "热度" : string.Empty,
-                    Views = viewCount > 0 ? ValueNormalizer.FormatCount(viewCount) : string.Empty,
+                    Heat = Math.Max(0, hot),
                     PlayCount = Math.Max(0, viewCount),
                     FollowCount = Math.Max(0, followCount),
+                    CreatedAtUnixSeconds = Math.Max(0, common.CreatedAt),
                 };
 
                 result.Add(drama);

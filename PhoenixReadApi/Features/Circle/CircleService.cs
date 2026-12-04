@@ -185,7 +185,7 @@ internal sealed class CircleService : PhoenixFeatureService
             ),
             CoverUrl = ValueNormalizer.First(container.CoverUrl, subDetail?.CoverUrl, string.Empty),
             DurationSeconds = (int)Math.Max(0, container.DurationSeconds),
-            ViewCount = Math.Max(0, Math.Max(container.PlayCount, subDetail?.PlayCount ?? 0)),
+            PlayCount = Math.Max(0, Math.Max(container.PlayCount, subDetail?.PlayCount ?? 0)),
             LikeCount = Math.Max(0, container.LikeCount),
             CommentCount = Math.Max(0, container.FollowedCount),
             CreatedAtUnixSeconds = Math.Max(0, container.CreatedAt),
@@ -213,7 +213,7 @@ internal sealed class CircleService : PhoenixFeatureService
             CreatedAtUnixSeconds = Math.Max(0, common.CreatedAt),
             LikeCount = Math.Max(0, stat.DiggCount),
             CommentCount = Math.Max(0, stat.FollowedCount),
-            ViewCount = Math.Max(0, stat.PlayCount),
+            PlayCount = Math.Max(0, stat.PlayCount),
             RelatedDramas =
                 relatedDrama is not null && relatedDrama.SeriesId.Length > 0
                     ?

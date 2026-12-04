@@ -702,9 +702,9 @@ internal sealed partial class SearchService : PhoenixFeatureService
                     Category = drama.Category,
                     Remark = drama.Remark,
                     Score = drama.Score,
-                    Views = drama.Views,
                     Heat = drama.Heat,
                     OnlineDate = drama.OnlineDate,
+                    CreatedAtUnixSeconds = drama.CreatedAtUnixSeconds,
                     EpisodeCount = drama.EpisodeCount,
                     ReleaseStatus = drama.ReleaseStatus,
                     Tags = drama.Tags,
@@ -1513,6 +1513,40 @@ internal sealed partial class SearchService : PhoenixFeatureService
                         string albumId = video.AlbumInfo.EffectiveAlbumId;
                         if (albumId.Length > 0 && seenAlbums.Add(albumId))
                         {
+                            long albumPlayCount = Math.Max(
+                                Math.Max(
+                                    ValueNormalizer.Heat(video.PlayCount),
+                                    video.AlbumInfo.PlayCount
+                                ),
+                                video.AlbumInfo.VideoDetailList.FirstOrDefault() is { } firstDetail
+                                    ? ValueNormalizer.Heat(firstDetail.SeriesPlayCount)
+                                    : 0
+                            );
+                            long albumHeat = ValueNormalizer.Heat(
+                                ValueNormalizer.First(
+                                    video.AlbumInfo.HotScoreText,
+                                    video.RecText
+                                )
+                            );
+                            long albumLikeCount = Math.Max(
+                                video.DiggCount,
+                                Math.Max(
+                                    video.AlbumInfo.DiggCount,
+                                    video.AlbumInfo.VideoDetailList.FirstOrDefault()?.DiggCount ?? 0
+                                )
+                            );
+                            string albumRemark = ValueNormalizer.First(
+                                video.AlbumInfo.SubTitles.FirstOrDefault(),
+                                string.Empty
+                            );
+                            long albumCreatedAt = long.TryParse(
+                                video.AlbumInfo.CreateTime,
+                                NumberStyles.Integer,
+                                CultureInfo.InvariantCulture,
+                                out long parsedAlbumCreatedAt
+                            )
+                                ? parsedAlbumCreatedAt
+                                : 0;
                             VideoAlbum album = new()
                             {
                                 Id = albumId,
@@ -1532,6 +1566,16 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                     string.Empty
                                 ),
                                 VideoCount = Math.Max(0, video.AlbumInfo.EpisodeCount),
+                                PlayCount = Math.Max(0, albumPlayCount),
+                                Heat = Math.Max(0, albumHeat),
+                                LikeCount = Math.Max(0, albumLikeCount),
+                                FollowCount = Math.Max(0, video.AlbumInfo.FollowedCount),
+                                ReleaseStatus = DramaMapper.ReleaseStatusFromValue(
+                                    video.AlbumInfo.SeriesStatus,
+                                    albumRemark
+                                ),
+                                Remark = albumRemark,
+                                CreatedAtUnixSeconds = Math.Max(0, albumCreatedAt),
                                 Author = MapAlbumAuthor(video.AlbumInfo.UgcUserInfo),
                             };
                             result.Albums.Add(album);
@@ -1654,7 +1698,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                     string.Empty
                                 ),
                                 ListenCount = Math.Max(book.ListenCount, book.ReadCount),
-                                Score = book.Score,
+                                Score = ValueNormalizer.Score(book.Score),
                                 SerialCount = book.SerialCount,
                                 Tags =
                                 [
@@ -1907,6 +1951,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
             Tags = item.CategorySchema,
             ReleaseStatus = DramaReleaseStatus.Upcoming,
             OnlineDate = onlineDate,
+            CreatedAtUnixSeconds = Math.Max(0, item.SchedulePublishTime),
         };
     }
 

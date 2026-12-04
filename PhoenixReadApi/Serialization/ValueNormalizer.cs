@@ -166,4 +166,79 @@ internal static class ValueNormalizer
             "0" or "2" or "已完结" or "完结" => (NovelCreationStatus.Completed, "已完结"),
             _ => (NovelCreationStatus.Unknown, string.Empty),
         };
+
+    internal static double Score(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return 0;
+        }
+
+        return double.TryParse(
+            raw.Trim(),
+            NumberStyles.Float,
+            CultureInfo.InvariantCulture,
+            out double value
+        ) && value > 0
+            ? value
+            : 0;
+    }
+
+    internal static long Heat(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return 0;
+        }
+
+        ReadOnlySpan<char> span = raw.Trim().AsSpan();
+        int start = -1;
+        int end = -1;
+        bool hasDot = false;
+        for (int i = 0; i < span.Length; i++)
+        {
+            char c = span[i];
+            if (char.IsAsciiDigit(c) || (c == '.' && start >= 0 && !hasDot))
+            {
+                if (c == '.')
+                {
+                    hasDot = true;
+                }
+                if (start < 0)
+                {
+                    start = i;
+                }
+                end = i + 1;
+            }
+            else if (start >= 0)
+            {
+                break;
+            }
+        }
+
+        if (start < 0
+            || !double.TryParse(
+                span[start..end],
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out double number
+            )
+            || number <= 0)
+        {
+            return 0;
+        }
+
+        ReadOnlySpan<char> suffix = span[end..];
+        double multiplier = 1;
+        if (suffix.Contains('亿'))
+        {
+            multiplier = 100_000_000;
+        }
+        else if (suffix.Contains('万'))
+        {
+            multiplier = 10_000;
+        }
+
+        return (long)Math.Round(number * multiplier, MidpointRounding.AwayFromZero);
+    }
 }

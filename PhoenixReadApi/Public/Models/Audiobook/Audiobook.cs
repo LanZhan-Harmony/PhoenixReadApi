@@ -33,8 +33,8 @@ public sealed class Audiobook
     /// <summary>收听或阅读热度数值。</summary>
     public long ListenCount { get; init; }
 
-    /// <summary>作品评分。</summary>
-    public string Score { get; init; } = string.Empty;
+    /// <summary>作品评分（无评分时为 0）。</summary>
+    public double Score { get; init; }
 
     /// <summary>总集数或章节数。</summary>
     public int SerialCount { get; init; }

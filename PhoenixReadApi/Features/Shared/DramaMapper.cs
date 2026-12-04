@@ -161,10 +161,10 @@ internal static class DramaMapper
             EpisodeCount = Math.Max(0, episodeCount),
             Tags = tags,
             ReleaseStatus = ReleaseStatusFromValue(status, remark, tags, tagInfoText),
-            Score = score,
-            Views = playCountStr,
-            Heat = DtoHeat(value),
+            Score = ValueNormalizer.Score(score),
+            Heat = ValueNormalizer.Heat(DtoHeat(value)),
             OnlineDate = DtoOnlineDate(value, now ?? DateTimeOffset.Now),
+            CreatedAtUnixSeconds = DtoCreatedAtUnixSeconds(value),
             Credits = DtoCredits(creators, celebrities),
             PlayCount = playCount,
             FollowCount = followCount,
@@ -858,7 +858,7 @@ internal static class DramaMapper
         return string.Empty;
     }
 
-    private static string DtoOnlineDate(DramaDto data, DateTimeOffset now)
+    private static long DtoCreatedAtUnixSeconds(DramaDto data)
     {
         string timestamp = ValueNormalizer.First(
             data.FirstVisibleTime,
@@ -867,6 +867,11 @@ internal static class DramaMapper
             data.VideoDetail?.CreateTime,
             data.AlbumInfo?.CreateTime
         );
+        if (string.IsNullOrWhiteSpace(timestamp))
+        {
+            return 0;
+        }
+
         if (
             long.TryParse(
                 timestamp,
@@ -886,10 +891,37 @@ internal static class DramaMapper
                 DateTimeOffset date = DateTimeOffset.FromUnixTimeSeconds(number);
                 if (date.Year is >= 2000 and <= 2100)
                 {
-                    return date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    return number;
                 }
             }
             catch (ArgumentOutOfRangeException) { }
+            return 0;
+        }
+
+        if (
+            DateTimeOffset.TryParse(
+                timestamp,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind,
+                out DateTimeOffset parsedDate
+            )
+            && parsedDate.Year is >= 2000 and <= 2100
+        )
+        {
+            return parsedDate.ToUnixTimeSeconds();
+        }
+
+        return 0;
+    }
+
+    private static string DtoOnlineDate(DramaDto data, DateTimeOffset now)
+    {
+        long seconds = DtoCreatedAtUnixSeconds(data);
+        if (seconds > 0)
+        {
+            return DateTimeOffset
+                .FromUnixTimeSeconds(seconds)
+                .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
 
         foreach (

@@ -1414,6 +1414,7 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(dramas.Items.Count).IsEqualTo(3);
         await Assert.That(dramas.Items[0].Id).IsEqualTo("7708627749404953624");
         await Assert.That(dramas.Items[0].ReleaseStatus).IsEqualTo(DramaReleaseStatus.Upcoming);
+        await Assert.That(dramas.Items[0].CreatedAtUnixSeconds).IsEqualTo(1797523200);
         await Assert.That(dramas.Items[0].Remark).IsEqualTo("预计12月18日上线");
         await Assert.That(dramas.Items[1].Id).IsEqualTo("7704532495357725721");
         await Assert.That(dramas.Items[2].Id).IsEqualTo("7638480377572510745");
@@ -1422,6 +1423,88 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(comp.Items.Count).IsEqualTo(3);
         await Assert.That((comp.Items[0].Value as Drama)?.Id).IsEqualTo("7708627749404953624");
         await Assert.That((comp.Items[0].Value as Drama)?.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Upcoming);
+    }
+
+    [Test]
+    public async Task SearchVideos_VideoAlbumExtendedStatsAndNumericFields_MapCorrectly()
+    {
+        const string videoSearchJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "search_tabs": [
+                {
+                  "tab_type": "30",
+                  "data": [
+                    {
+                      "video_data": [
+                        {
+                          "series_id": "7706480483017690137",
+                          "title": "娇女诡爱畸恋",
+                          "play_cnt": 934547,
+                          "rec_text": "4106万热度",
+                          "album_info": {
+                            "album_id": 7706480483017690137,
+                            "album_id_str": "7706480483017690137",
+                            "title": "娇女诡爱畸恋",
+                            "intro": "娇女诡爱畸恋",
+                            "episode_cnt": 76,
+                            "series_status": "0",
+                            "followed_cnt": 129697,
+                            "hot_score_text": "4106万热度",
+                            "create_time": "1794304811",
+                            "sub_title_list": ["更新至76集"],
+                            "ugc_user_info": {
+                              "user_id": "4320455320409872",
+                              "base_info": {
+                                "user_id": "4320455320409872",
+                                "user_name": "大橘AIGC"
+                              }
+                            },
+                            "video_detail_list": [
+                              {
+                                "series_id_str": "7706480472527752216",
+                                "series_play_cnt": 934547,
+                                "digg_cnt": 8448
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "has_more": false
+                }
+              ]
+            }
+            """;
+
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                return path.Contains("/search/tab/v")
+                    ? videoSearchJson
+                    : """{"code":0,"message":"SUCCESS","data":{}}""";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        SearchPage<VideoSearchItem> videos = await client.SearchVideosAsync("娇女诡爱畸恋");
+        await Assert.That(videos.Items.Count).IsEqualTo(1);
+        VideoAlbum? album = videos.Items[0].Value as VideoAlbum;
+        await Assert.That(album).IsNotNull();
+        await Assert.That(album!.Id).IsEqualTo("7706480483017690137");
+        await Assert.That(album.PlayCount).IsEqualTo(934547);
+        await Assert.That(album.Heat).IsEqualTo(41_060_000);
+        await Assert.That(album.LikeCount).IsEqualTo(8448);
+        await Assert.That(album.FollowCount).IsEqualTo(129697);
+        await Assert.That(album.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Ongoing);
+        await Assert.That(album.Remark).IsEqualTo("更新至76集");
+        await Assert.That(album.CreatedAtUnixSeconds).IsEqualTo(1794304811);
+        await Assert.That(album.Author.Name).IsEqualTo("大橘AIGC");
     }
 
     private sealed class MockHandler(Func<HttpRequestMessage, string?, string> responder)
