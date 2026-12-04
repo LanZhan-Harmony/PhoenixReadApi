@@ -139,12 +139,12 @@ internal static class XGorgonSigner
         Span<byte> key =
         [
             0x4A,
-            0x04,
+            0x08,
             0x16,
             (byte)((random >> 8) & 0xFF),
             0x47,
             0x6C,
-            0x05,
+            0x00,
             (byte)(random & 0xFF),
         ];
         Rc4(input, key);
@@ -165,8 +165,8 @@ internal static class XGorgonSigner
         signature[1] = 0x04;
         signature[2] = (byte)(random & 0xFF);
         signature[3] = (byte)((random >> 8) & 0xFF);
-        signature[4] = 0x04;
-        signature[5] = 0x05;
+        signature[4] = 0x08;
+        signature[5] = 0x00;
         output.CopyTo(signature[6..]);
         return Convert.ToHexStringLower(signature);
     }

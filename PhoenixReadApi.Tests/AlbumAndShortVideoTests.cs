@@ -319,6 +319,94 @@ public sealed class AlbumAndShortVideoTests
     }
 
     [Test]
+    public async Task TestResolveShortVideoMediaAsync_FallsBackToMultiVideoModel1001()
+    {
+        const string registerJson = """
+            {
+              "device_id": 1234567890,
+              "install_id": 9876543210,
+              "device_id_str": "1234567890",
+              "install_id_str": "9876543210"
+            }
+            """;
+
+        const string multiSuccessJson = """
+            {
+              "code": 0,
+              "message": "请求成功",
+              "data": {
+                "7706480476139031576": {
+                  "video_model": "{\"status\":10,\"message\":\"success\",\"version\":3,\"video_id\":\"v032b2g10005test\",\"video_duration\":157.455,\"video_list\":[{\"main_url\":\"https://cdn.example.com/album-short-1080p.mp4\",\"video_meta\":{\"definition\":\"1080p\",\"vwidth\":1080,\"vheight\":1920,\"bitrate\":756669,\"size\":27981089,\"codec_type\":\"bytevc1\"}}]}"
+                }
+              }
+            }
+            """;
+
+        List<(string Path, string Body)> requests = [];
+
+        using MockHandler handler = new(
+            (req, body) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("device_register"))
+                {
+                    return registerJson;
+                }
+                if (!path.Contains("/novel/player/"))
+                {
+                    return string.Empty;
+                }
+                requests.Add((path, body ?? string.Empty));
+                if (path.Contains("/novel/player/multi_video_model/player/v1"))
+                {
+                    return multiSuccessJson;
+                }
+                return string.Empty;
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        var media = await client.ResolveShortVideoMediaAsync("7706480476139031576");
+
+        await Assert.That(media.Count).IsEqualTo(1);
+        await Assert.That(media[0].Url).IsEqualTo("https://cdn.example.com/album-short-1080p.mp4");
+        await Assert.That(media[0].Height).IsEqualTo(1080);
+        await Assert.That(requests.Count >= 2).IsTrue();
+        await Assert.That(requests[0].Path.Contains("/novel/player/video_model/v1/")).IsTrue();
+        await Assert.That(requests[^1].Path.Contains("/novel/player/multi_video_model/player/v1")).IsTrue();
+        await Assert.That(requests[^1].Body.Contains("\"1001\":[\"7706480476139031576\"]")).IsTrue();
+        await Assert.That(requests[^1].Body.Contains("\"dr_scene\":\"player\"")).IsTrue();
+    }
+
+    [Test, NotInParallel("phoenix-read-api")]
+    public async Task TestResolveShortVideoMediaAsync_LiveAlbumAndStandalone()
+    {
+        using CancellationTokenSource timeout = PhoenixReadApi.Tests.Common.SharedScenario.CreateTimeout();
+
+        IReadOnlyList<PlaybackMedia> albumShortMedia = await PhoenixReadApi.Tests.Common.SharedScenario.Client.ResolveShortVideoMediaAsync(
+            "7706480476139031576",
+            timeout.Token
+        );
+        await Assert.That(albumShortMedia.Count > 0).IsTrue();
+        foreach (PlaybackMedia media in albumShortMedia)
+        {
+            await PhoenixReadApi.Tests.Common.SharedScenario.AssertValidPlaybackMedia(media);
+        }
+
+        IReadOnlyList<PlaybackMedia> standaloneShortMedia = await PhoenixReadApi.Tests.Common.SharedScenario.Client.ResolveShortVideoMediaAsync(
+            "7602144106122333246",
+            timeout.Token
+        );
+        await Assert.That(standaloneShortMedia.Count > 0).IsTrue();
+        foreach (PlaybackMedia media in standaloneShortMedia)
+        {
+            await PhoenixReadApi.Tests.Common.SharedScenario.AssertValidPlaybackMedia(media);
+        }
+    }
+
+    [Test]
     public async Task TestHistoryNovelAudiobookAndBatchDelete_MapsAndSerializesCorrectly()
     {
         const string novelHistoryJson = """
@@ -1515,9 +1603,29 @@ public sealed class AlbumAndShortVideoTests
             CancellationToken cancellationToken
         )
         {
-            string? body = request.Content is not null
-                ? await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false)
-                : null;
+            string? body = null;
+            if (request.Content is not null)
+            {
+                if (request.Content.Headers.ContentEncoding.Contains("gzip"))
+                {
+                    byte[] compressed = await request.Content
+                        .ReadAsByteArrayAsync(cancellationToken)
+                        .ConfigureAwait(false);
+                    using MemoryStream input = new(compressed);
+                    using System.IO.Compression.GZipStream gzip = new(
+                        input,
+                        System.IO.Compression.CompressionMode.Decompress
+                    );
+                    using StreamReader reader = new(gzip, System.Text.Encoding.UTF8);
+                    body = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    body = await request.Content
+                        .ReadAsStringAsync(cancellationToken)
+                        .ConfigureAwait(false);
+                }
+            }
             string json = responder(request, body);
             return new HttpResponseMessage(HttpStatusCode.OK)
             {

@@ -65,27 +65,77 @@ internal sealed class PhoenixReadPlaybackTransport
         long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + _http.ServerClockOffsetMs;
         uint baseSec = (uint)(nowMs / 1000);
 
-        AppResponse<AppPlaybackData>? result = await RequestSingleVideoModelAsync(
-                videoId,
-                deviceId,
-                installId,
-                cdid,
-                baseSec,
-                nowMs,
-                cancellationToken,
-                contentType: 1001
-            )
-            .ConfigureAwait(false);
-
-        if (HasPlaybackData(result, videoId))
+        Exception? lastError;
+        try
         {
-            return result!;
+            AppResponse<AppPlaybackData>? result = await RequestSingleVideoModelAsync(
+                    videoId,
+                    deviceId,
+                    installId,
+                    cdid,
+                    baseSec,
+                    nowMs,
+                    cancellationToken,
+                    contentType: 1001
+                )
+                .ConfigureAwait(false);
+
+            if (HasPlaybackData(result, videoId))
+            {
+                return result!;
+            }
+
+            lastError = new PhoenixReadApiResponseException(
+                $"[V5 {SingleVideoModelPath} content_type=1001] 响应未包含有效短视频媒体数据 (Code={result?.Code})",
+                SingleVideoModelPath
+            );
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            lastError = ex;
         }
 
-        throw new PhoenixReadApiResponseException(
-            $"[V5 {SingleVideoModelPath} content_type=1001] 响应未包含有效短视频媒体数据 (Code={result?.Code})",
-            SingleVideoModelPath
-        );
+        foreach (string path in new[] { PlayerPath, FlatPath })
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                AppResponse<AppPlaybackData>? multiResult = await RequestV5Async(
+                        path,
+                        videoId,
+                        deviceId,
+                        installId,
+                        cdid,
+                        baseSec,
+                        nowMs,
+                        cancellationToken,
+                        groupKeyOverride: "1001"
+                    )
+                    .ConfigureAwait(false);
+
+                if (HasPlaybackData(multiResult, videoId))
+                {
+                    return multiResult!;
+                }
+
+                lastError = new PhoenixReadApiResponseException(
+                    $"[V5 {path} group=1001] 响应未包含有效短视频媒体数据 (Code={multiResult?.Code})",
+                    path
+                );
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                lastError = ex;
+            }
+        }
+
+        throw lastError is PhoenixReadApiException
+            ? lastError
+            : new PhoenixReadApiResponseException(
+                $"[ShortVideo playback failed] {lastError?.Message}",
+                SingleVideoModelPath,
+                lastError
+            );
     }
 
     /// <summary>获取指定视频分集的播放模型数据。</summary>
@@ -127,28 +177,29 @@ internal sealed class PhoenixReadPlaybackTransport
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                AppResponse<AppPlaybackData>? v5Result = path == SingleVideoModelPath
-                    ? await RequestSingleVideoModelAsync(
-                            videoId,
-                            deviceId,
-                            installId,
-                            cdid,
-                            baseSec,
-                            nowMs,
-                            cancellationToken
-                        )
-                        .ConfigureAwait(false)
-                    : await RequestV5Async(
-                            path,
-                            videoId,
-                            deviceId,
-                            installId,
-                            cdid,
-                            baseSec,
-                            nowMs,
-                            cancellationToken
-                        )
-                        .ConfigureAwait(false);
+                AppResponse<AppPlaybackData>? v5Result =
+                    path == SingleVideoModelPath
+                        ? await RequestSingleVideoModelAsync(
+                                videoId,
+                                deviceId,
+                                installId,
+                                cdid,
+                                baseSec,
+                                nowMs,
+                                cancellationToken
+                            )
+                            .ConfigureAwait(false)
+                        : await RequestV5Async(
+                                path,
+                                videoId,
+                                deviceId,
+                                installId,
+                                cdid,
+                                baseSec,
+                                nowMs,
+                                cancellationToken
+                            )
+                            .ConfigureAwait(false);
 
                 if (HasPlaybackData(v5Result, videoId))
                 {
@@ -250,7 +301,7 @@ internal sealed class PhoenixReadPlaybackTransport
         string? egdi = _deviceManager.KlinkEgdi;
         AppPlaybackPayload payload = new()
         {
-            DrScene = groupKeyOverride is null ? scene : null,
+            DrScene = scene,
             BizParam = new AppPlaybackBizParam
             {
                 DetailPageVersion = 0,
@@ -316,10 +367,7 @@ internal sealed class PhoenixReadPlaybackTransport
             "application/json; charset=utf-8,application/x-protobuf"
         );
         request.Headers.TryAddWithoutValidation("X-XS-From-Web", "0");
-        request.Headers.TryAddWithoutValidation(
-            "x-ss-dp",
-            PhoenixReadDeviceProfile.AidString
-        );
+        request.Headers.TryAddWithoutValidation("x-ss-dp", PhoenixReadDeviceProfile.AidString);
         request.Headers.TryAddWithoutValidation("lc", "101");
         request.Headers.TryAddWithoutValidation("sdk-version", "2");
         request.Headers.TryAddWithoutValidation("passport-sdk-version", "5051452");
@@ -436,10 +484,7 @@ internal sealed class PhoenixReadPlaybackTransport
             "application/json; charset=utf-8,application/x-protobuf"
         );
         request.Headers.TryAddWithoutValidation("X-XS-From-Web", "0");
-        request.Headers.TryAddWithoutValidation(
-            "x-ss-dp",
-            PhoenixReadDeviceProfile.AidString
-        );
+        request.Headers.TryAddWithoutValidation("x-ss-dp", PhoenixReadDeviceProfile.AidString);
         request.Headers.TryAddWithoutValidation("lc", "101");
         request.Headers.TryAddWithoutValidation("sdk-version", "2");
         request.Headers.TryAddWithoutValidation("passport-sdk-version", "5051452");
@@ -483,7 +528,6 @@ internal sealed class PhoenixReadPlaybackTransport
             return null;
         }
     }
-
 
     private async Task<AppResponse<AppPlaybackData>?> RequestVideoTabAsync(
         string videoId,

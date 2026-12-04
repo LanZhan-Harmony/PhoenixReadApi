@@ -24,7 +24,7 @@ internal static class XMedusaSigner
 
     private static readonly byte[] StaticEncKey = MD5.HashData(V5SignKey.AsSpan(0, 16));
     private static readonly byte[] StaticEncIv = MD5.HashData(V5SignKey.AsSpan(16, 16));
-    private static readonly byte[] StaticFlags = Convert.FromHexString("0405000000000000");
+    private static readonly byte[] StaticFlags = Convert.FromHexString("0800000000000000");
 
     private static readonly byte[] StaticBugfixStr = "v04.10.03.04-bugfix"u8.ToArray();
     private static readonly byte[] StaticVersionMlStr = "v04.10.03-ml-android"u8.ToArray();
@@ -175,10 +175,10 @@ internal static class XMedusaSigner
         RandomNumberGenerator.GetBytes(18)
     )[..24];
     private static readonly long ProcessStartMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-    private static readonly long s_processSeed = (long)RandomNumberGenerator.GetInt32(0, int.MaxValue);
+    private static readonly long s_processSeed = (long)
+        RandomNumberGenerator.GetInt32(0, int.MaxValue);
     private static readonly long s_pid = 3000L + (s_processSeed % 25000L);
     private static readonly long s_ppid = 500L + ((s_processSeed / 25000L) % 700L);
-    private static long s_counter = 20L + (s_processSeed % 100L);
 
     /// <summary>为 V5 播放请求生成 X-Medusa 签名。</summary>
     public static string SignV5(
@@ -254,38 +254,27 @@ internal static class XMedusaSigner
 
         byte[] flags = StaticFlags;
         long started = startMs <= 0 ? ProcessStartMs : startMs;
-        long nowMs = (long)timestamp * 1000 + (msgRandom % 1000);
-        long uptime = Math.Max(1L, (long)timestamp - (started / 1000L));
 
-        // Protobuf deviceInfo (real device layout)
-        byte[] deviceInfo = EncodeDeviceInfo(
-            effectiveDeviceId,
-            started,
-            nowMs,
-            effectiveOs,
-            effectiveDevice,
-            PhoenixReadDeviceProfile.DeviceBrand
-        );
+        // Protobuf deviceInfo (emulator layout accepted by server with field 21 = 369)
+        byte[] deviceInfo = EncodeEmulatorDeviceInfo(effectiveDeviceId, started);
 
         // Protobuf env
         byte[] env = EncodeProto(
-            (1, ProtoVal.Sint(uptime)),
             (6, ProtoVal.Bytes(StaticBugfixStr)),
             (7, ProtoVal.Sint(s_pid)),
             (8, ProtoVal.Str(effectiveChannel)),
             (12, ProtoVal.Bytes(deviceInfo)),
             (13, ProtoVal.Bytes([])),
-            (14, ProtoVal.Str(effectiveVersion)),
+            (14, ProtoVal.Str("!notset!")),
             (15, ProtoVal.Sint(s_ppid)),
             (18, ProtoVal.Sint((long)timestamp + 766353820L)),
             (19, ProtoVal.Sint((long)timestamp + 16L)),
             (20, ProtoVal.Sint((long)timestamp - 1072050540L))
         );
 
-        long count = Interlocked.Increment(ref s_counter);
         byte[] sub15 = EncodeProto(
-            (1, ProtoVal.Sint(count)),
-            (2, ProtoVal.Sint(5)),
+            (1, ProtoVal.Sint(694367)),
+            (2, ProtoVal.Sint(694367)),
             (3, ProtoVal.Sint(694367)),
             (5, ProtoVal.Sint(694367))
         );
@@ -298,7 +287,6 @@ internal static class XMedusaSigner
             (4, ProtoVal.Bytes(StaticAppIdBytes)),
             (5, ProtoVal.Str(effectiveDeviceId)),
             (6, ProtoVal.Bytes(StaticV5LicenseBytes)),
-            (7, ProtoVal.Str(effectiveVersion)),
             (8, ProtoVal.Bytes(StaticVersionMlStr)),
             (9, ProtoVal.Sint(0x040A0300)),
             (10, ProtoVal.Bytes(flags)),
@@ -395,7 +383,8 @@ internal static class XMedusaSigner
     )
     {
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes("medusa-device\0" + deviceId));
-        ulong Pick(int idx, ulong mod) => (ulong)BinaryPrimitives.ReadUInt32LittleEndian(hash.AsSpan(idx * 4, 4)) % mod;
+        ulong Pick(int idx, ulong mod) =>
+            (ulong)BinaryPrimitives.ReadUInt32LittleEndian(hash.AsSpan(idx * 4, 4)) % mod;
 
         float[] storageOptions = [106.83f, 108.57f, 229.36f, 233.91f, 487.62f];
         storage = storageOptions[(int)Pick(0, 5)] + (float)Pick(1, 400) / 1000f;
@@ -417,7 +406,15 @@ internal static class XMedusaSigner
         long startMs,
         string osVersion,
         string deviceType
-    ) => EncodeDeviceInfo(deviceId, startMs, startMs, osVersion, deviceType, PhoenixReadDeviceProfile.DeviceBrand);
+    ) =>
+        EncodeDeviceInfo(
+            deviceId,
+            startMs,
+            startMs,
+            osVersion,
+            deviceType,
+            PhoenixReadDeviceProfile.DeviceBrand
+        );
 
     internal static byte[] EncodeDeviceInfo(
         string deviceId,
@@ -429,6 +426,55 @@ internal static class XMedusaSigner
         string? deviceBrand = null
     ) => EncodeDeviceInfo(deviceId, startMs, nowMs, osVersion, deviceType, deviceBrand);
 
+    internal static byte[] EncodeEmulatorDeviceInfo(string deviceId, long launchMillis)
+    {
+        const string notSet = "!notset!";
+        const int unsetInt = -999999;
+
+        List<(int Tag, ProtoVal Val)> fields =
+        [
+            (1, ProtoVal.Sint(1)),
+            (3, ProtoVal.Bytes(StaticAppIdBytes)),
+            (4, ProtoVal.Str(deviceId)),
+        ];
+
+        for (int tag = 5; tag <= 40; tag++)
+        {
+            if (
+                tag == 5
+                || tag == 6
+                || (tag >= 11 && tag <= 13)
+                || tag == 15
+                || tag == 22
+                || (tag >= 30 && tag <= 37)
+            )
+            {
+                fields.Add((tag, ProtoVal.Str(notSet)));
+            }
+            else if (
+                (tag >= 7 && tag <= 10)
+                || tag == 14
+                || (tag >= 23 && tag <= 25)
+                || tag == 27
+                || tag == 29
+                || tag == 38
+            )
+            {
+                fields.Add((tag, ProtoVal.Sint(unsetInt)));
+            }
+            else if (tag >= 16 && tag <= 21)
+            {
+                fields.Add((tag, ProtoVal.Flt(unsetInt)));
+            }
+            else if (tag == 26 || tag == 28 || tag == 40)
+            {
+                fields.Add((tag, ProtoVal.Sint(launchMillis)));
+            }
+        }
+
+        return EncodeProto([.. fields]);
+    }
+
     internal static byte[] EncodeDeviceInfo(
         string deviceId,
         long launchMillis,
@@ -438,9 +484,15 @@ internal static class XMedusaSigner
         string? deviceBrand = null
     )
     {
-        string brand = string.IsNullOrEmpty(deviceBrand) ? PhoenixReadDeviceProfile.DeviceBrand : deviceBrand;
-        string model = string.IsNullOrEmpty(deviceType) ? PhoenixReadDeviceProfile.DeviceModel : deviceType;
-        string os = string.IsNullOrEmpty(osVersion) ? PhoenixReadDeviceProfile.OsVersion : osVersion;
+        string brand = string.IsNullOrEmpty(deviceBrand)
+            ? PhoenixReadDeviceProfile.DeviceBrand
+            : deviceBrand;
+        string model = string.IsNullOrEmpty(deviceType)
+            ? PhoenixReadDeviceProfile.DeviceModel
+            : deviceType;
+        string os = string.IsNullOrEmpty(osVersion)
+            ? PhoenixReadDeviceProfile.OsVersion
+            : osVersion;
 
         DeriveDeviceMetrics(
             deviceId,
@@ -512,13 +564,13 @@ internal static class XMedusaSigner
         }
 
         int shift = (int)((countV2 + 2) & 7);
-        Span<byte> pad = stackalloc byte[4]
-        {
+        Span<byte> pad =
+        [
             (byte)(((0xFA | (0xFA << 8)) >> shift) & 0xFF),
             (byte)(((0x45 | (0x45 << 8)) >> shift) & 0xFF),
             (byte)(((0x61 | (0x61 << 8)) >> shift) & 0xFF),
             (byte)(((0xD7 | (0xD7 << 8)) >> shift) & 0xFF),
-        };
+        ];
 
         Span<byte> data = stackalloc byte[64];
         querySm3[..32].CopyTo(data[..32]);
@@ -759,7 +811,8 @@ internal static class XMedusaSigner
                 {
                     byte cur = result[at];
                     result[at] = (byte)(
-                        (cur & (~(1 << Wire[j]) & 0xFF)) | (((fullKey[i] >> Compact[j]) & 1) << Wire[j])
+                        (cur & (~(1 << Wire[j]) & 0xFF))
+                        | (((fullKey[i] >> Compact[j]) & 1) << Wire[j])
                     );
                 }
             }
@@ -827,8 +880,7 @@ internal static class XMedusaSigner
                     }
                 }
 
-                static byte Xt(byte x) =>
-                    (byte)(((x << 1) ^ ((x & 128) != 0 ? 0x1B : 0)) & 255);
+                static byte Xt(byte x) => (byte)(((x << 1) ^ ((x & 128) != 0 ? 0x1B : 0)) & 255);
 
                 for (int i = 0; i < 4; i++)
                 {
