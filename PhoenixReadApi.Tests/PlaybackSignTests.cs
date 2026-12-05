@@ -488,4 +488,125 @@ public sealed class PlaybackSignTests
             || appResp.Data.VideoList.Count > 0;
         await Assert.That(hasModel).IsTrue();
     }
+
+    [Test]
+    public async Task TestNativeMetasecSigner_GeneratesValidHeaders()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        await Assert.That(NativeMetasecSigner.IsAvailable).IsTrue();
+
+        const string url =
+            "https://api5-normal-sinfonlinea.fqnovel.com/novel/player/video_model/v1/?device_id=1483721089221802&iid=1483721089225898&_rticket=1794887545022";
+        byte[] body = Encoding.UTF8.GetBytes("""{"video_id":"7484637255605160985"}""");
+
+        bool ok = NativeMetasecSigner.TrySign(url, body, out NativeSignHeaders headers);
+        await Assert.That(ok).IsTrue();
+        await Assert.That(headers.Khronos).IsNotEmpty();
+        await Assert.That(headers.Gorgon).IsNotEmpty();
+        await Assert.That(headers.Helios).IsNotEmpty();
+        await Assert.That(headers.Medusa.Length).IsGreaterThan(800);
+    }
+
+    [Test]
+    public async Task TestAppTransport_FallsBackToNativeMetasecSignerOnEmptyResponses()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        const string registerJson = """
+            {
+              "device_id": 1234567890,
+              "install_id": 9876543210,
+              "device_id_str": "1234567890",
+              "install_id_str": "9876543210"
+            }
+            """;
+
+        const string searchSuccessJson = """
+            {
+              "code": 0,
+              "message": "success",
+              "search_tabs": [
+                {
+                  "tab_type": 27,
+                  "data": [
+                    {
+                      "celebrity_user_list": [
+                        {
+                          "user_id": "3112051666323866",
+                          "base_info": {
+                            "user_id": "3112051666323866",
+                            "user_name": "刘念",
+                            "user_avatar": "https://example.com/avatar-liunian.jpg",
+                            "desc": "短剧演员",
+                            "fans_cnt": 123456
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "has_more": false
+                }
+              ]
+            }
+            """;
+
+        int searchAttempts = 0;
+        bool sawNativeMedusa = false;
+
+        using NativeFallbackMockHandler handler = new(
+            (req) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("device_register"))
+                {
+                    return registerJson;
+                }
+                if (path.Contains("/search/tab/v"))
+                {
+                    searchAttempts++;
+                    if (req.Headers.TryGetValues("x-medusa", out var medusaVals) && medusaVals.Any(v => v.Length > 800))
+                    {
+                        sawNativeMedusa = true;
+                        return searchSuccessJson;
+                    }
+                    return string.Empty;
+                }
+                return "{}";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(
+            httpClient,
+            new PhoenixReadApiOptions { RetryCount = 1, EnableWebFallback = false }
+        );
+
+        SearchPage<User> result = await client.SearchUsersAsync("刘念");
+        await Assert.That(sawNativeMedusa).IsTrue();
+        await Assert.That(searchAttempts).IsEqualTo(2); // 1 initial + 1 native fallback
+        await Assert.That(result.Items.Count).IsEqualTo(1);
+        await Assert.That(result.Items[0].Name).IsEqualTo("刘念");
+    }
+
+    private sealed class NativeFallbackMockHandler(Func<HttpRequestMessage, string> responder)
+        : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        ) =>
+            Task.FromResult(
+                new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                {
+                    Content = new StringContent(responder(request), Encoding.UTF8, "application/json"),
+                }
+            );
+    }
 }

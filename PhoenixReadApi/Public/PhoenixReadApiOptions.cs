@@ -47,6 +47,9 @@ public sealed class PhoenixReadApiOptions
     /// <summary>主要请求失败时是否继续尝试获取内容。</summary>
     public bool EnableWebFallback { get; init; } = true;
 
+    /// <summary>纯 C# 本地签名遭遇风控拦截时，是否启用原生 unidbg 签名库（metasec_signer）兜底。</summary>
+    public bool EnableNativeSignerFallback { get; init; } = true;
+
     /// <summary>搜索时是否允许在限定请求预算内补齐缺失的季数。</summary>
     public bool CompleteSearchSeasons { get; init; } = true;
 
@@ -87,6 +90,7 @@ public sealed class PhoenixReadApiOptions
                     : RequestTimeout,
             MaxResponseBytes = Math.Clamp(MaxResponseBytes, 16 * 1024, 64 * 1024 * 1024),
             EnableWebFallback = EnableWebFallback,
+            EnableNativeSignerFallback = EnableNativeSignerFallback,
             CompleteSearchSeasons = CompleteSearchSeasons,
             // Every client instance receives its own device identity. It is persisted
             // in the optional session snapshot when a state path is configured.

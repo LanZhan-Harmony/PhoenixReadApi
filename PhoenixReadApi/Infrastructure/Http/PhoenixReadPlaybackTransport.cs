@@ -129,6 +129,24 @@ internal sealed class PhoenixReadPlaybackTransport
             }
         }
 
+        if (_options.EnableNativeSignerFallback && NativeMetasecSigner.IsAvailable)
+        {
+            AppResponse<AppPlaybackData>? nativeResult = await TryNativeShortVideoFallbackAsync(
+                    videoId,
+                    deviceId,
+                    installId,
+                    cdid,
+                    baseSec,
+                    nowMs,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+            if (nativeResult is not null)
+            {
+                return nativeResult;
+            }
+        }
+
         throw lastError is PhoenixReadApiException
             ? lastError
             : new PhoenixReadApiResponseException(
@@ -243,6 +261,25 @@ internal sealed class PhoenixReadPlaybackTransport
             lastV5Error ??= ex;
         }
 
+        // 1c. 若纯 C# V5 路径均未返回数据，在降级到低清 video_tab/Web 之前尝试原生 metasec_signer 兜底
+        if (_options.EnableNativeSignerFallback && NativeMetasecSigner.IsAvailable)
+        {
+            AppResponse<AppPlaybackData>? nativeResult = await TryNativeDramaFallbackAsync(
+                    videoId,
+                    deviceId,
+                    installId,
+                    cdid,
+                    baseSec,
+                    nowMs,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+            if (nativeResult is not null)
+            {
+                return nativeResult;
+            }
+        }
+
         // 2. 若所有 V5 路径均返回空响应或失败，尝试 video_tab GET 回退通道
         Exception? tabError;
         try
@@ -288,7 +325,8 @@ internal sealed class PhoenixReadPlaybackTransport
         uint baseSec,
         long nowMs,
         CancellationToken cancellationToken,
-        string? groupKeyOverride = null
+        string? groupKeyOverride = null,
+        bool useNativeSigner = false
     )
     {
         // 按照官方最新抓包严格匹配 scene 与分组键：
@@ -331,31 +369,37 @@ internal sealed class PhoenixReadPlaybackTransport
             cdid,
             egdi
         );
-        long ticket = PhoenixReadPlaybackSigner.FindTicketMsForBranch12(
-            prefix,
-            suffix,
-            bodyMd5,
-            baseSec,
-            nowMs
-        );
+        long ticket = useNativeSigner
+            ? nowMs
+            : PhoenixReadPlaybackSigner.FindTicketMsForBranch12(
+                prefix,
+                suffix,
+                bodyMd5,
+                baseSec,
+                nowMs
+            );
         string fullUrl = $"{prefix}{ticket}{suffix}";
 
-        (
-            string khronos,
-            string gorgon,
-            string helios,
-            string medusa,
-            string argus,
-            string ladon,
-            _
-        ) = PhoenixReadPlaybackSigner.SignV5(
-            fullUrl,
-            gzipBody,
-            baseSec,
-            deviceId,
-            installId,
-            precomputedBodyMd5: bodyMd5
-        );
+        if (
+            !TrySignPlaybackHeaders(
+                fullUrl,
+                gzipBody,
+                bodyMd5,
+                baseSec,
+                deviceId,
+                installId,
+                useNativeSigner,
+                out string khronos,
+                out string gorgon,
+                out string helios,
+                out string medusa,
+                out string argus,
+                out string ladon
+            )
+        )
+        {
+            return null;
+        }
 
         using HttpRequestMessage request = new(HttpMethod.Post, fullUrl);
         request.Headers.TryAddWithoutValidation(
@@ -421,7 +465,8 @@ internal sealed class PhoenixReadPlaybackTransport
         uint baseSec,
         long nowMs,
         CancellationToken cancellationToken,
-        int contentType = 0
+        int contentType = 0,
+        bool useNativeSigner = false
     )
     {
         AppSinglePlaybackPayload payload = new()
@@ -448,31 +493,37 @@ internal sealed class PhoenixReadPlaybackTransport
             cdid,
             egdi
         );
-        long ticket = PhoenixReadPlaybackSigner.FindTicketMsForBranch12(
-            prefix,
-            suffix,
-            bodyMd5,
-            baseSec,
-            nowMs
-        );
+        long ticket = useNativeSigner
+            ? nowMs
+            : PhoenixReadPlaybackSigner.FindTicketMsForBranch12(
+                prefix,
+                suffix,
+                bodyMd5,
+                baseSec,
+                nowMs
+            );
         string fullUrl = $"{prefix}{ticket}{suffix}";
 
-        (
-            string khronos,
-            string gorgon,
-            string helios,
-            string medusa,
-            string argus,
-            string ladon,
-            _
-        ) = PhoenixReadPlaybackSigner.SignV5(
-            fullUrl,
-            jsonBytes,
-            baseSec,
-            deviceId,
-            installId,
-            precomputedBodyMd5: bodyMd5
-        );
+        if (
+            !TrySignPlaybackHeaders(
+                fullUrl,
+                jsonBytes,
+                bodyMd5,
+                baseSec,
+                deviceId,
+                installId,
+                useNativeSigner,
+                out string khronos,
+                out string gorgon,
+                out string helios,
+                out string medusa,
+                out string argus,
+                out string ladon
+            )
+        )
+        {
+            return null;
+        }
 
         using HttpRequestMessage request = new(HttpMethod.Post, fullUrl);
         request.Headers.TryAddWithoutValidation(
@@ -645,5 +696,204 @@ internal sealed class PhoenixReadPlaybackTransport
         }
 
         return false;
+    }
+
+    private async Task<AppResponse<AppPlaybackData>?> TryNativeShortVideoFallbackAsync(
+        string videoId,
+        string deviceId,
+        string installId,
+        string cdid,
+        uint baseSec,
+        long nowMs,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            AppResponse<AppPlaybackData>? single = await RequestSingleVideoModelAsync(
+                    videoId,
+                    deviceId,
+                    installId,
+                    cdid,
+                    baseSec,
+                    nowMs,
+                    cancellationToken,
+                    contentType: 1001,
+                    useNativeSigner: true
+                )
+                .ConfigureAwait(false);
+
+            if (HasPlaybackData(single, videoId))
+            {
+                return single;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // ignore and try multi_video_model native fallback
+        }
+
+        try
+        {
+            AppResponse<AppPlaybackData>? multi = await RequestV5Async(
+                    PlayerPath,
+                    videoId,
+                    deviceId,
+                    installId,
+                    cdid,
+                    baseSec,
+                    nowMs,
+                    cancellationToken,
+                    groupKeyOverride: "1001",
+                    useNativeSigner: true
+                )
+                .ConfigureAwait(false);
+
+            if (HasPlaybackData(multi, videoId))
+            {
+                return multi;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // ignore and let caller throw original error
+        }
+
+        return null;
+    }
+
+    private async Task<AppResponse<AppPlaybackData>?> TryNativeDramaFallbackAsync(
+        string videoId,
+        string deviceId,
+        string installId,
+        string cdid,
+        uint baseSec,
+        long nowMs,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            AppResponse<AppPlaybackData>? single = await RequestSingleVideoModelAsync(
+                    videoId,
+                    deviceId,
+                    installId,
+                    cdid,
+                    baseSec,
+                    nowMs,
+                    cancellationToken,
+                    useNativeSigner: true
+                )
+                .ConfigureAwait(false);
+
+            if (HasPlaybackData(single, videoId))
+            {
+                return single;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // ignore and try multi_video_model native fallback
+        }
+
+        try
+        {
+            AppResponse<AppPlaybackData>? multi = await RequestV5Async(
+                    PlayerPath,
+                    videoId,
+                    deviceId,
+                    installId,
+                    cdid,
+                    baseSec,
+                    nowMs,
+                    cancellationToken,
+                    useNativeSigner: true
+                )
+                .ConfigureAwait(false);
+
+            if (HasPlaybackData(multi, videoId))
+            {
+                return multi;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // ignore and fall back to video_tab / web
+        }
+
+        return null;
+    }
+
+    private static bool TrySignPlaybackHeaders(
+        string fullUrl,
+        byte[] body,
+        byte[] bodyMd5,
+        uint baseSec,
+        string deviceId,
+        string installId,
+        bool useNativeSigner,
+        out string khronos,
+        out string gorgon,
+        out string helios,
+        out string medusa,
+        out string argus,
+        out string ladon
+    )
+    {
+        if (!useNativeSigner)
+        {
+            (khronos, gorgon, helios, medusa, argus, ladon, _) = PhoenixReadPlaybackSigner.SignV5(
+                fullUrl,
+                body,
+                baseSec,
+                deviceId,
+                installId,
+                precomputedBodyMd5: bodyMd5
+            );
+            return true;
+        }
+
+        if (!NativeMetasecSigner.TrySign(fullUrl, body, out NativeSignHeaders native))
+        {
+            khronos = string.Empty;
+            gorgon = string.Empty;
+            helios = string.Empty;
+            medusa = string.Empty;
+            argus = string.Empty;
+            ladon = string.Empty;
+            return false;
+        }
+
+        uint effectiveTs = uint.TryParse(
+            native.Khronos,
+            System.Globalization.CultureInfo.InvariantCulture,
+            out uint parsedTs
+        )
+            ? parsedTs
+            : baseSec;
+        int qIdx = fullUrl.IndexOf('?');
+        string query = qIdx >= 0 ? fullUrl[(qIdx + 1)..] : fullUrl;
+        uint nonceArgus = (uint)RandomNumberGenerator.GetInt32(0, int.MaxValue);
+        uint nonceLadon = (uint)RandomNumberGenerator.GetInt32(0, int.MaxValue);
+
+        khronos = native.Khronos;
+        gorgon = native.Gorgon;
+        helios = native.Helios;
+        medusa = native.Medusa;
+        argus = XArgusSigner.SignPlayback(
+            query,
+            bodyMd5,
+            effectiveTs,
+            nonceArgus,
+            PhoenixReadDeviceProfile.AidString,
+            deviceId,
+            installId
+        );
+        ladon = XLadonSigner.SignPlayback(
+            effectiveTs,
+            nonceLadon,
+            PhoenixReadDeviceProfile.AidString
+        );
+        return true;
     }
 }

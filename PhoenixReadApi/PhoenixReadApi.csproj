@@ -4,6 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsAotCompatible>true</IsAotCompatible>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Features>$(Features);runtime-async=on</Features>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
@@ -34,8 +35,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\Icon.png" Pack="true" PackagePath="Icon.png" Visible="false" />
-    <None Include="..\README.md" Pack="true" PackagePath="README.md" />
+    <None Include="../Icon.png" Pack="true" PackagePath="Icon.png" Visible="false" />
+    <None Include="../README.md" Pack="true" PackagePath="README.md" />
+    <Content Include="runtimes/**/*">
+      <Pack>true</Pack>
+      <PackagePath>runtimes/</PackagePath>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
   <PropertyGroup Condition="'$(Configuration)'=='Debug'">

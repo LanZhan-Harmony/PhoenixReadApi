@@ -273,6 +273,7 @@ internal sealed class PhoenixReadAppTransport
         await AwaitDeviceCooldownAsync(cancellationToken).ConfigureAwait(false);
 
         int rotations = 0;
+        bool useNativeSigner = false;
         while (true)
         {
             Uri requestUri = BuildAppRequestUri(path, query);
@@ -285,12 +286,15 @@ internal sealed class PhoenixReadAppTransport
 
             if (!isBookmallTab)
             {
-                PhoenixReadRequestSigner.SignPlayer(
-                    request,
-                    [],
-                    DeviceManager.DeviceId,
-                    DateTimeOffset.UtcNow
-                );
+                if (!useNativeSigner || !TryApplyNativeSigner(request, requestUri, []))
+                {
+                    PhoenixReadRequestSigner.SignPlayer(
+                        request,
+                        [],
+                        DeviceManager.DeviceId,
+                        DateTimeOffset.UtcNow
+                    );
+                }
             }
 
             (HttpResponseMessage response, byte[] bytes) = await _http
@@ -298,17 +302,26 @@ internal sealed class PhoenixReadAppTransport
                 .ConfigureAwait(false);
             using (response)
             {
-                if (
-                    !isBookmallTab
-                    && (bytes.Length == 0 || (int)response.StatusCode == 403)
-                    && rotations < 2
-                )
+                if (!isBookmallTab && (bytes.Length == 0 || (int)response.StatusCode == 403))
                 {
-                    rotations++;
-                    await DeviceManager
-                        .EnsureRegisteredAsync(forceNew: true, cancellationToken)
-                        .ConfigureAwait(false);
-                    continue;
+                    if (rotations < 2)
+                    {
+                        rotations++;
+                        await DeviceManager
+                            .EnsureRegisteredAsync(forceNew: true, cancellationToken)
+                            .ConfigureAwait(false);
+                        continue;
+                    }
+
+                    if (
+                        !useNativeSigner
+                        && _options.EnableNativeSignerFallback
+                        && NativeMetasecSigner.IsAvailable
+                    )
+                    {
+                        useNativeSigner = true;
+                        continue;
+                    }
                 }
 
                 if (!response.IsSuccessStatusCode)
@@ -362,57 +375,78 @@ internal sealed class PhoenixReadAppTransport
             .EnsureRegisteredAsync(forceNew: false, cancellationToken)
             .ConfigureAwait(false);
 
-        Uri requestUri = BuildAppRequestUri(path, query);
-        using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
-        request.Headers.TryAddWithoutValidation("User-Agent", _options.UserAgent);
-        request.Headers.TryAddWithoutValidation("Accept", "application/json");
-        request.Headers.TryAddWithoutValidation("X-XS-From-Web", "0");
-        request.Headers.TryAddWithoutValidation("Sdk-Version", "2");
-        SessionStore.ApplySession(request);
-        PhoenixReadRequestSigner.SignPlayer(
-            request,
-            [],
-            DeviceManager.DeviceId,
-            DateTimeOffset.UtcNow
-        );
-
-        (HttpResponseMessage response, byte[] bytes) = await _http
-            .SendAndReadAsync(request, cancellationToken, SessionStore.CaptureSession)
-            .ConfigureAwait(false);
-        using (response)
+        bool useNativeSigner = false;
+        while (true)
         {
-            if (!response.IsSuccessStatusCode)
+            Uri requestUri = BuildAppRequestUri(path, query);
+            using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+            request.Headers.TryAddWithoutValidation("User-Agent", _options.UserAgent);
+            request.Headers.TryAddWithoutValidation("Accept", "application/json");
+            request.Headers.TryAddWithoutValidation("X-XS-From-Web", "0");
+            request.Headers.TryAddWithoutValidation("Sdk-Version", "2");
+            SessionStore.ApplySession(request);
+            if (!useNativeSigner || !TryApplyNativeSigner(request, requestUri, []))
             {
-                throw new PhoenixReadApiHttpException(
-                    ExtractSafeHttpErrorMessage(bytes, (int)response.StatusCode),
-                    path,
-                    (int)response.StatusCode,
-                    requestUri,
-                    (int)response.StatusCode >= 500
-                );
-            }
-            if (bytes.Length == 0)
-            {
-                throw new PhoenixReadApiResponseException("红果 App 接口未返回有效数据。", path);
-            }
-
-            AppSearchTabResponse result;
-            try
-            {
-                result = JsonAotSerializer.Deserialize<AppSearchTabResponse>(bytes)
-                    ?? throw new JsonException("The App response was null.");
-            }
-            catch (JsonException exception)
-            {
-                throw new PhoenixReadApiDeserializationException(
-                    "红果 App 接口返回格式异常。",
-                    path,
-                    exception
+                PhoenixReadRequestSigner.SignPlayer(
+                    request,
+                    [],
+                    DeviceManager.DeviceId,
+                    DateTimeOffset.UtcNow
                 );
             }
 
-            EnsureSuccess(result.Code, result.Message, result.BaseResponse, path);
-            return result;
+            (HttpResponseMessage response, byte[] bytes) = await _http
+                .SendAndReadAsync(request, cancellationToken, SessionStore.CaptureSession)
+                .ConfigureAwait(false);
+            using (response)
+            {
+                if (
+                    !useNativeSigner
+                    && (bytes.Length == 0 || (int)response.StatusCode == 403)
+                    && _options.EnableNativeSignerFallback
+                    && NativeMetasecSigner.IsAvailable
+                )
+                {
+                    useNativeSigner = true;
+                    continue;
+                }
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    throw new PhoenixReadApiHttpException(
+                        ExtractSafeHttpErrorMessage(bytes, (int)response.StatusCode),
+                        path,
+                        (int)response.StatusCode,
+                        requestUri,
+                        (int)response.StatusCode >= 500
+                    );
+                }
+                if (bytes.Length == 0)
+                {
+                    throw new PhoenixReadApiResponseException(
+                        "红果 App 接口未返回有效数据。",
+                        path
+                    );
+                }
+
+                AppSearchTabResponse result;
+                try
+                {
+                    result = JsonAotSerializer.Deserialize<AppSearchTabResponse>(bytes)
+                        ?? throw new JsonException("The App response was null.");
+                }
+                catch (JsonException exception)
+                {
+                    throw new PhoenixReadApiDeserializationException(
+                        "红果 App 接口返回格式异常。",
+                        path,
+                        exception
+                    );
+                }
+
+                EnsureSuccess(result.Code, result.Message, result.BaseResponse, path);
+                return result;
+            }
         }
     }
 
@@ -430,55 +464,77 @@ internal sealed class PhoenixReadAppTransport
                 .ConfigureAwait(false);
         }
 
-        Uri requestUri = BuildAppRequestUri(path, query);
-        using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
-        request.Headers.TryAddWithoutValidation("User-Agent", _options.UserAgent);
-        request.Headers.TryAddWithoutValidation("Accept", "application/json");
-        request.Headers.TryAddWithoutValidation("X-XS-From-Web", "0");
-        request.Headers.TryAddWithoutValidation("Sdk-Version", "2");
-        SessionStore.ApplySession(request);
-        if (!skipDeviceAndSignature)
+        bool useNativeSigner = false;
+        while (true)
         {
-            PhoenixReadRequestSigner.SignPlayer(
-                request,
-                [],
-                DeviceManager.DeviceId,
-                DateTimeOffset.UtcNow
-            );
-        }
-
-        (HttpResponseMessage response, byte[] bytes) = await _http
-            .SendAndReadAsync(request, cancellationToken, SessionStore.CaptureSession)
-            .ConfigureAwait(false);
-        using (response)
-        {
-            if (!response.IsSuccessStatusCode)
+            Uri requestUri = BuildAppRequestUri(path, query);
+            using HttpRequestMessage request = new(HttpMethod.Get, requestUri);
+            request.Headers.TryAddWithoutValidation("User-Agent", _options.UserAgent);
+            request.Headers.TryAddWithoutValidation("Accept", "application/json");
+            request.Headers.TryAddWithoutValidation("X-XS-From-Web", "0");
+            request.Headers.TryAddWithoutValidation("Sdk-Version", "2");
+            SessionStore.ApplySession(request);
+            if (!skipDeviceAndSignature)
             {
-                throw new PhoenixReadApiHttpException(
-                    ExtractSafeHttpErrorMessage(bytes, (int)response.StatusCode),
-                    path,
-                    (int)response.StatusCode,
-                    requestUri,
-                    (int)response.StatusCode >= 500
-                );
-            }
-            if (bytes.Length == 0)
-            {
-                throw new PhoenixReadApiResponseException("红果 App 接口未返回有效数据。", path);
+                if (!useNativeSigner || !TryApplyNativeSigner(request, requestUri, []))
+                {
+                    PhoenixReadRequestSigner.SignPlayer(
+                        request,
+                        [],
+                        DeviceManager.DeviceId,
+                        DateTimeOffset.UtcNow
+                    );
+                }
             }
 
-            try
+            (HttpResponseMessage response, byte[] bytes) = await _http
+                .SendAndReadAsync(request, cancellationToken, SessionStore.CaptureSession)
+                .ConfigureAwait(false);
+            using (response)
             {
-                return JsonAotSerializer.Deserialize<TResponse>(bytes)
-                    ?? throw new JsonException("The App response was null.");
-            }
-            catch (JsonException exception)
-            {
-                throw new PhoenixReadApiDeserializationException(
-                    "红果 App 接口返回格式异常。",
-                    path,
-                    exception
-                );
+                if (
+                    !skipDeviceAndSignature
+                    && !useNativeSigner
+                    && (bytes.Length == 0 || (int)response.StatusCode == 403)
+                    && _options.EnableNativeSignerFallback
+                    && NativeMetasecSigner.IsAvailable
+                )
+                {
+                    useNativeSigner = true;
+                    continue;
+                }
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    throw new PhoenixReadApiHttpException(
+                        ExtractSafeHttpErrorMessage(bytes, (int)response.StatusCode),
+                        path,
+                        (int)response.StatusCode,
+                        requestUri,
+                        (int)response.StatusCode >= 500
+                    );
+                }
+                if (bytes.Length == 0)
+                {
+                    throw new PhoenixReadApiResponseException(
+                        "红果 App 接口未返回有效数据。",
+                        path
+                    );
+                }
+
+                try
+                {
+                    return JsonAotSerializer.Deserialize<TResponse>(bytes)
+                        ?? throw new JsonException("The App response was null.");
+                }
+                catch (JsonException exception)
+                {
+                    throw new PhoenixReadApiDeserializationException(
+                        "红果 App 接口返回格式异常。",
+                        path,
+                        exception
+                    );
+                }
             }
         }
     }
@@ -582,6 +638,7 @@ internal sealed class PhoenixReadAppTransport
         await AwaitDeviceCooldownAsync(cancellationToken).ConfigureAwait(false);
 
         int rotations = 0;
+        bool useNativeSigner = false;
         while (true)
         {
             DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -633,7 +690,7 @@ internal sealed class PhoenixReadAppTransport
             {
                 // Bookmall Tab does not require Gorgon/Argus signatures
             }
-            else
+            else if (!useNativeSigner || !TryApplyNativeSigner(request, requestUri, body))
             {
                 PhoenixReadRequestSigner.SignPlayer(request, body, DeviceManager.DeviceId, now);
             }
@@ -648,14 +705,26 @@ internal sealed class PhoenixReadAppTransport
                     && !isPassport
                     && !isBookmallTab
                     && (bytes.Length == 0 || (int)response.StatusCode == 403)
-                    && rotations < 2
                 )
                 {
-                    rotations++;
-                    await DeviceManager
-                        .EnsureRegisteredAsync(forceNew: true, cancellationToken)
-                        .ConfigureAwait(false);
-                    continue;
+                    if (rotations < 2)
+                    {
+                        rotations++;
+                        await DeviceManager
+                            .EnsureRegisteredAsync(forceNew: true, cancellationToken)
+                            .ConfigureAwait(false);
+                        continue;
+                    }
+
+                    if (
+                        !useNativeSigner
+                        && _options.EnableNativeSignerFallback
+                        && NativeMetasecSigner.IsAvailable
+                    )
+                    {
+                        useNativeSigner = true;
+                        continue;
+                    }
                 }
 
                 if (!response.IsSuccessStatusCode)
@@ -883,5 +952,32 @@ internal sealed class PhoenixReadAppTransport
             }
         }
         return $"红果 App 接口 HTTP {statusCode}。";
+    }
+
+    private static bool TryApplyNativeSigner(
+        HttpRequestMessage request,
+        Uri requestUri,
+        byte[] body
+    )
+    {
+        if (!NativeMetasecSigner.TrySign(requestUri.AbsoluteUri, body, out NativeSignHeaders h))
+        {
+            return false;
+        }
+
+        request.Headers.TryAddWithoutValidation("x-khronos", h.Khronos);
+        request.Headers.TryAddWithoutValidation("x-gorgon", h.Gorgon);
+        request.Headers.TryAddWithoutValidation("x-ladon", h.Ladon);
+        request.Headers.TryAddWithoutValidation("x-argus", h.Argus);
+        request.Headers.TryAddWithoutValidation("x-helios", h.Helios);
+        request.Headers.TryAddWithoutValidation("x-medusa", h.Medusa);
+        if (body.Length > 0)
+        {
+            request.Headers.TryAddWithoutValidation(
+                "x-ss-stub",
+                Convert.ToHexString(System.Security.Cryptography.MD5.HashData(body))
+            );
+        }
+        return true;
     }
 }

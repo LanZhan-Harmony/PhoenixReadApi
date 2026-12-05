@@ -317,7 +317,8 @@ internal static partial class SampleSteps
             );
         PrintCount("  评论回复", context.Replies?.Items.Count);
 
-        context.CreditUserId = context.Details?.Drama.Credits[1]?.User.Id ?? string.Empty;
+        context.CreditUserId = context.Details?.Drama.Credits.FirstOrDefault()?.User.Id
+            ?? string.Empty;
         UserProfile? creditProfile = await TryWhenIdAsync(
             "GetUserProfileAsync(userId)",
             context.CreditUserId,
@@ -325,7 +326,7 @@ internal static partial class SampleSteps
         );
         PrintProfile(creditProfile);
 
-        if (context.Details?.Drama.Credits[1] is { } credit)
+        if (context.Details?.Drama.Credits.FirstOrDefault() is { } credit)
         {
             UserProfile? creditProfileByCredit = await TryAsync("GetUserProfileAsync(credit)", () =>
                 client.GetUserProfileAsync(credit, cancellationToken)

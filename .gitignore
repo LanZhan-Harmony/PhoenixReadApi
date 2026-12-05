@@ -13,6 +13,9 @@
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 
+# Native Runtime files
+runtimes/
+
 # Mono auto generated files
 mono_crash.*
 
@@ -45,6 +48,9 @@ Generated\ Files/
 # MSTest test Results
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
+
+# VS Code
+.vscode/
 
 # Rider
 .idea/
