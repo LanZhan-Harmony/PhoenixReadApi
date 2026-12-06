@@ -94,6 +94,7 @@ C++ 版没有 JVM，就**必须自己重建这套"Java 运行时语义"**。本�
 - `syscall_smoke_test` / `svc_trampoline_test` / `jni_unit_test`：分发/跳板/JNI。
 - `jni_onload_test`：真 `JNI_OnLoad` + 捕获 `k3.a`（应 `registered natives: 1` → `k3.a(...)->0x12297890`）。
 - `m6_probe_test`：完整 initSdk + getFeatureHash，打印 JNI/syscall 序列与最终头（调试主线）。
+- `profile_test`：性能剖析探针。把单次 `sign` 耗时拆分到「纯 ARM 模拟 / JNI 回调 / syscall / memcpy-hook」，并统计 guest 映射字节、JNI 对象存活与各 `k3.a` opcode 耗时（`PROFILE_ROUNDS=N` 控制轮数）。
 
 ### 调试技巧
 
@@ -144,7 +145,11 @@ C++ 版没有 JVM，就**必须自己重建这套"Java 运行时语义"**。本�
 ## 7. 后续优化方向（建议优先级）
 
 1. **线程调度（M5）**：当前未实现 clone/futex/wait4/sig64 longjmp。该 so 版本签名路径未强制多线程，故能过；但换 so/机型可能要补。参考 unidbg `Task`/`ThreadDispatcher`/`Arm64Svc`。这是最大潜在坑。
-2. **性能**：单次 `sign` ~128ms，主要在 Unicorn 执行。可考虑 hook/减少步数/缓存；`create` ~400ms、常驻 ~40MB。
+2. **性能（已完成 A1/B1，剩余瓶颈在 Unicorn）**：`profile_test` 剖析显示，单次 `sign` 耗时 >99% 在 **Unicorn 解释执行 so 的 ARM64 指令**（其中 `0x2000006` 约 95ms，`0x2000002/0x2000003` 各约 13ms），C++ 侧 JNI + syscall 合计 <0.3%。
+   - **已做 A1**：`0x2000002/0x2000003`（设置 device_id/iid）仅在首签或参数变化时执行；`METASEC_SKIP_REDUNDANT_SET=0` 可回退为每轮都设。sign 从 ~121ms 降至 ~95ms（约 −20%）。
+   - **已做 B1**：`JniRuntime::CollectTransient()` 每轮回收临时 JNI 对象（ByteArray/Object/Map/String），保留 Class/Method 稳定句柄；依据 unidbg `NewStringUTF` 不跨轮 intern，回收字符串不改变原生可见语义。修复了原先每轮约 2.5 个句柄只增不减的泄漏，存活对象实测恒定（48）。
+   - **内存构成**：guest 映射 ~10MB（5 个 so 的 PT_LOAD，必需）+ Unicorn 引擎/TCG 翻译缓存 ~13MB 起、随预热涨到 ~40MB 稳定。可继续尝试 `uc_ctl_set_tcg_buffer_size` 调小、把栈预留 5MB 降到 ~1MB（收益有限，需实测内存/速度权衡）。
+   - **剩余天花板**：`0x2000006` 是 so 核心签名算法（纯 ARM 计算，JNI 仅约 105 次/op），进一步提速只能减少模拟指令（hook 快进）或替换算法，风险与工作量陡增。
 3. **确定性对齐**：把 `clock_gettime/gettimeofday` 与 `/dev/urandom` 做成可注入固定值，和 Java 版固定熵逐字节比对（回归用）。
 4. **跨平台**：在 Linux 与 macOS 真机上运行测试/验证 `.so` 与 `.dylib`。
 5. **清理**：`JniRuntime`/`SyscallHandler` 里为调试加的 `Log(...)` 已由 logger 门控（默认无输出），可保留；`m6_probe_test`/`jverbose` 属调试工具，可保留但注明。

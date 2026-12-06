@@ -123,6 +123,12 @@ SIGN_ROUNDS=1000 ./build/win-x64/signer_cli.exe tests/native-config.txt
 # 机器可读模式（给桥接程序用）：仅输出每行 "Key=Value"
 SIGNER_KV=1 ./build/win-x64/signer_cli.exe tests/native-config.txt "<url>"
 
+# KV 模式下先预热 N 次（同一实例复用设备上下文）再输出第 N+1 次头，用于联网验收稳态第 2 签
+SIGNER_KV=1 SIGNER_WARMUP=1 ./build/win-x64/signer_cli.exe tests/native-config.txt "<url>"
+
+# 性能剖析：把耗时拆分到 纯ARM模拟/JNI/syscall/hook，并统计映射字节与 JNI 对象存活（PROFILE_ROUNDS=N）
+PROFILE_ROUNDS=200 ./build/win-x64/profile_test.exe tests/native-config.txt
+
 # 单元/冒烟测试（各自独立可执行）
 ./build/win-x64/signer_cli.exe     # ELF 解析
 ./build/win-x64/signer_cli.exe      # 5-so 加载 + 重定位
@@ -132,6 +138,7 @@ SIGNER_KV=1 ./build/win-x64/signer_cli.exe tests/native-config.txt "<url>"
 ./build/win-x64/jni_unit_test.exe      # JNI 运行时
 ./build/win-x64/jni_onload_test.exe    # 真 JNI_OnLoad + RegisterNatives
 ./build/win-x64/m6_probe_test.exe      # 完整 initSdk + getFeatureHash 探针
+./build/win-x64/profile_test.exe       # 性能剖析探针（耗时拆分 + 对象存活统计）
 ```
 
 参考实现（Java unidbg）可对照：`D:\code\Android\unidbg`；金标准 verbose 序列见构建目录下的 `jverbose/verbose.log`（由 `build/jverbose/VerboseRunner.java` 生成）。
@@ -159,8 +166,9 @@ void ms_signer_destroy(ms_signer_t*);
 
 ### 运行开销（win-x64 实测）
 
-- `create`（初始化）：约 **350–650 ms**，常驻约 **40 MB**。
-- `sign`：稳定态约 **128 ms/次**（首次含预热约 190 ms）。
+- `create`（初始化）：约 **560–660 ms**（约 98% 是 Unicorn 模拟 init_array / JNI_OnLoad / initSdk），常驻约 **27 MB**，运行后峰值约 **40 MB**。
+- `sign`：稳定态约 **95 ms/次**（默认已启用 A1）；若每轮都重设设备上下文（`METASEC_SKIP_REDUNDANT_SET=0`）约 **121 ms/次**。
+- **性能剖析（实测）**：耗时 >99% 在 **Unicorn 解释执行 `libmetasec_ml.so` 的 ARM64 指令**；C++ 侧 JNI 回调 + syscall 合计 <0.3%（JNI 约 0.19ms/op/105 次、syscall 约 0.035ms/op）。单次 `sign` 中 `0x2000006`（getFeatureHash 核心计算）约 ~95ms，`0x2000002/0x2000003` 各约 13ms（A1 后仅首轮执行）。
 
 ---
 
@@ -292,4 +300,7 @@ OHG_SIGNER_URL=http://127.0.0.1:18080 ./build/ohgprobe.exe
 
 - 仅实现了签名链路所需的 syscall 白名单与 JNI 最小集，未实现线程调度（clone/futex/wait4/sig64 longjmp）；当前签名通过是因为该 so 版本未强制走多线程路径。
 - 未做确定性对齐（固定时间/随机源）；联网功能验证已通过。
-- 性能可优化（单次 ~128ms，主要花在 Unicorn 执行）。
+- **性能（已做两项优化，单次 `sign` 从 ~121ms 降至 ~95ms）**：
+  - **A1**：`0x2000002/0x2000003`（设置 device_id/iid）仅在首签或参数变化时执行，省约 20% 耗时；`METASEC_SKIP_REDUNDANT_SET=0` 可回退为每轮都设置。
+  - **B1**：JNI 对象表按签名轮次回收临时对象（ByteArray/Object/Map/String），保留 Class/Method 稳定句柄，修复了原先每轮约 2.5 个句柄只增不减的泄漏（实测存活对象恒定）。
+  - 剩余耗时几乎全在 Unicorn 模拟 so 核心计算（`0x2000006`，约 95ms）；进一步提速需减少模拟指令或替换算法，风险与工作量陡增。

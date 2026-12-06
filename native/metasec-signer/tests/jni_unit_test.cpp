@@ -11,69 +11,81 @@
 #include <cstring>
 #include <string>
 
-namespace {
+namespace
+{
 
-metasec::core::UcBackend* g_uc = nullptr;
-metasec::jni::JniRuntime* g_jni = nullptr;
-uint64_t g_sentinel = 0x31000000;
+    metasec::core::UcBackend *g_uc = nullptr;
+    metasec::jni::JniRuntime *g_jni = nullptr;
+    uint64_t g_sentinel = 0x31000000;
 
-// 设置寄存器并执行某槽位跳板（svc #N; ret 两条指令）。
-uint64_t CallSlot(uint64_t byte_offset, uint64_t x0, uint64_t x1, uint64_t x2, uint64_t x3,
-                  uint64_t x4) {
-    const std::optional<uint64_t> stub = g_jni->SlotStub(byte_offset);
-    if (!stub.has_value()) {
-        return 0xFFFFFFFFFFFFFFFFULL;
+    // 设置寄存器并执行某槽位跳板（svc #N; ret 两条指令）。
+    uint64_t CallSlot(uint64_t byte_offset, uint64_t x0, uint64_t x1, uint64_t x2, uint64_t x3,
+                      uint64_t x4)
+    {
+        const std::optional<uint64_t> stub = g_jni->SlotStub(byte_offset);
+        if (!stub.has_value())
+        {
+            return 0xFFFFFFFFFFFFFFFFULL;
+        }
+        (void)g_uc->RegWrite(UC_ARM64_REG_X0, x0);
+        (void)g_uc->RegWrite(UC_ARM64_REG_X1, x1);
+        (void)g_uc->RegWrite(UC_ARM64_REG_X2, x2);
+        (void)g_uc->RegWrite(UC_ARM64_REG_X3, x3);
+        (void)g_uc->RegWrite(UC_ARM64_REG_X4, x4);
+        (void)g_uc->RegWrite(UC_ARM64_REG_LR, g_sentinel);
+        (void)g_uc->EmuStart(*stub, *stub + 8, 0, 2);
+        return g_uc->RegReadOr(UC_ARM64_REG_X0, 0);
     }
-    (void)g_uc->RegWrite(UC_ARM64_REG_X0, x0);
-    (void)g_uc->RegWrite(UC_ARM64_REG_X1, x1);
-    (void)g_uc->RegWrite(UC_ARM64_REG_X2, x2);
-    (void)g_uc->RegWrite(UC_ARM64_REG_X3, x3);
-    (void)g_uc->RegWrite(UC_ARM64_REG_X4, x4);
-    (void)g_uc->RegWrite(UC_ARM64_REG_LR, g_sentinel);
-    (void)g_uc->EmuStart(*stub, *stub + 8, 0, 2);
-    return g_uc->RegReadOr(UC_ARM64_REG_X0, 0);
-}
 
-std::string ReadCStr(uint64_t addr) {
-    std::string s;
-    for (int i = 0; i < 256; ++i) {
-        uint8_t c = 0;
-        (void)g_uc->Read(addr + i, &c, 1);
-        if (c == 0) break;
-        s.push_back(static_cast<char>(c));
+    std::string ReadCStr(uint64_t addr)
+    {
+        std::string s;
+        for (int i = 0; i < 256; ++i)
+        {
+            uint8_t c = 0;
+            (void)g_uc->Read(addr + i, &c, 1);
+            if (c == 0)
+                break;
+            s.push_back(static_cast<char>(c));
+        }
+        return s;
     }
-    return s;
-}
 
-}  // namespace
+} // namespace
 
-int main() {
+int main()
+{
     metasec::core::UcBackend uc;
     std::string error;
-    if (!uc.Open(UC_ARCH_ARM64, UC_MODE_ARM, &error)) {
+    if (!uc.Open(UC_ARCH_ARM64, UC_MODE_ARM, &error))
+    {
         std::printf("[FAIL] open: %s\n", error.c_str());
         return 1;
     }
     g_uc = &uc;
     metasec::core::Memory memory(uc);
-    if (!memory.Initialize(&error)) {
+    if (!memory.Initialize(&error))
+    {
         std::printf("[FAIL] memory: %s\n", error.c_str());
         return 1;
     }
     metasec::core::SvcMemory svc(uc);
-    if (!svc.Initialize(&error)) {
+    if (!svc.Initialize(&error))
+    {
         std::printf("[FAIL] svc mem: %s\n", error.c_str());
         return 1;
     }
     metasec::linux::SyscallHandler syscall(uc, memory);
-    if (!syscall.Install(&error)) {
+    if (!syscall.Install(&error))
+    {
         std::printf("[FAIL] syscall install: %s\n", error.c_str());
         return 1;
     }
     syscall.set_svc_memory(&svc);
 
     metasec::jni::JniRuntime jni(uc, memory, svc);
-    if (!jni.Initialize(&error)) {
+    if (!jni.Initialize(&error))
+    {
         std::printf("[FAIL] jni init: %s\n", error.c_str());
         return 1;
     }
@@ -83,19 +95,22 @@ int main() {
     // 暂存区：0x30000000 放字符串/原生方法表。
     constexpr uint64_t kData = 0x30000000;
     if (uc.Map(kData, 0x1000, UC_PROT_ALL) != UC_ERR_OK ||
-        uc.Map(g_sentinel, 0x1000, UC_PROT_ALL) != UC_ERR_OK) {
+        uc.Map(g_sentinel, 0x1000, UC_PROT_ALL) != UC_ERR_OK)
+    {
         std::printf("[FAIL] map data\n");
         return 1;
     }
 
     int failures = 0;
-    const auto check = [&](const char* name, bool ok, const char* detail) {
+    const auto check = [&](const char *name, bool ok, const char *detail)
+    {
         std::printf("%s %-22s %s\n", ok ? "[ OK ]" : "[FAIL]", name, detail);
-        if (!ok) ++failures;
+        if (!ok)
+            ++failures;
     };
 
     // 1) NewStringUTF("hello")
-    const char* hello = "hello";
+    const char *hello = "hello";
     (void)uc.Write(kData, hello, 6);
     const uint64_t str = CallSlot(0x538, env, kData, 0, 0, 0);
     check("NewStringUTF", str != 0, "");
@@ -116,7 +131,7 @@ int main() {
 
     // 5) FindClass("ms/bd/c/k3")
     constexpr uint64_t kName = 0x30000200;
-    const char* k3name = "ms/bd/c/k3";
+    const char *k3name = "ms/bd/c/k3";
     (void)uc.Write(kName, k3name, 11);
     const uint64_t k3 = CallSlot(0x30, env, kName, 0, 0, 0);
     check("FindClass(k3)", k3 != 0, "");
@@ -125,8 +140,8 @@ int main() {
     constexpr uint64_t kMethodName = 0x30000300;
     constexpr uint64_t kSig = 0x30000400;
     constexpr uint64_t kMethods = 0x30000500;
-    const char* mname = "a";
-    const char* sig = "(IIJLjava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;";
+    const char *mname = "a";
+    const char *sig = "(IIJLjava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;";
     (void)uc.Write(kMethodName, mname, 2);
     (void)uc.Write(kSig, sig, std::strlen(sig) + 1);
     const uint64_t fn = 0x1234;

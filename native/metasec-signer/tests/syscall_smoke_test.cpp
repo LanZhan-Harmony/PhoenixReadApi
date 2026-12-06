@@ -7,47 +7,54 @@
 #include <cstdint>
 #include <cstdio>
 
-namespace {
+namespace
+{
 
-metasec::core::UcBackend* g_uc = nullptr;
+    metasec::core::UcBackend *g_uc = nullptr;
 
-uint64_t CallSvc(uint64_t code_base, uint32_t nr, uint64_t x0, uint64_t x1, uint64_t x2,
-                 uint64_t x3, uint64_t x4, uint64_t x5) {
-    const uint32_t svc = 0xD4000001u;  // svc #0
-    (void)g_uc->Write(code_base, &svc, sizeof(svc));
-    (void)g_uc->RegWrite(UC_ARM64_REG_X8, nr);
-    (void)g_uc->RegWrite(UC_ARM64_REG_X0, x0);
-    (void)g_uc->RegWrite(UC_ARM64_REG_X1, x1);
-    (void)g_uc->RegWrite(UC_ARM64_REG_X2, x2);
-    (void)g_uc->RegWrite(UC_ARM64_REG_X3, x3);
-    (void)g_uc->RegWrite(UC_ARM64_REG_X4, x4);
-    (void)g_uc->RegWrite(UC_ARM64_REG_X5, x5);
-    const uc_err err = g_uc->EmuStart(code_base, code_base + 4, 0, 1);
-    if (err != UC_ERR_OK) {
-        std::printf("[warn] emu err=%s\n", metasec::core::UcBackend::ErrorName(err));
+    uint64_t CallSvc(uint64_t code_base, uint32_t nr, uint64_t x0, uint64_t x1, uint64_t x2,
+                     uint64_t x3, uint64_t x4, uint64_t x5)
+    {
+        const uint32_t svc = 0xD4000001u; // svc #0
+        (void)g_uc->Write(code_base, &svc, sizeof(svc));
+        (void)g_uc->RegWrite(UC_ARM64_REG_X8, nr);
+        (void)g_uc->RegWrite(UC_ARM64_REG_X0, x0);
+        (void)g_uc->RegWrite(UC_ARM64_REG_X1, x1);
+        (void)g_uc->RegWrite(UC_ARM64_REG_X2, x2);
+        (void)g_uc->RegWrite(UC_ARM64_REG_X3, x3);
+        (void)g_uc->RegWrite(UC_ARM64_REG_X4, x4);
+        (void)g_uc->RegWrite(UC_ARM64_REG_X5, x5);
+        const uc_err err = g_uc->EmuStart(code_base, code_base + 4, 0, 1);
+        if (err != UC_ERR_OK)
+        {
+            std::printf("[warn] emu err=%s\n", metasec::core::UcBackend::ErrorName(err));
+        }
+        return g_uc->RegReadOr(UC_ARM64_REG_X0, 0);
     }
-    return g_uc->RegReadOr(UC_ARM64_REG_X0, 0);
-}
 
-}  // namespace
+} // namespace
 
-int main() {
+int main()
+{
     metasec::core::UcBackend uc;
     std::string error;
-    if (!uc.Open(UC_ARCH_ARM64, UC_MODE_ARM, &error)) {
+    if (!uc.Open(UC_ARCH_ARM64, UC_MODE_ARM, &error))
+    {
         std::printf("[FAIL] open: %s\n", error.c_str());
         return 1;
     }
     g_uc = &uc;
 
     metasec::core::Memory memory(uc);
-    if (!memory.Initialize(&error)) {
+    if (!memory.Initialize(&error))
+    {
         std::printf("[FAIL] memory: %s\n", error.c_str());
         return 1;
     }
 
     metasec::linux::SyscallHandler handler(uc, memory);
-    if (!handler.Install(&error)) {
+    if (!handler.Install(&error))
+    {
         std::printf("[FAIL] install: %s\n", error.c_str());
         return 1;
     }
@@ -55,18 +62,21 @@ int main() {
     constexpr uint64_t kCode = 0x30000000;
     constexpr uint64_t kBuf = 0x31000000;
     if (uc.Map(kCode, 0x1000, UC_PROT_ALL) != UC_ERR_OK ||
-        uc.Map(kBuf, 0x1000, UC_PROT_READ | UC_PROT_WRITE) != UC_ERR_OK) {
+        uc.Map(kBuf, 0x1000, UC_PROT_READ | UC_PROT_WRITE) != UC_ERR_OK)
+    {
         std::printf("[FAIL] map scratch\n");
         return 1;
     }
 
     int failures = 0;
-    const auto check = [&](const char* name, uint64_t got, uint64_t expect, bool exact) {
+    const auto check = [&](const char *name, uint64_t got, uint64_t expect, bool exact)
+    {
         const bool ok = exact ? (got == expect) : (got != 0);
         std::printf("%s %-16s got=0x%llx expect=0x%llx\n", ok ? "[ OK ]" : "[FAIL]",
                     name, static_cast<unsigned long long>(got),
                     static_cast<unsigned long long>(expect));
-        if (!ok) {
+        if (!ok)
+        {
             ++failures;
         }
     };

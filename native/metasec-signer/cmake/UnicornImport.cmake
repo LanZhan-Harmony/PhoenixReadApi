@@ -52,7 +52,8 @@ endif()
 
 add_library(unicorn_bundled INTERFACE)
 add_library(unicorn::unicorn ALIAS unicorn_bundled)
-target_include_directories(unicorn_bundled INTERFACE ${_uc_root}/include)
+# SYSTEM：让 GCC/Clang（含 zig 交叉）把第三方头按系统头处理，抑制其内部警告。
+target_include_directories(unicorn_bundled SYSTEM INTERFACE ${_uc_root}/include)
 
 if (WIN32)
     target_link_libraries(unicorn_bundled INTERFACE

@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     构建 native/metasec-signer 的全平台原生动态库，并拷贝到 PhoenixReadApi/runtimes/<rid>/native/。
 

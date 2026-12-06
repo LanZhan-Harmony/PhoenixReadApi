@@ -31,7 +31,7 @@ MSVC++ 5.0  _MSC_VER == 1100
 #define MSC_VER_VS2015 1900
 
 // handle stdbool.h compatibility
-#if !defined(__CYGWIN__) && !defined(__MINGW32__) && !defined(__MINGW64__) &&  \
+#if !defined(__CYGWIN__) && !defined(__MINGW32__) && !defined(__MINGW64__) && \
     (defined(WIN32) || defined(WIN64) || defined(_WIN32) || defined(_WIN64))
 // MSVC
 
@@ -205,8 +205,8 @@ typedef _W64 unsigned int uintptr_t;
 
 // sys/time.h compatibility
 #if defined(_MSC_VER)
-#include <sys/types.h>
 #include <sys/timeb.h>
+#include <sys/types.h>
 #include <windows.h>
 
 #else
@@ -226,7 +226,8 @@ static int usleep(uint32_t usec)
         return -1;
 
     due.QuadPart = (-((int64_t)usec)) * 10LL;
-    if (!SetWaitableTimer(timer, &due, 0, NULL, NULL, 0)) {
+    if (!SetWaitableTimer(timer, &due, 0, NULL, NULL, 0))
+    {
         CloseHandle(timer);
         return -1;
     }

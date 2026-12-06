@@ -7,7 +7,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 if (MSVC)
     # 源文件为 UTF-8（含中文注释），强制按 UTF-8 编译，避免 C4819 及代码页乱码。
-    add_compile_options(/utf-8)
+    # /wd4505：third_party/unicorn 的 platform.h 定义了未引用的静态 usleep，属第三方头噪音。
+    add_compile_options(/utf-8 /wd4505)
+    # 库内使用标准 C 的 std::getenv（读环境变量开关），属标准库函数，非不安全调用。
+    add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 endif()
 
 option(METASEC_BUILD_CLI "Build the signer_cli smoke-test executable" ON)
@@ -97,6 +100,20 @@ if (METASEC_EMBED_ASSETS)
     target_link_libraries(jni_onload_test PRIVATE metasec_assets unicorn::unicorn)
     if (MSVC)
         target_compile_options(jni_onload_test PRIVATE /W4 /permissive- /utf-8)
+    endif()
+
+    # 性能剖析探针：把耗时拆分到 纯ARM模拟 / JNI回调 / syscall / memcpy-hook，并统计映射字节与句柄增长。
+    # 仅静态链接引擎源码（排除 C ABI 的 api/，避免定义时 dllimport/dllexport 冲突 C4273）。
+    set(_metasec_profile_sources ${METASEC_SOURCES})
+    list(FILTER _metasec_profile_sources EXCLUDE REGEX "/src/api/")
+    add_executable(profile_test tests/profile_test.cpp ${_metasec_profile_sources})
+    target_include_directories(profile_test PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(profile_test PRIVATE metasec_assets unicorn::unicorn)
+    if (MSVC)
+        target_compile_options(profile_test PRIVATE /W4 /permissive- /utf-8)
+        target_compile_definitions(profile_test PRIVATE _CRT_SECURE_NO_WARNINGS)
     endif()
 
     # M6 签名主流程探针。

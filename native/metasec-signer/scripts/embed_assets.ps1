@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     将 native/metasec-signer/assets/ 下的只读二进制内嵌为 C++ 字节数组。
 
