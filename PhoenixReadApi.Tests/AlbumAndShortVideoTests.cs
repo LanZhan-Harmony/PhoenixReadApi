@@ -1707,6 +1707,135 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(trailers[1].VideoId).IsEqualTo("7600000000000000102");
     }
 
+    [Test]
+    public async Task TestCreateShareLinkAsync_TwoStepFlowForDramaShortVideoAndPost()
+    {
+        const string registerJson = """
+            {
+              "device_id": 1234567890,
+              "install_id": 9876543210,
+              "device_id_str": "1234567890",
+              "install_id_str": "9876543210"
+            }
+            """;
+
+        List<string> multiShareBodies = [];
+        List<string> shortUrlQueries = [];
+
+        using MockHandler handler = new(
+            (req, body) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("device_register"))
+                {
+                    return registerJson;
+                }
+                if (path.Contains("/reading/user/multi_share_info/v"))
+                {
+                    multiShareBodies.Add(body ?? string.Empty);
+                    if (body?.Contains("7484566994277125145_7484637255605160985") == true)
+                    {
+                        return """{"code":0,"data":{"7484566994277125145_7484637255605160985":{"share_url":"https://novelquickapp.com/hongguo/ug/pages/video-list-share-ssr?video_series_id=7484566994277125145&vid=7484637255605160985"}}}""";
+                    }
+                    if (body?.Contains("7660085847240231998") == true)
+                    {
+                        return """{"code":0,"data":{"7660085847240231998":{"share_url":"https://novelquickapp.com/hongguo/ug/pages/video-pugc-share?video_id=7660085847240231998&share_type=3"}}}""";
+                    }
+                    if (body?.Contains("7712163266184757785") == true)
+                    {
+                        return """{"code":0,"data":{"7712163266184757785":{"share_url":"https://novelquickapp.com/hongguo/ug/pages/video-community-share?zlink=https%3A%2F%2Fapplink.novelquickapp.com%2FdVu4P%3FschemeParams%3D%257B%2522post_id%2522%253A%25227712163266184757785%2522%257D&share_type=5"}}}""";
+                    }
+                }
+                if (path.Contains("/reading/user/share/short_url/"))
+                {
+                    string query = req.RequestUri?.Query ?? string.Empty;
+                    shortUrlQueries.Add(query);
+                    if (query.Contains("video-list-share-ssr"))
+                    {
+                        return """{"code":0,"data":"https://novelquickapp.com/s/1C4h5IdtFws/","message":"success"}""";
+                    }
+                    if (query.Contains("video-pugc-share"))
+                    {
+                        return """{"code":0,"data":"https://novelquickapp.com/s/9ofLD8YhfKM/","message":"success"}""";
+                    }
+                    if (query.Contains("video-community-share"))
+                    {
+                        return """{"code":0,"data":"https://novelquickapp.com/s/JHPdc7FlqCw/","message":"success"}""";
+                    }
+                }
+                return """{"code":0,"message":"success","data":{}}""";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        ShareLink dramaShare = await client.CreateShareLinkAsync(
+            ShareTarget.FromDrama("7484566994277125145", "7484637255605160985", title: "请君入我怀")
+        );
+        await Assert.That(dramaShare.Title).IsEqualTo("请君入我怀");
+        await Assert.That(dramaShare.ShortUrl).IsEqualTo("https://novelquickapp.com/s/1C4h5IdtFws/");
+        await Assert.That(multiShareBodies[0].Contains("video_player_share_button")).IsTrue();
+
+        ShareLink shortShare = await client.CreateShareLinkAsync(
+            ShareTarget.FromShortVideo("7660085847240231998")
+        );
+        await Assert.That(shortShare.ShortUrl).IsEqualTo("https://novelquickapp.com/s/9ofLD8YhfKM/");
+
+        ShareLink postShare = await client.CreateShareLinkAsync(
+            ShareTarget.FromPost("7712163266184757785", title: "极限拉扯太上头")
+        );
+        await Assert.That(postShare.Title).IsEqualTo("极限拉扯太上头");
+        await Assert.That(postShare.ShortUrl).IsEqualTo("https://novelquickapp.com/s/JHPdc7FlqCw/");
+        await Assert.That(multiShareBodies[2].Contains("post_share_button")).IsTrue();
+
+        ShareLinkTarget? resolvedDrama = await client.ResolveShareLinkAsync(dramaShare.Url);
+        await Assert.That(resolvedDrama?.Value is DramaShareTarget).IsTrue();
+        DramaShareTarget dramaTarget = (DramaShareTarget)resolvedDrama!.Value.Value!;
+        await Assert.That(dramaTarget.DramaId).IsEqualTo("7484566994277125145");
+        await Assert.That(dramaTarget.VideoId).IsEqualTo("7484637255605160985");
+
+        ShareLinkTarget? resolvedShort = await client.ResolveShareLinkAsync(shortShare.Url);
+        await Assert.That(resolvedShort?.Value is ShortVideoShareTarget).IsTrue();
+        await Assert.That(((ShortVideoShareTarget)resolvedShort!.Value.Value!).VideoId).IsEqualTo("7660085847240231998");
+
+        ShareLinkTarget? resolvedPost = await client.ResolveShareLinkAsync(postShare.Url);
+        await Assert.That(resolvedPost?.Value is PostShareTarget).IsTrue();
+        await Assert.That(((PostShareTarget)resolvedPost!.Value.Value!).PostId).IsEqualTo("7712163266184757785");
+
+        ShareLinkTarget? unresolvedPlain = await client.ResolveShareLinkAsync("https://example.com/drama");
+        await Assert.That(unresolvedPlain).IsNull();
+    }
+
+    [Test]
+    public async Task TestResolveShareLinkAsync_FollowsShortUrlRedirect()
+    {
+        using RedirectMockHandler handler = new(
+            "https://novelquickapp.com/hongguo/ug/pages/video-pugc-share?video_id=7660085847240231998&share_type=3"
+        );
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        ShareLinkTarget? resolved = await client.ResolveShareLinkAsync(
+            "https://novelquickapp.com/s/9ofLD8YhfKM/"
+        );
+        await Assert.That(resolved?.Value is ShortVideoShareTarget).IsTrue();
+        await Assert.That(((ShortVideoShareTarget)resolved!.Value.Value!).VideoId).IsEqualTo("7660085847240231998");
+    }
+
+    private sealed class RedirectMockHandler(string redirectLocation) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            HttpResponseMessage response = new(HttpStatusCode.Found);
+            response.Headers.Location = new Uri(redirectLocation);
+            return Task.FromResult(response);
+        }
+    }
+
     private sealed class MockHandler(Func<HttpRequestMessage, string?, string> responder)
         : HttpMessageHandler
     {

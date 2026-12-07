@@ -479,6 +479,104 @@ public sealed class DiscoverTests
         await Assert.That(page2.Items.Count).IsGreaterThanOrEqualTo(1);
     }
 
+    [Test]
+    public async Task TestDiscoverPage_LiveDramaUsesBottomTabZeroAndThrowsWhenSubTypeProvided()
+    {
+        const string tabJson = """
+            {
+              "code": "0",
+              "data": {
+                "tab_item": [
+                  { "tab_type": 8, "title": "找剧", "cell_data": [] },
+                  {
+                    "tab_type": 38,
+                    "title": "真人剧",
+                    "session_id": "2026120722185130E5DA5D9897A0936BCF",
+                    "client_template": "12",
+                    "has_more": false,
+                    "cell_data": [
+                      {
+                        "cell_id_str": "7641597426175836222",
+                        "show_type": 506,
+                        "next_offset": 6,
+                        "cell_data": [
+                          {
+                            "show_type": 507,
+                            "video_data": [
+                              {
+                                "series_id": "7395103835070401560",
+                                "title": "攻略三年半，系统说我搞错对象",
+                                "cover": "https://example.com/live1.jpg",
+                                "play_cnt": 17464,
+                                "score": "8.2",
+                                "episode_cnt": 102
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+
+        const string changeJson = """
+            {
+              "code": "0",
+              "data": {
+                "has_more": true,
+                "next_offset": 12,
+                "session_id": "2026120722185130E5DA5D9897A0936BCF",
+                "cell_view": {
+                  "cell_data": [
+                    {
+                      "show_type": 507,
+                      "video_data": [
+                        {
+                          "series_id": "7395103835070401561",
+                          "title": "真人剧第二页",
+                          "cover": "https://example.com/live2.jpg"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+            """;
+
+        using RecordingHandler handler = new(
+            uri => uri.AbsolutePath.Contains("/bookmall/cell/change/v", StringComparison.Ordinal)
+                ? changeJson
+                : tabJson
+        );
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            client.GetDiscoverPageAsync(DiscoverChannel.LiveDrama, subType: DramaType.AiDrama)
+        );
+
+        DiscoverPage page1 = await client.GetDiscoverPageAsync(DiscoverChannel.LiveDrama);
+        string firstQuery = handler.Requests[0].Query;
+        await Assert.That(firstQuery.Contains("tab_type=38", StringComparison.Ordinal)).IsTrue();
+        await Assert.That(firstQuery.Contains("bottom_tab_type=0", StringComparison.Ordinal)).IsTrue();
+        await Assert.That(firstQuery.Contains("client_req_type=4", StringComparison.Ordinal)).IsTrue();
+        await Assert.That(firstQuery.Contains("client_template=12", StringComparison.Ordinal)).IsTrue();
+        await Assert.That(page1.Items.Count).IsEqualTo(1);
+        await Assert.That(page1.HasMore).IsTrue();
+        await Assert.That(((Drama)page1.Items[0].Value!).Id).IsEqualTo("7395103835070401560");
+
+        DiscoverPage page2 = await client.GetDiscoverPageAsync(
+            DiscoverChannel.LiveDrama,
+            cursor: page1.Cursor
+        );
+        await Assert.That(page2.Items.Count).IsEqualTo(1);
+        await Assert.That(((Drama)page2.Items[0].Value!).Id).IsEqualTo("7395103835070401561");
+    }
+
     private sealed class RecordingHandler(Func<Uri, string> responder) : HttpMessageHandler
     {
         public List<Uri> Requests { get; } = [];

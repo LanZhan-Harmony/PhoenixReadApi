@@ -126,36 +126,31 @@ public sealed class DetailsAndPlaybackTests
         TestDramaScenario scenario = await SharedScenario.GetScenarioAsync(timeout.Token);
 
         ShareLink link = await SharedScenario.Client.CreateShareLinkAsync(
-            scenario.DramaId,
-            scenario.Episode.VideoId,
+            ShareTarget.FromDrama(scenario.DramaId, scenario.Episode.VideoId),
             timeout.Token
         );
 
         await Assert.That(link).IsNotNull();
-        await Assert.That(link.DramaId).IsEqualTo(scenario.DramaId);
-        await Assert.That(link.VideoId).IsEqualTo(scenario.Episode.VideoId);
         await Assert.That(link.Url).IsNotNull();
         await Assert.That(link.ShortUrl).IsNotNull();
         await Assert.That(link.Title).IsNotNull();
     }
 
     [Test]
-    public async Task TestResolveShareLink()
+    public async Task TestResolveShareLinkAsync()
     {
         const string sampleUrl = "https://example.com/share?series_id=74123456789&item_id=74987654321";
-        ShareLink resolved = SharedScenario.Client.ResolveShareLink(sampleUrl);
+        ShareLinkTarget? resolved = await SharedScenario.Client.ResolveShareLinkAsync(sampleUrl);
 
         await Assert.That(resolved).IsNotNull();
-        await Assert.That(resolved.DramaId).IsEqualTo("74123456789");
-        await Assert.That(resolved.VideoId).IsEqualTo("74987654321");
-        await Assert.That(resolved.Url).IsEqualTo(sampleUrl);
+        DramaShareTarget? drama = resolved!.Value.Value as DramaShareTarget;
+        await Assert.That(drama).IsNotNull();
+        await Assert.That(drama!.DramaId).IsEqualTo("74123456789");
+        await Assert.That(drama.VideoId).IsEqualTo("74987654321");
 
         // 测试不包含参数的普通链接
         const string plainUrl = "https://example.com/drama";
-        ShareLink plainResolved = SharedScenario.Client.ResolveShareLink(plainUrl);
-        await Assert.That(plainResolved).IsNotNull();
-        await Assert.That(plainResolved.Url).IsEqualTo(plainUrl);
-        await Assert.That(plainResolved.DramaId).IsEmpty();
-        await Assert.That(plainResolved.VideoId).IsEmpty();
+        ShareLinkTarget? plainResolved = await SharedScenario.Client.ResolveShareLinkAsync(plainUrl);
+        await Assert.That(plainResolved).IsNull();
     }
 }

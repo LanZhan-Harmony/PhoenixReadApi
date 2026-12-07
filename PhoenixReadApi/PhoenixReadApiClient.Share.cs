@@ -4,20 +4,21 @@ namespace PhoenixReadApi;
 
 public sealed partial class PhoenixReadApiClient
 {
-    /// <summary>创建剧集分集分享链接。</summary>
-    /// <param name="dramaId">剧集 ID。</param>
-    /// <param name="videoId">分集视频 ID。</param>
+    /// <summary>创建分享链接（支持短剧、短视频/合集分集或社区图文帖）。</summary>
+    /// <param name="target">分享目标描述符，可通过 <see cref="ShareTarget"/> 的静态工厂方法创建。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
-    /// <returns>服务端返回的分享 URL 和关联 ID。</returns>
-    /// <remarks>部分节点暂未开放短链接生成；这种情况下仍返回 DramaId 和 VideoId，Url 与 ShortUrl 为空。</remarks>
+    /// <returns>服务端返回的分享短链接、长链接与标题。</returns>
     public Task<ShareLink> CreateShareLinkAsync(
-        string dramaId,
-        string videoId,
+        ShareTarget target,
         CancellationToken cancellationToken = default
-    ) => _share.CreateShareLinkAsync(dramaId, videoId, cancellationToken);
+    ) => _share.CreateShareLinkAsync(target, cancellationToken);
 
-    /// <summary>从分享 URL 中解析剧集和分集 ID。</summary>
-    /// <param name="url">完整分享 URL。</param>
-    /// <returns>解析出的分享目标；链接不含某个 ID 时对应属性为空字符串。</returns>
-    public ShareLink ResolveShareLink(string url) => ShareService.ResolveShareLink(url);
+    /// <summary>从分享 URL 或短链中解析剧集、短视频或社区帖子目标。</summary>
+    /// <param name="url">完整分享 URL 或短链接（如 <c>https://novelquickapp.com/s/...</c>）。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>解析出的分享目标联合类型；链接不含任何可识别目标 ID 时返回 <see langword="null"/>。</returns>
+    public Task<ShareLinkTarget?> ResolveShareLinkAsync(
+        string url,
+        CancellationToken cancellationToken = default
+    ) => _share.ResolveShareLinkAsync(url, cancellationToken);
 }

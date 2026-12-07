@@ -182,7 +182,7 @@ internal static partial class SampleSteps
         Console.WriteLine("\n--- [功能展示 5: 首页发现频道流式瀑布流 (DiscoverPage)] ---");
         DiscoverPage? discoverPage = await TryAsync("GetDiscoverPageAsync", () =>
             client.GetDiscoverPageAsync(
-                DiscoverChannel.Comprehensive,
+                DiscoverChannel.LiveDrama,
                 subType: null,
                 cursor: null,
                 cancellationToken: cancellationToken

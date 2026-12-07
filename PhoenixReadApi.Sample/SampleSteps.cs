@@ -511,23 +511,33 @@ internal static partial class SampleSteps
             "CreateShareLinkAsync",
             context.DramaId,
             context.VideoId,
-            (drama, video) => client.CreateShareLinkAsync(drama, video, cancellationToken)
+            (drama, video) =>
+                client.CreateShareLinkAsync(
+                    ShareTarget.FromDrama(drama, video),
+                    cancellationToken
+                )
         );
         if (share is not null)
         {
             Console.WriteLine($"  分享：{share.Url}");
         }
 
-        ShareLink? parsedShare = RunSync("ResolveShareLink", () =>
-            client.ResolveShareLink(
-                share is { Url.Length: > 0 }
-                    ? share.Url
-                    : $"https://hongguoduanju.com/?series_id={context.DramaId}&video_id={context.VideoId}"
-            )
-        );
-        if (parsedShare is not null)
+        try
         {
-            Console.WriteLine($"  分享解析：{parsedShare.DramaId}/{parsedShare.VideoId}");
+            ShareLinkTarget? parsedShare = await client.ResolveShareLinkAsync(
+                share is { ShortUrl.Length: > 0 }
+                    ? share.ShortUrl
+                    : $"https://hongguoduanju.com/?series_id={context.DramaId}&video_id={context.VideoId}",
+                cancellationToken
+            );
+            if (parsedShare is { Value: DramaShareTarget dramaTarget })
+            {
+                Console.WriteLine($"  分享解析：{dramaTarget.DramaId}/{dramaTarget.VideoId}");
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine($"  ResolveShareLinkAsync 失败：{exception.Message}");
         }
     }
 }

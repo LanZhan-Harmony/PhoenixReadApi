@@ -21,6 +21,7 @@ internal sealed class PhoenixReadClientRuntime : IDisposable
         _ownsHttpClient = ownsHttpClient;
         Options = (options ?? new PhoenixReadApiOptions()).Normalize();
         PhoenixReadHttpTransport httpTransport = new(_httpClient, Options);
+        HttpTransport = httpTransport;
         AppTransport = new PhoenixReadAppTransport(httpTransport, Options);
         WebTransport = new PhoenixReadWebTransport(httpTransport, Options);
         PlaybackTransport = new PhoenixReadPlaybackTransport(
@@ -32,6 +33,8 @@ internal sealed class PhoenixReadClientRuntime : IDisposable
     }
 
     internal PhoenixReadApiOptions Options { get; }
+
+    internal PhoenixReadHttpTransport HttpTransport { get; }
 
     internal PhoenixReadAppTransport AppTransport { get; }
 

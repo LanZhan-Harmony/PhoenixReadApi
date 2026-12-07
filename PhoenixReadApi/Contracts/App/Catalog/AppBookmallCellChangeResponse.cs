@@ -35,6 +35,9 @@ internal sealed class AppBookmallCellChangeData
 
     [JsonPropertyName("cell_view")]
     public AppBookmallCellViewDto CellView { get; init; } = new();
+
+    [JsonPropertyName("cell_data")]
+    public IReadOnlyList<AppBookmallCellDto> CellData { get; init; } = [];
 }
 
 internal sealed class AppBookmallCellViewDto

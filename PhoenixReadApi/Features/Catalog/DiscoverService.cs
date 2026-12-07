@@ -40,6 +40,11 @@ internal sealed class DiscoverService : PhoenixFeatureService
             );
         }
 
+        if (channel != DiscoverChannel.Comprehensive && subType.HasValue)
+        {
+            throw new ArgumentException("仅综合频道（Comprehensive）支持按短剧类型筛选。", nameof(subType));
+        }
+
         if (!string.IsNullOrWhiteSpace(cursor))
         {
             return await FetchCellChangeAsync(channel, cursor, cancellationToken)
@@ -53,9 +58,10 @@ internal sealed class DiscoverService : PhoenixFeatureService
         [
             new("tab_type", requestTab),
             new("bottom_tab_type", bottomTab),
-            new("bottom_tab_type_list", "7,0,1,2,3,4"),
+            new("bottom_tab_type_list", "7,0,1,5,2,4"),
             new("offset", "0"),
-            new("client_req_type", "3"),
+            new("client_req_type", "4"),
+            new("client_template", "12"),
             new("user_is_login", UserIsLogin),
         ];
 
@@ -122,7 +128,7 @@ internal sealed class DiscoverService : PhoenixFeatureService
                         )
                         .ConfigureAwait(false);
 
-                    ExtractCellView(changeResponse.Data.CellView, channel, items, seen);
+                    ExtractCellChangeData(changeResponse.Data, channel, items, seen);
 
                     hasMore = changeResponse.Data.HasMore;
                     if (hasMore && changeResponse.Data.NextOffset > continuation.Offset)
@@ -173,7 +179,7 @@ internal sealed class DiscoverService : PhoenixFeatureService
         List<DiscoverItem> items = [];
         HashSet<string> seen = [with(StringComparer.Ordinal)];
 
-        ExtractCellView(changeResponse.Data.CellView, channel, items, seen);
+        ExtractCellChangeData(changeResponse.Data, channel, items, seen);
 
         string nextCursor = string.Empty;
         if (changeResponse.Data.HasMore && changeResponse.Data.NextOffset > state.Offset)
@@ -229,6 +235,20 @@ internal sealed class DiscoverService : PhoenixFeatureService
             query,
             cancellationToken
         );
+    }
+
+    private static void ExtractCellChangeData(
+        AppBookmallCellChangeData data,
+        DiscoverChannel channel,
+        List<DiscoverItem> items,
+        HashSet<string> seen
+    )
+    {
+        ExtractCellView(data.CellView, channel, items, seen);
+        foreach (AppBookmallCellDto cell in data.CellData ?? [])
+        {
+            ExtractCellContent(cell, channel, items, seen);
+        }
     }
 
     private static void ExtractCellView(
@@ -678,9 +698,9 @@ internal sealed class DiscoverService : PhoenixFeatureService
         channel switch
         {
             DiscoverChannel.Comprehensive => ("8", "0", 8),
-            DiscoverChannel.LiveDrama => ("38", "7", 38),
-            DiscoverChannel.MotionComic => ("32", "7", 32),
-            DiscoverChannel.Community => ("21", "7", 21),
+            DiscoverChannel.LiveDrama => ("38", "0", 38),
+            DiscoverChannel.MotionComic => ("32", "0", 32),
+            DiscoverChannel.Community => ("21", "0", 21),
             DiscoverChannel.Audiobook => ("5", "0", 5),
             DiscoverChannel.Novel => ("2", "0", 2),
             DiscoverChannel.Comic => ("9", "0", 9),
