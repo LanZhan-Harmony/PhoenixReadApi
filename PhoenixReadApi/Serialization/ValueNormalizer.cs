@@ -241,4 +241,49 @@ internal static class ValueNormalizer
 
         return (long)Math.Round(number * multiplier, MidpointRounding.AwayFromZero);
     }
+
+    internal static IReadOnlyList<string> ExtractTrailerVideoIds(string? schema)
+    {
+        if (string.IsNullOrWhiteSpace(schema))
+        {
+            return [];
+        }
+
+        int queryIndex = schema.IndexOf('?');
+        string query = queryIndex >= 0 ? schema[(queryIndex + 1)..] : schema;
+        foreach (string part in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            int eq = part.IndexOf('=');
+            if (eq <= 0)
+            {
+                continue;
+            }
+
+            string key = part[..eq].Trim();
+            if (!string.Equals(key, "book_id", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string rawIds = Uri.UnescapeDataString(part[(eq + 1)..]);
+            List<string> ids = [];
+            HashSet<string> seen = [with(StringComparer.Ordinal)];
+            foreach (
+                string token in rawIds.Split(
+                    ',',
+                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
+                )
+            )
+            {
+                if (IsNumericId(token) && seen.Add(token))
+                {
+                    ids.Add(token);
+                }
+            }
+
+            return ids;
+        }
+
+        return [];
+    }
 }

@@ -70,7 +70,7 @@ public sealed class NewFeatureIntegrationTests
 
         // 1. 获取筛选面板
         IReadOnlyList<ShortDramaFilterGroup> rows = await SharedScenario.Client.GetShortDramaFilterPanelAsync(
-            ShortDramaGenre.ShortPlay,
+            DramaType.LiveDrama,
             timeout.Token
         );
 
@@ -88,7 +88,7 @@ public sealed class NewFeatureIntegrationTests
         ShortDramaFilterPage page = await SharedScenario.Client.FilterShortDramasAsync(
             new ShortDramaFilterQuery
             {
-                Genre = ShortDramaGenre.ShortPlay,
+                Type = DramaType.LiveDrama,
                 Selections = selections,
                 Offset = 0,
             },
@@ -121,20 +121,22 @@ public sealed class NewFeatureIntegrationTests
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
 
         DiscoverPage page = await SharedScenario.Client.GetDiscoverPageAsync(
-            DiscoverChannel.Recommend,
+            DiscoverChannel.Comprehensive,
             cursor: null,
             cancellationToken: timeout.Token
         );
 
         await Assert.That(page).IsNotNull();
-        await Assert.That(page.Dramas).IsNotNull();
-        await Assert.That(page.Novels).IsNotNull();
-        await Assert.That(page.Dramas.Count > 0).IsTrue();
-        foreach (Drama drama in page.Dramas)
+        await Assert.That(page.Items).IsNotNull();
+        await Assert.That(page.Items.Count > 0).IsTrue();
+        foreach (DiscoverItem item in page.Items)
         {
-            await SharedScenario.AssertValidDrama(drama);
-            await Assert.That(string.IsNullOrWhiteSpace(drama.CoverUrl)).IsFalse();
-            await Assert.That(drama.Tags.Count > 0).IsTrue();
+            if (item.Value is Drama drama)
+            {
+                await SharedScenario.AssertValidDrama(drama);
+                await Assert.That(string.IsNullOrWhiteSpace(drama.CoverUrl)).IsFalse();
+                await Assert.That(drama.Tags.Count > 0).IsTrue();
+            }
         }
     }
 

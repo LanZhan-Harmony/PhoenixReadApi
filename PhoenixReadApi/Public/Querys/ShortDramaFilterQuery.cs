@@ -3,8 +3,8 @@ namespace PhoenixReadApi;
 /// <summary>短剧多维矩阵筛选查询请求。</summary>
 public sealed class ShortDramaFilterQuery
 {
-    /// <summary>短剧类型（真人剧、漫剧、AI剧），默认为 <see cref="ShortDramaGenre.ShortPlay"/>。</summary>
-    public ShortDramaGenre Genre { get; init; } = ShortDramaGenre.ShortPlay;
+    /// <summary>短剧内容大类（真人剧、漫剧、AI 剧），默认为 <see cref="DramaType.LiveDrama"/>。</summary>
+    public DramaType Type { get; init; } = DramaType.LiveDrama;
 
     /// <summary>筛选选项映射表：键为 <see cref="ShortDramaFilterGroup.Key"/>，值为选中的选项 <see cref="ShortDramaFilterItem.Value"/> 列表。</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> Selections { get; init; } =

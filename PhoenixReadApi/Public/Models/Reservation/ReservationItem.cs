@@ -26,4 +26,7 @@ public sealed class ReservationItem
 
     /// <summary>是否已上线。</summary>
     public bool IsAvailable { get; init; }
+
+    /// <summary>关联的预告短视频 ID 列表（若服务端有提供）。</summary>
+    public IReadOnlyList<string> TrailerVideoIds { get; init; } = [];
 }

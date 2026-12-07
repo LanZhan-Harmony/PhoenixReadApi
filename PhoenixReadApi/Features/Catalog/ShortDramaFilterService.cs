@@ -15,11 +15,11 @@ internal sealed class ShortDramaFilterService : PhoenixFeatureService
         : base(runtime) { }
 
     internal async Task<IReadOnlyList<ShortDramaFilterGroup>> GetFilterPanelAsync(
-        ShortDramaGenre genre,
+        DramaType type,
         CancellationToken cancellationToken
     )
     {
-        string scene = ResolveScene(genre);
+        string scene = ResolveScene(type);
         AppShortFilterPayload payload = new()
         {
             ReqScene = scene,
@@ -87,7 +87,7 @@ internal sealed class ShortDramaFilterService : PhoenixFeatureService
     )
     {
         ArgumentNullException.ThrowIfNull(query);
-        string scene = ResolveScene(query.Genre);
+        string scene = ResolveScene(query.Type);
 
         AppShortFilterPayload payload = new()
         {
@@ -136,12 +136,12 @@ internal sealed class ShortDramaFilterService : PhoenixFeatureService
         };
     }
 
-    private static string ResolveScene(ShortDramaGenre genre) =>
-        genre switch
+    private static string ResolveScene(DramaType type) =>
+        type switch
         {
-            ShortDramaGenre.ShortPlay => "default",
-            ShortDramaGenre.ComicSeries => "comic_series",
-            ShortDramaGenre.AiSeries => "ai_series",
+            DramaType.LiveDrama => "default",
+            DramaType.MotionComic => "comic_series",
+            DramaType.AiDrama => "ai_series",
             _ => "default",
         };
 }

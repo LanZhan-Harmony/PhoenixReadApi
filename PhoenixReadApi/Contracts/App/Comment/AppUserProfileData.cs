@@ -166,6 +166,10 @@ internal sealed class AppUserSubscribeItem
 
     [JsonPropertyName("sub_title_list")]
     public IReadOnlyList<AppUserSubTitleItem> SubTitleList { get; init; } = [];
+
+    [JsonPropertyName("schema")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Schema { get; init; } = string.Empty;
 }
 
 internal sealed class AppUserVideo
@@ -222,6 +226,10 @@ internal sealed class AppUserVideoExpand
 
     [JsonPropertyName("sub_title_list")]
     public IReadOnlyList<AppUserSubTitleItem> SubTitleList { get; init; } = [];
+
+    [JsonPropertyName("schema")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Schema { get; init; } = string.Empty;
 }
 
 internal sealed class AppUserSubTitleItem

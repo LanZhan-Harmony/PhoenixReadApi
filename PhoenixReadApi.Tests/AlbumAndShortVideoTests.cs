@@ -1531,6 +1531,7 @@ public sealed class AlbumAndShortVideoTests
                           "title": "娇女诡爱畸恋",
                           "play_cnt": 934547,
                           "rec_text": "4106万热度",
+                          "ai_usage_type": 1,
                           "album_info": {
                             "album_id": 7706480483017690137,
                             "album_id_str": "7706480483017690137",
@@ -1592,7 +1593,118 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(album.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Ongoing);
         await Assert.That(album.Remark).IsEqualTo("更新至76集");
         await Assert.That(album.CreatedAtUnixSeconds).IsEqualTo(1794304811);
+        await Assert.That(album.IsAiGenerated).IsTrue();
         await Assert.That(album.Author.Name).IsEqualTo("大橘AIGC");
+    }
+
+    [Test]
+    public async Task TestGetDramaTrailersAsync_ExtractsTrailerIdsAndMapsShortVideos()
+    {
+        const string registerJson = """
+            {
+              "device_id": 1234567890,
+              "install_id": 9876543210,
+              "device_id_str": "1234567890",
+              "install_id_str": "9876543210"
+            }
+            """;
+
+        const string searchJson = """
+            {
+              "code": 0,
+              "message": "success",
+              "search_tabs": [
+                {
+                  "tab_type": 29,
+                  "data": [
+                    {
+                      "subscribe_items": [
+                        {
+                          "item_id_str": "7600000000000000001",
+                          "name": "屠龙：策2",
+                          "cover": "https://example.com/drama.jpg",
+                          "schema": "sslocal://playlet_reserve?book_id=7600000000000000101%2C7600000000000000102"
+                        }
+                      ]
+                    }
+                  ],
+                  "has_more": false
+                }
+              ]
+            }
+            """;
+
+        const string multiVideoJson = """
+            {
+              "code": 0,
+              "message": "success",
+              "data": {
+                "7600000000000000101": {
+                  "series_id": "7600000000000000101",
+                  "series_title": "屠龙预告1",
+                  "series_intro": "预告简介1",
+                  "series_cover": "https://example.com/t1.jpg",
+                  "digg_cnt": 120,
+                  "followed_cnt": 30,
+                  "play_cnt": 5000,
+                  "ai_usage_type": 1,
+                  "duration": 18,
+                  "video_id": "v_trailer_1",
+                  "video_model": "{\"video_list\":[{\"main_url\":\"https://cdn.example.com/t1.mp4\",\"video_meta\":{\"definition\":\"720p\",\"vwidth\":720,\"vheight\":1280}}]}"
+                },
+                "7600000000000000102": {
+                  "series_id": "7600000000000000102",
+                  "series_title": "屠龙预告2",
+                  "series_cover": "https://example.com/t2.jpg",
+                  "duration": 25,
+                  "video_id": "v_trailer_2"
+                }
+              }
+            }
+            """;
+
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("device_register"))
+                {
+                    return registerJson;
+                }
+                if (path.Contains("/search/tab/v"))
+                {
+                    return searchJson;
+                }
+                if (path.Contains("/multi_video_detail/player/v1"))
+                {
+                    return multiVideoJson;
+                }
+                return """{"code":0,"message":"success","data":{}}""";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        SearchPage<Drama> search = await client.SearchDramasAsync("屠龙：策2");
+        await Assert.That(search.Items.Count).IsEqualTo(1);
+        Drama drama = search.Items[0];
+        await Assert.That(drama.TrailerVideoIds.Count).IsEqualTo(2);
+        await Assert.That(drama.TrailerVideoIds[0]).IsEqualTo("7600000000000000101");
+        await Assert.That(drama.TrailerVideoIds[1]).IsEqualTo("7600000000000000102");
+
+        IReadOnlyList<ShortVideo> trailers = await client.GetDramaTrailersAsync(drama);
+        await Assert.That(trailers.Count).IsEqualTo(2);
+        await Assert.That(trailers[0].Id).IsEqualTo("7600000000000000101");
+        await Assert.That(trailers[0].Title).IsEqualTo("屠龙预告1");
+        await Assert.That(trailers[0].LikeCount).IsEqualTo(120);
+        await Assert.That(trailers[0].FavoriteCount).IsEqualTo(30);
+        await Assert.That(trailers[0].PlayCount).IsEqualTo(5000);
+        await Assert.That(trailers[0].IsAiGenerated).IsTrue();
+        await Assert.That(trailers[0].DurationSeconds).IsEqualTo(18);
+        await Assert.That(trailers[0].VideoId).IsEqualTo("7600000000000000101");
+        await Assert.That(trailers[1].Id).IsEqualTo("7600000000000000102");
+        await Assert.That(trailers[1].VideoId).IsEqualTo("7600000000000000102");
     }
 
     private sealed class MockHandler(Func<HttpRequestMessage, string?, string> responder)

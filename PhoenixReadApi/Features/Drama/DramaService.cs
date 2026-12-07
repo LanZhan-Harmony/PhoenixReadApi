@@ -17,6 +17,7 @@ namespace PhoenixReadApi.Internal.Features.Drama;
 
 using Drama = PhoenixReadApi.Drama;
 using Post = PhoenixReadApi.Post;
+using User = PhoenixReadApi.User;
 
 /// <summary>加载详情、校验分集归属，并缓存已完成的结果。</summary>
 internal sealed partial class DramaService : PhoenixFeatureService
@@ -561,6 +562,8 @@ internal sealed partial class DramaService : PhoenixFeatureService
             Score = ValueNormalizer.Score(score),
             EpisodeCount = Math.Max(0, episodeCount),
             Tags = [.. tags.Distinct(StringComparer.Ordinal)],
+            IsAiGenerated =
+                item.AiUsageType > 0 || !string.IsNullOrWhiteSpace(item.AiLogoImageUrl),
         };
     }
 
@@ -591,6 +594,8 @@ internal sealed partial class DramaService : PhoenixFeatureService
                     Description = item.Intro,
                     CoverUrl = item.Cover,
                     DurationSeconds = item.Duration,
+                    IsAiGenerated =
+                        item.AiUsageType > 0 || !string.IsNullOrWhiteSpace(item.AiLogoImageUrl),
                 }
             );
         }
@@ -618,6 +623,10 @@ internal sealed partial class DramaService : PhoenixFeatureService
                 FavoriteCount = Math.Max(0, model.FollowedCount),
                 ReleaseStatus = DramaMapper.ReleaseStatusFromValue(model.SeriesStatus),
                 CreatedAtUnixSeconds = Math.Max(0, model.CreateTime),
+                IsAiGenerated =
+                    model.AiUsageType > 0
+                    || !string.IsNullOrWhiteSpace(model.AiLogoImageUrl)
+                    || videos.Any(static v => v.IsAiGenerated),
             },
             Videos = videos,
         };
@@ -1058,6 +1067,126 @@ internal sealed partial class DramaService : PhoenixFeatureService
             CoverUrl = info.ThumbUrl,
             ReadCount = info.ReadCount,
             Tags = tags,
+        };
+    }
+
+    internal async Task<IReadOnlyList<ShortVideo>> GetTrailersAsync(
+        IEnumerable<string> trailerVideoIds,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(trailerVideoIds);
+
+        List<string> normalizedIds = [];
+        HashSet<string> seen = [with(StringComparer.Ordinal)];
+        foreach (string? raw in trailerVideoIds)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                continue;
+            }
+
+            string id = raw.Trim();
+            if (!ValueNormalizer.IsNumericId(id))
+            {
+                throw new ArgumentException($"预告视频 ID '{raw}' 必须是数字。", nameof(trailerVideoIds));
+            }
+
+            if (seen.Add(id))
+            {
+                normalizedIds.Add(id);
+            }
+        }
+
+        if (normalizedIds.Count == 0)
+        {
+            return [];
+        }
+
+        const int batchSize = 10;
+        List<ShortVideo> results = [];
+        for (int i = 0; i < normalizedIds.Count; i += batchSize)
+        {
+            int take = Math.Min(batchSize, normalizedIds.Count - i);
+            List<string> batch = normalizedIds.GetRange(i, take);
+
+            AppResponse<Dictionary<string, DramaDto>> response = await _appTransport
+                .PostAsync<AppMultiVideoDetailPayload, Dictionary<string, DramaDto>>(
+                    "/novel/player/multi_video_detail/player/v1",
+                    new AppMultiVideoDetailPayload { SeriesId = string.Join(',', batch) },
+                    commentRequest: false,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+
+            Dictionary<string, DramaDto> map = response.Data ?? [];
+            foreach (string id in batch)
+            {
+                if (!map.TryGetValue(id, out DramaDto? dto) || dto is null)
+                {
+                    continue;
+                }
+
+                results.Add(MapTrailerShortVideo(id, dto));
+            }
+        }
+
+        return results;
+    }
+
+    private static ShortVideo MapTrailerShortVideo(string fallbackId, DramaDto dto)
+    {
+        string id = ValueNormalizer.First(dto.SeriesId, dto.SeriesIdNumber, fallbackId);
+        string videoId = ValueNormalizer.First(
+            dto.VideoId,
+            dto.VideoList.FirstOrDefault()?.VideoId,
+            id
+        );
+        long createdAt = long.TryParse(
+            dto.CreateTime,
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out long parsedCreatedAt
+        )
+            ? parsedCreatedAt
+            : 0;
+        long playCount = ValueNormalizer.Heat(
+            ValueNormalizer.First(dto.SeriesPlayCount, dto.PlayCount)
+        );
+        User author =
+            dto.UgcUserInfo is not null
+                ? new User
+                {
+                    Id = ValueNormalizer.First(
+                        dto.UgcUserInfo.UserId,
+                        dto.UgcUserInfo.BaseInfo?.UserId
+                    ),
+                    Name = dto.UgcUserInfo.BaseInfo?.Name ?? string.Empty,
+                    Introduction = dto.UgcUserInfo.BaseInfo?.Description ?? string.Empty,
+                    AvatarUrl = dto.UgcUserInfo.BaseInfo?.AvatarUrl ?? string.Empty,
+                }
+                : new User();
+
+        return new ShortVideo
+        {
+            Id = id,
+            VideoId = videoId,
+            Title = ValueNormalizer.First(dto.SeriesTitle, dto.Title, dto.SeriesName),
+            Description = ValueNormalizer.First(
+                dto.SeriesIntro,
+                dto.VideoDescription,
+                dto.Intro
+            ),
+            CoverUrl = DramaMapper.ResolveCover(dto),
+            DurationSeconds = Math.Max(0, dto.DurationSeconds),
+            Author = author,
+            Credits = DramaMapper.MapCredits(dto.Celebrities ?? []),
+            CreatedAtUnixSeconds = Math.Max(0, createdAt),
+            LikeCount = Math.Max(0, dto.DiggCount),
+            FavoriteCount = Math.Max(0, dto.FollowedCount),
+            PlayCount = Math.Max(0, playCount),
+            IsAiGenerated =
+                dto.AiUsageType > 0 || !string.IsNullOrWhiteSpace(dto.AiLogoImageUrl),
         };
     }
 

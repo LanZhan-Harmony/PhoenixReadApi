@@ -234,6 +234,8 @@ internal sealed class LikeService : LibraryServiceBase
                         ),
                         CoverUrl = DramaMapper.ResolveCover(vdi),
                         VideoCount = Math.Max(0, vdi.EpisodeCount),
+                        IsAiGenerated =
+                            vdi.AiUsageType > 0 || !string.IsNullOrWhiteSpace(vdi.AiLogoImageUrl),
                         Author = author,
                     };
                     return new LikeItem
@@ -268,6 +270,8 @@ internal sealed class LikeService : LibraryServiceBase
                     CreatedAtUnixSeconds = createdAt,
                     LikeCount = Math.Max(0, vdi.DiggCount),
                     IsLiked = true,
+                    IsAiGenerated =
+                        vdi.AiUsageType > 0 || !string.IsNullOrWhiteSpace(vdi.AiLogoImageUrl),
                 };
                 return new LikeItem { Target = shortVideo, VideoId = vid };
             }

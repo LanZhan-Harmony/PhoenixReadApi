@@ -39,6 +39,9 @@ public sealed class VideoAlbum
     /// <summary>创建时间戳（Unix 秒数）。</summary>
     public long CreatedAtUnixSeconds { get; init; }
 
+    /// <summary>是否为 AI 生成内容。</summary>
+    public bool IsAiGenerated { get; init; }
+
     /// <summary>合集发布者信息（仅部分接口返回；未返回时为空 <see cref="User"/>）。</summary>
     public User Author { get; init; } = new();
 }

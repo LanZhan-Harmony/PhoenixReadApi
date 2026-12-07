@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using PhoenixReadApi.Internal.Serialization;
 
 namespace PhoenixReadApi.Internal.Contracts.App.Catalog;
 
@@ -87,6 +88,14 @@ internal sealed class AppTagDramaItem
 
     [JsonPropertyName("sub_title_list")]
     public IReadOnlyList<AppSubTitleItem> SubTitleList { get; init; } = [];
+
+    [JsonPropertyName("ai_usage_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int AiUsageType { get; init; }
+
+    [JsonPropertyName("ai_logo_image_url")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string AiLogoImageUrl { get; init; } = string.Empty;
 }
 
 internal sealed class AppSubTitleItem

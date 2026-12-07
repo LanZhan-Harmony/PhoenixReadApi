@@ -53,6 +53,41 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _drama.GetDramaRelatedWorksAsync(dramaId, cancellationToken);
 
+    /// <summary>获取预约或待播剧集关联的预告短视频详情列表（拿到后可用 <see cref="ResolveShortVideoMediaAsync(ShortVideo, CancellationToken)"/> 解析播放地址）。</summary>
+    /// <param name="drama">包含 <see cref="Drama.TrailerVideoIds"/> 的剧集对象。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>预告短视频详情列表；无预告 ID 时返回空列表。</returns>
+    public Task<IReadOnlyList<ShortVideo>> GetDramaTrailersAsync(
+        Drama drama,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentNullException.ThrowIfNull(drama);
+        return _drama.GetTrailersAsync(drama.TrailerVideoIds, cancellationToken);
+    }
+
+    /// <summary>获取预约记录关联的预告短视频详情列表（拿到后可用 <see cref="ResolveShortVideoMediaAsync(ShortVideo, CancellationToken)"/> 解析播放地址）。</summary>
+    /// <param name="reservation">包含 <see cref="ReservationItem.TrailerVideoIds"/> 的预约记录。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>预告短视频详情列表；无预告 ID 时返回空列表。</returns>
+    public Task<IReadOnlyList<ShortVideo>> GetDramaTrailersAsync(
+        ReservationItem reservation,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentNullException.ThrowIfNull(reservation);
+        return _drama.GetTrailersAsync(reservation.TrailerVideoIds, cancellationToken);
+    }
+
+    /// <summary>根据预告短视频 ID 列表批量获取预告短视频详情（拿到后可用 <see cref="ResolveShortVideoMediaAsync(ShortVideo, CancellationToken)"/> 解析播放地址）。</summary>
+    /// <param name="trailerVideoIds">预告短视频 ID 列表（通常来自 <see cref="Drama.TrailerVideoIds"/> 或 <see cref="ReservationItem.TrailerVideoIds"/>）。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>预告短视频详情列表。</returns>
+    public Task<IReadOnlyList<ShortVideo>> GetDramaTrailersAsync(
+        IEnumerable<string> trailerVideoIds,
+        CancellationToken cancellationToken = default
+    ) => _drama.GetTrailersAsync(trailerVideoIds, cancellationToken);
+
     /// <summary>获取指定短剧详情页的“猜你喜欢”推荐信息流（支持首页拉取与后续翻页）。</summary>
     /// <param name="dramaId">当前短剧 ID。</param>
     /// <param name="offset">分页偏移量；首次请求传 0，后续传入上一页的 <see cref="RecommendationFeedPage.NextOffset"/>。</param>

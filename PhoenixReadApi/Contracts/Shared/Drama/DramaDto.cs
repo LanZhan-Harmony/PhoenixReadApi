@@ -221,6 +221,10 @@ internal sealed class DramaDto
     [JsonConverter(typeof(FlexibleLongConverter))]
     public long DiggCount { get; init; }
 
+    [JsonPropertyName("digged_count")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long DiggedCount { get; init; }
+
     [JsonPropertyName("is_multi_season")]
     public bool IsMultiSeason { get; init; }
 
@@ -250,6 +254,14 @@ internal sealed class DramaDto
 
     [JsonPropertyName("subscribe_item")]
     public DramaSubscribeItemDto? SubscribeItem { get; init; }
+
+    [JsonPropertyName("ai_usage_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int AiUsageType { get; init; }
+
+    [JsonPropertyName("ai_logo_image_url")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string AiLogoImageUrl { get; init; } = string.Empty;
 
     [JsonIgnore]
     public string EffectiveAlbumId =>
@@ -325,9 +337,21 @@ internal sealed class DramaAlbumInfoDto
     [JsonConverter(typeof(FlexibleLongConverter))]
     public long DiggCount { get; init; }
 
+    [JsonPropertyName("digged_count")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long DiggedCount { get; init; }
+
     [JsonPropertyName("video_detail_list")]
     [JsonConverter(typeof(FlexibleDramaListConverter))]
     public IReadOnlyList<DramaDto> VideoDetailList { get; init; } = [];
+
+    [JsonPropertyName("ai_usage_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int AiUsageType { get; init; }
+
+    [JsonPropertyName("ai_logo_image_url")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string AiLogoImageUrl { get; init; } = string.Empty;
 
     [JsonIgnore]
     public string EffectiveAlbumId =>
@@ -527,6 +551,10 @@ internal sealed class DramaVideoDetailDto
     [JsonConverter(typeof(FlexibleLongConverter))]
     public long DiggCount { get; init; }
 
+    [JsonPropertyName("digged_count")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long DiggedCount { get; init; }
+
     [JsonPropertyName("is_multi_season")]
     public bool IsMultiSeason { get; init; }
 
@@ -550,6 +578,18 @@ internal sealed class DramaVideoDetailDto
 
     [JsonPropertyName("video_detail_list")]
     public IReadOnlyList<DramaVideoDetailDto> VideoDetailList { get; init; } = [];
+
+    [JsonPropertyName("video_list")]
+    [JsonConverter(typeof(FlexibleDramaListConverter))]
+    public IReadOnlyList<DramaDto> VideoList { get; init; } = [];
+
+    [JsonPropertyName("ai_usage_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int AiUsageType { get; init; }
+
+    [JsonPropertyName("ai_logo_image_url")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string AiLogoImageUrl { get; init; } = string.Empty;
 
     [JsonIgnore]
     public string EffectiveAlbumId =>
@@ -617,4 +657,8 @@ internal sealed class DramaSubscribeItemDto
     [JsonPropertyName("item_id")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string ItemId { get; init; } = string.Empty;
+
+    [JsonPropertyName("schema")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Schema { get; init; } = string.Empty;
 }

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using PhoenixReadApi.Internal.Serialization;
 
 namespace PhoenixReadApi.Internal.Contracts.App.Drama;
 
@@ -57,4 +58,12 @@ internal sealed class AppMultiDetailItem
 
     [JsonPropertyName("tags")]
     public string Tags { get; init; } = string.Empty;
+
+    [JsonPropertyName("ai_usage_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int AiUsageType { get; init; }
+
+    [JsonPropertyName("ai_logo_image_url")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string AiLogoImageUrl { get; init; } = string.Empty;
 }

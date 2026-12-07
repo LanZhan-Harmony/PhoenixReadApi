@@ -48,6 +48,9 @@ public sealed class ShortVideo
     /// <summary>当前登录账号是否已收藏。</summary>
     public bool IsCollected { get; init; }
 
+    /// <summary>是否为 AI 生成内容。</summary>
+    public bool IsAiGenerated { get; init; }
+
     /// <summary>关联的短剧列表卡片。</summary>
     public IReadOnlyList<Drama> RelatedDramas { get; init; } = [];
 }

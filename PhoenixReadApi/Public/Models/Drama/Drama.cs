@@ -57,4 +57,10 @@ public sealed class Drama
 
     /// <summary>点赞数量。</summary>
     public long LikeCount { get; init; }
+
+    /// <summary>是否为 AI 生成内容。</summary>
+    public bool IsAiGenerated { get; init; }
+
+    /// <summary>关联的预告短视频 ID 列表（仅部分预约/待播剧集提供）。</summary>
+    public IReadOnlyList<string> TrailerVideoIds { get; init; } = [];
 }

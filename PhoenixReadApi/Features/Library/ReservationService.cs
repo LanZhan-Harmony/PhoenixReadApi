@@ -139,5 +139,6 @@ internal sealed class ReservationService : LibraryServiceBase
             ReservedAtUnixSeconds = Math.Max(0, item.ReservedAt),
             ReleaseAtUnixSeconds = Math.Max(item.ReleaseAt, item.ExpectedPublishAt),
             IsAvailable = item.IsOnline || item.ReleaseAt > 0,
+            TrailerVideoIds = ValueNormalizer.ExtractTrailerVideoIds(item.Schema),
         };
 }

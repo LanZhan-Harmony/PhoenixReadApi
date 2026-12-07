@@ -144,9 +144,9 @@ public sealed class DiscoverTests
         await Assert.That(handler.Requests.Count).IsEqualTo(1);
         await Assert.That(page.HasMore).IsTrue();
         await Assert.That(string.IsNullOrWhiteSpace(page.Cursor)).IsFalse();
-        await Assert.That(page.Dramas.Count).IsEqualTo(3);
+        await Assert.That(page.Items.Count).IsEqualTo(3);
 
-        Drama first = page.Dramas[0];
+        Drama first = (page.Items[0].Value as Drama)!;
         await SharedScenario.AssertValidDrama(first);
         await Assert.That(first.Id).IsEqualTo("7709153171259542553");
         await Assert.That(first.Title).IsEqualTo("重生高三，请停止你的魅力输出");
@@ -159,7 +159,7 @@ public sealed class DiscoverTests
         await Assert.That(first.Heat).IsEqualTo(13_450_000);
         await Assert.That(first.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Finished);
 
-        Drama second = page.Dramas[1];
+        Drama second = (page.Items[1].Value as Drama)!;
         await SharedScenario.AssertValidDrama(second);
         await Assert.That(second.Score).IsEqualTo(9.3);
         await Assert.That(second.Heat).IsEqualTo(3_980_000);
@@ -169,7 +169,7 @@ public sealed class DiscoverTests
         await Assert.That(second.Tags.Contains("甜宠")).IsTrue();
         await Assert.That(second.Tags.Contains("打脸反派")).IsTrue();
 
-        Drama third = page.Dramas[2];
+        Drama third = (page.Items[2].Value as Drama)!;
         await SharedScenario.AssertValidDrama(third);
     }
 
@@ -280,21 +280,23 @@ public sealed class DiscoverTests
             }
         );
 
-        DiscoverPage page1 = await client.GetDiscoverPageAsync(DiscoverChannel.Explore);
+        DiscoverPage page1 = await client.GetDiscoverPageAsync(DiscoverChannel.Comprehensive);
         await Assert.That(handler.Requests.Count).IsEqualTo(1);
-        await Assert.That(page1.Dramas.Count).IsEqualTo(1);
-        await Assert.That(page1.Dramas[0].Heat).IsEqualTo(56_690_000);
-        await Assert.That(page1.Dramas[0].Score).IsEqualTo(8.2);
-        await Assert.That(page1.Dramas[0].Tags.Contains("古装")).IsTrue();
+        await Assert.That(page1.Items.Count).IsEqualTo(1);
+        Drama page1Drama = (page1.Items[0].Value as Drama)!;
+        await Assert.That(page1Drama.Heat).IsEqualTo(56_690_000);
+        await Assert.That(page1Drama.Score).IsEqualTo(8.2);
+        await Assert.That(page1Drama.Tags.Contains("古装")).IsTrue();
 
-        DiscoverPage page2 = await client.GetDiscoverPageAsync(DiscoverChannel.Explore, page1.Cursor);
+        DiscoverPage page2 = await client.GetDiscoverPageAsync(DiscoverChannel.Comprehensive, cursor: page1.Cursor);
         string? changeRequestQuery = handler.Requests
             .Last(r => r.AbsolutePath.Contains("/bookmall/cell/change/v", StringComparison.Ordinal))
             .Query;
         await Assert.That(changeRequestQuery.Contains("offset=6", StringComparison.Ordinal)).IsTrue();
-        await Assert.That(page2.Dramas.Count).IsEqualTo(1);
-        await Assert.That(page2.Dramas[0].Id).IsEqualTo("7668301750553545752");
-        await Assert.That(page2.Dramas[0].ReleaseStatus).IsEqualTo(DramaReleaseStatus.Upcoming);
+        await Assert.That(page2.Items.Count).IsEqualTo(1);
+        Drama page2Drama = (page2.Items[0].Value as Drama)!;
+        await Assert.That(page2Drama.Id).IsEqualTo("7668301750553545752");
+        await Assert.That(page2Drama.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Upcoming);
     }
 
     [Test]
@@ -369,8 +371,8 @@ public sealed class DiscoverTests
 
         DiscoverPage page = await client.GetDiscoverPageAsync(DiscoverChannel.Novel);
 
-        await Assert.That(page.Novels.Count).IsEqualTo(1);
-        Novel novel = page.Novels[0];
+        await Assert.That(page.Items.Count).IsEqualTo(1);
+        Novel novel = (page.Items[0].Value as Novel)!;
         await Assert.That(novel.Id).IsEqualTo("7297873858458029107");
         await Assert.That(novel.ShortTitle).IsEqualTo("测小");
         await Assert.That(novel.Status).IsEqualTo(NovelCreationStatus.Completed);
@@ -379,6 +381,102 @@ public sealed class DiscoverTests
         await Assert.That(novel.Tags.Contains("古代言情")).IsTrue();
         await Assert.That(page.HasMore).IsTrue();
         await Assert.That(string.IsNullOrWhiteSpace(page.Cursor)).IsFalse();
+    }
+
+    [Test]
+    public async Task TestDiscoverPage_ComprehensiveSubTypeAndCommunityItems()
+    {
+        const string tabJson = """
+            {
+              "code": "0",
+              "message": "success",
+              "data": {
+                "tab_item": [
+                  {
+                    "tab_type": 8,
+                    "session_id": "session-comp-1",
+                    "has_more": true,
+                    "next_offset": 1,
+                    "cell_data": [
+                      {
+                        "cell_id_str": "6952850996422770718",
+                        "cell_name": "cell_a",
+                        "next_offset": 4,
+                        "video_data": [
+                          {
+                            "series_id": "7700000000000000001",
+                            "title": "漫剧测试",
+                            "cover": "https://example.com/motion.jpg",
+                            "ai_usage_type": 1
+                          }
+                        ],
+                        "post_data": [
+                          {
+                            "post_id": "7700000000000000002",
+                            "title": "社区讨论帖",
+                            "content": "讨论正文",
+                            "digg_count": 12
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+
+        const string changeJson = """
+            {
+              "code": "0",
+              "message": "success",
+              "data": {
+                "has_more": false,
+                "next_offset": 8,
+                "cell_data": [
+                  {
+                    "video_data": [
+                      {
+                        "series_id": "7700000000000000003",
+                        "title": "漫剧续页",
+                        "cover": "https://example.com/motion2.jpg"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+
+        using RecordingHandler handler = new(
+            uri => uri.AbsolutePath.Contains("/bookmall/cell/change/v", StringComparison.Ordinal)
+                ? changeJson
+                : tabJson
+        );
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        DiscoverPage page = await client.GetDiscoverPageAsync(
+            DiscoverChannel.Comprehensive,
+            subType: DramaType.MotionComic
+        );
+
+        string query = handler.Requests[0].Query;
+        await Assert.That(query.Contains("selected_items=motion_comic", StringComparison.Ordinal)).IsTrue();
+        await Assert.That(page.Items.Count).IsEqualTo(2);
+        await Assert.That(page.Items[0].Value is Drama).IsTrue();
+        await Assert.That(((Drama)page.Items[0].Value!).IsAiGenerated).IsTrue();
+        await Assert.That(page.Items[1].Value is Post).IsTrue();
+        await Assert.That(((Post)page.Items[1].Value!).Title).IsEqualTo("社区讨论帖");
+
+        DiscoverPage page2 = await client.GetDiscoverPageAsync(
+            DiscoverChannel.Comprehensive,
+            subType: DramaType.MotionComic,
+            cursor: page.Cursor
+        );
+        string changeQuery = handler.Requests[1].Query;
+        await Assert.That(changeQuery.Contains("selected_items=motion_comic", StringComparison.Ordinal)).IsTrue();
+        await Assert.That(page2.Items.Count).IsGreaterThanOrEqualTo(1);
     }
 
     private sealed class RecordingHandler(Func<Uri, string> responder) : HttpMessageHandler

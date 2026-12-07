@@ -169,6 +169,14 @@ internal static class DramaMapper
             PlayCount = playCount,
             FavoriteCount = followCount,
             LikeCount = likeCount,
+            IsAiGenerated =
+                value.AiUsageType > 0
+                || !string.IsNullOrWhiteSpace(value.AiLogoImageUrl)
+                || (detail?.AiUsageType ?? 0) > 0
+                || !string.IsNullOrWhiteSpace(detail?.AiLogoImageUrl)
+                || (albumInfo?.AiUsageType ?? 0) > 0
+                || !string.IsNullOrWhiteSpace(albumInfo?.AiLogoImageUrl),
+            TrailerVideoIds = ValueNormalizer.ExtractTrailerVideoIds(value.SubscribeItem?.Schema),
         };
     }
 

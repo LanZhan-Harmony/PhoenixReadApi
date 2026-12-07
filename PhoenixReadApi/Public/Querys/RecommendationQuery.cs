@@ -3,8 +3,8 @@ namespace PhoenixReadApi;
 /// <summary>推荐接口的输入游标。</summary>
 public sealed class RecommendationQuery
 {
-    /// <summary>推荐题材。</summary>
-    public RecommendationGenre Genre { get; init; } = RecommendationGenre.ShortDrama;
+    /// <summary>短剧内容大类（真人剧、漫剧、AI 剧）。</summary>
+    public DramaType Type { get; init; } = DramaType.LiveDrama;
 
     /// <summary>分页偏移量。</summary>
     public int Offset { get; init; }

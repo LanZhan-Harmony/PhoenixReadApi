@@ -204,7 +204,7 @@ internal static partial class SampleSteps
             "GetRecommendationsAsync",
             () =>
                 client.GetRecommendationsAsync(
-                    RecommendationGenre.ShortDrama,
+                    DramaType.LiveDrama,
                     cancellationToken: cancellationToken
                 )
         );
@@ -213,14 +213,14 @@ internal static partial class SampleSteps
             "GetRecommendationsAsync",
             () =>
                 client.GetRecommendationsAsync(
-                    RecommendationGenre.ComicDrama,
+                    DramaType.MotionComic,
                     cancellationToken: cancellationToken
                 )
         );
         PrintCount("  漫剧推荐", comicDramaRecommendations?.Items.Count);
         RecommendationPage? aiDramaRecommendations = await TryAsync("GetRecommendationsAsync", () =>
             client.GetRecommendationsAsync(
-                RecommendationGenre.AiDrama,
+                DramaType.AiDrama,
                 cancellationToken: cancellationToken
             )
         );

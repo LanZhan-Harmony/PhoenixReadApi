@@ -39,21 +39,21 @@ internal abstract class PhoenixFeatureService(PhoenixReadClientRuntime runtime)
     ) =>
         category switch
         {
-            PhoenixReadApiCategory.RealDrama => ("short_play", "default", "真人剧"),
-            PhoenixReadApiCategory.ComicDrama => ("comic_series", "comic_series", "漫剧"),
-            PhoenixReadApiCategory.AiDrama => ("ai_series", "ai_series", "AI剧"),
+            PhoenixReadApiCategory.LiveDrama => CategoryInfo(DramaType.LiveDrama),
+            PhoenixReadApiCategory.MotionComic => CategoryInfo(DramaType.MotionComic),
+            PhoenixReadApiCategory.AiDrama => CategoryInfo(DramaType.AiDrama),
             _ => throw new ArgumentException("该分类不支持 App 推荐接口。", nameof(category)),
         };
 
     protected static (string Genre, string Scene, string Category) CategoryInfo(
-        RecommendationGenre genre
+        DramaType type
     ) =>
-        genre switch
+        type switch
         {
-            RecommendationGenre.ShortDrama => ("short_play", "default", "真人剧"),
-            RecommendationGenre.ComicDrama => ("comic_series", "comic_series", "漫剧"),
-            RecommendationGenre.AiDrama => ("ai_series", "ai_series", "AI剧"),
-            _ => throw new ArgumentException("推荐分类无效。", nameof(genre)),
+            DramaType.LiveDrama => ("short_play", "default", "真人剧"),
+            DramaType.MotionComic => ("comic_series", "comic_series", "漫剧"),
+            DramaType.AiDrama => ("ai_series", "ai_series", "AI剧"),
+            _ => throw new ArgumentException("短剧内容大类无效。", nameof(type)),
         };
 
     protected static void ValidateCategory(PhoenixReadApiCategory category)
@@ -66,7 +66,7 @@ internal abstract class PhoenixFeatureService(PhoenixReadClientRuntime runtime)
 
     protected static void ValidateRecommendationQuery(RecommendationQuery query)
     {
-        _ = CategoryInfo(query.Genre);
+        _ = CategoryInfo(query.Type);
         if (
             query.Offset is < 0 or > 1_000_000
             || query.SessionId.Length > 4096
@@ -257,6 +257,9 @@ internal abstract class PhoenixFeatureService(PhoenixReadClientRuntime runtime)
                     .Distinct(StringComparer.Ordinal),
             ],
             Credits = MergeCredits(first.Credits, second.Credits),
+            IsAiGenerated = first.IsAiGenerated || second.IsAiGenerated,
+            TrailerVideoIds =
+                first.TrailerVideoIds.Count > 0 ? first.TrailerVideoIds : second.TrailerVideoIds,
         };
 
     private static IReadOnlyList<DramaCredit> MergeCredits(

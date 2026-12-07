@@ -29,7 +29,7 @@ public sealed class CatalogTests
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
         IReadOnlyList<Drama> catalog = await SharedScenario.Client.GetCatalogAsync(
-            PhoenixReadApiCategory.RealDrama,
+            PhoenixReadApiCategory.LiveDrama,
             timeout.Token
         );
 
@@ -46,7 +46,7 @@ public sealed class CatalogTests
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
         IReadOnlyList<Drama> catalog = await SharedScenario.Client.GetCatalogAsync(
-            PhoenixReadApiCategory.ComicDrama,
+            PhoenixReadApiCategory.MotionComic,
             timeout.Token
         );
 

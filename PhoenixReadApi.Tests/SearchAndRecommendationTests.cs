@@ -72,7 +72,7 @@ public sealed class SearchAndRecommendationTests
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
 
         RecommendationPage page = await SharedScenario.Client.GetRecommendationsAsync(
-            RecommendationGenre.ShortDrama,
+            DramaType.LiveDrama,
             offset: 0,
             sessionId: null,
             seen: null,
@@ -97,7 +97,7 @@ public sealed class SearchAndRecommendationTests
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
 
         RecommendationPage page = await SharedScenario.Client.GetRecommendationsAsync(
-            RecommendationGenre.ComicDrama,
+            DramaType.MotionComic,
             offset: 0,
             sessionId: null,
             seen: null,
@@ -122,7 +122,7 @@ public sealed class SearchAndRecommendationTests
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
 
         RecommendationPage page = await SharedScenario.Client.GetRecommendationsAsync(
-            RecommendationGenre.AiDrama,
+            DramaType.AiDrama,
             offset: 0,
             sessionId: null,
             seen: null,
@@ -147,7 +147,7 @@ public sealed class SearchAndRecommendationTests
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
 
         RecommendationPage firstPage = await SharedScenario.Client.GetRecommendationsAsync(
-            RecommendationGenre.ShortDrama,
+            DramaType.LiveDrama,
             offset: 0,
             cancellationToken: timeout.Token
         );
@@ -156,7 +156,7 @@ public sealed class SearchAndRecommendationTests
 
         // 请求第二页，带上 sessionId 和 seen 列表
         RecommendationPage secondPage = await SharedScenario.Client.GetRecommendationsAsync(
-            RecommendationGenre.ShortDrama,
+            DramaType.LiveDrama,
             offset: firstPage.NextOffset,
             sessionId: firstPage.SessionId,
             seen: firstPage.Items.Select(static item => item.Id),

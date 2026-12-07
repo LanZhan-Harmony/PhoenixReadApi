@@ -77,6 +77,14 @@ internal sealed class AppAlbumModel
     [JsonConverter(typeof(FlexibleLongConverter))]
     public long CreateTime { get; init; }
 
+    [JsonPropertyName("ai_usage_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int AiUsageType { get; init; }
+
+    [JsonPropertyName("ai_logo_image_url")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string AiLogoImageUrl { get; init; } = string.Empty;
+
     [JsonPropertyName("series_list")]
     public IReadOnlyList<AppAlbumSeasonItemDto> SeriesList { get; init; } = [];
 
@@ -150,6 +158,14 @@ internal sealed class AppAlbumSeasonItemDto
     [JsonPropertyName("status")]
     [JsonConverter(typeof(FlexibleIntConverter))]
     public int Status { get; init; }
+
+    [JsonPropertyName("ai_usage_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int AiUsageType { get; init; }
+
+    [JsonPropertyName("ai_logo_image_url")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string AiLogoImageUrl { get; init; } = string.Empty;
 
     [JsonIgnore]
     public string EffectiveSeriesId => !string.IsNullOrWhiteSpace(SeriesIdStr) ? SeriesIdStr : SeriesId;

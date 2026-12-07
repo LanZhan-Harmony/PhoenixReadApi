@@ -685,6 +685,7 @@ internal sealed class UserService : PhoenixFeatureService
                     Remark = sub.SubInfo,
                     Tags = tags,
                     FavoriteCount = followCount,
+                    TrailerVideoIds = ValueNormalizer.ExtractTrailerVideoIds(sub.Schema),
                 };
 
                 result.Add(drama);

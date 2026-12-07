@@ -91,6 +91,9 @@ internal sealed class AppBookmallCellDto
     [JsonConverter(typeof(FlexibleSearchBookListConverter))]
     public IReadOnlyList<AppSearchBookDto> BookData { get; init; } = [];
 
+    [JsonPropertyName("post_data")]
+    public IReadOnlyList<AppSearchPostDto> PostData { get; init; } = [];
+
     [JsonPropertyName("cell_data")]
     public IReadOnlyList<AppBookmallCellDto> CellData { get; init; } = [];
 }

@@ -73,7 +73,7 @@ internal static partial class SampleSteps
         Console.WriteLine("\n--- [功能展示 2: 短剧多维动态筛选面板 (ShortFilterPanel)] ---");
         IReadOnlyList<ShortDramaFilterGroup>? filterRows = await TryAsync(
             "GetShortDramaFilterPanelAsync",
-            () => client.GetShortDramaFilterPanelAsync(ShortDramaGenre.ShortPlay, cancellationToken)
+            () => client.GetShortDramaFilterPanelAsync(DramaType.LiveDrama, cancellationToken)
         );
         PrintCount("  动态筛选维度行数", filterRows?.Count);
         if (filterRows is { Count: > 0 })
@@ -94,7 +94,7 @@ internal static partial class SampleSteps
                 client.FilterShortDramasAsync(
                     new ShortDramaFilterQuery
                     {
-                        Genre = ShortDramaGenre.ShortPlay,
+                        Type = DramaType.LiveDrama,
                         Selections = selections,
                         Offset = 0,
                     },
@@ -182,16 +182,19 @@ internal static partial class SampleSteps
         Console.WriteLine("\n--- [功能展示 5: 首页发现频道流式瀑布流 (DiscoverPage)] ---");
         DiscoverPage? discoverPage = await TryAsync("GetDiscoverPageAsync", () =>
             client.GetDiscoverPageAsync(
-                DiscoverChannel.Recommend,
+                DiscoverChannel.Comprehensive,
+                subType: null,
                 cursor: null,
                 cancellationToken: cancellationToken
             )
         );
-        PrintCount("  推荐频道发现短剧数量", discoverPage?.Dramas.Count);
-        PrintCount("  推荐频道原著小说数量", discoverPage?.Novels.Count);
-        if (discoverPage?.Dramas.Count > 0)
+        List<Drama> discoverDramas =
+            discoverPage?.Items.Select(static i => i.Value).OfType<Drama>().ToList() ?? [];
+        PrintCount("  综合频道发现条目数量", discoverPage?.Items.Count);
+        PrintCount("  综合频道短剧数量", discoverDramas.Count);
+        if (discoverDramas.Count > 0)
         {
-            foreach (Drama drama in discoverPage.Dramas.Take(3))
+            foreach (Drama drama in discoverDramas.Take(3))
             {
                 Console.WriteLine(
                     $"     - 《{drama.Title}》 ({drama.EpisodeCount}集) - 标签: {string.Join('/', drama.Tags)}"

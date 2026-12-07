@@ -153,7 +153,7 @@ if (drama is not null)
 ```csharp
 // 浏览真人短剧剧库
 IReadOnlyList<Drama> shortDramas = await client.GetCatalogAsync(
-    PhoenixReadApiCategory.RealDrama,
+    PhoenixReadApiCategory.LiveDrama,
     cancellationToken: cts.Token
 );
 
@@ -197,20 +197,21 @@ foreach (ActorLeaderboardItem actor in actorBoard.Items.Take(5))
     Console.WriteLine($"TOP {actor.Position}: {actor.Name} ({actor.Popularity}) - 代表作: {actor.RepresentativeWork}");
 }
 
-// 首页发现频道流式瀑布流（DiscoverPage，支持推荐、真人剧、漫剧、找剧、小说、听书各频道）
+// 首页发现频道流式瀑布流（DiscoverPage，支持综合、真人剧、漫剧、社区、小说、听书、漫画、推荐各频道）
 DiscoverPage discover = await client.GetDiscoverPageAsync(
-    channel: DiscoverChannel.Recommend,
+    channel: DiscoverChannel.Comprehensive,
+    subType: DramaType.LiveDrama,
     cursor: null,
     cancellationToken: cts.Token
 );
-Console.WriteLine($"推荐频道短剧数: {discover.Dramas.Count}, 下一页游标: {discover.Cursor}");
+Console.WriteLine($"发现频道条目数: {discover.Items.Count}, 下一页游标: {discover.Cursor}");
 
 // 短剧动态多维筛选面板与组合矩阵筛选
-IReadOnlyList<ShortDramaFilterGroup> filterGroups = await client.GetShortDramaFilterPanelAsync(ShortDramaGenre.ShortPlay, cts.Token);
+IReadOnlyList<ShortDramaFilterGroup> filterGroups = await client.GetShortDramaFilterPanelAsync(DramaType.LiveDrama, cts.Token);
 ShortDramaFilterPage filterPage = await client.FilterShortDramasAsync(
     new ShortDramaFilterQuery
     {
-        Genre = ShortDramaGenre.ShortPlay,
+        Type = DramaType.LiveDrama,
         Selections = new Dictionary<string, IReadOnlyList<string>> { ["category"] = ["战神"] },
         Offset = 0,
     },
@@ -323,7 +324,7 @@ foreach (HotSearchBoard board in hotSearch.Boards)
 
 // 获取指定题材推荐流（支持基于上一页游标与已展示 ID 集合去重）
 RecommendationPage recommendations = await client.GetRecommendationsAsync(
-    genre: RecommendationGenre.ShortDrama,
+    type: DramaType.LiveDrama,
     offset: 0,
     cancellationToken: cts.Token
 );
@@ -784,7 +785,7 @@ bool success = await client.SubmitDislikeAsync(
 
 ```csharp
 // 流式消费真人短剧推荐，跨页自动去重
-await foreach (Drama drama in client.EnumerateRecommendationsAsync(genre: RecommendationGenre.ShortDrama, cancellationToken: cts.Token))
+await foreach (Drama drama in client.EnumerateRecommendationsAsync(type: DramaType.LiveDrama, cancellationToken: cts.Token))
 {
     Console.WriteLine($"流式接收: 《{drama.Title}》 (ID: {drama.Id})");
     // 处理达到数量或条件后直接 break 退出

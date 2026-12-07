@@ -46,11 +46,11 @@ internal sealed class CatalogService : PhoenixFeatureService
                 {
                     List<Drama>[] results = await Task.WhenAll(
                             FetchAppCategoryAsync(
-                                PhoenixReadApiCategory.RealDrama,
+                                PhoenixReadApiCategory.LiveDrama,
                                 cancellationToken
                             ),
                             FetchAppCategoryAsync(
-                                PhoenixReadApiCategory.ComicDrama,
+                                PhoenixReadApiCategory.MotionComic,
                                 cancellationToken
                             ),
                             FetchAppCategoryAsync(PhoenixReadApiCategory.AiDrama, cancellationToken)
@@ -84,8 +84,8 @@ internal sealed class CatalogService : PhoenixFeatureService
         {
             (string, string)[] routes = category switch
             {
-                PhoenixReadApiCategory.RealDrama => [("real-drama", "真人剧")],
-                PhoenixReadApiCategory.ComicDrama => [("comic-drama", "漫剧")],
+                PhoenixReadApiCategory.LiveDrama => [("real-drama", "真人剧")],
+                PhoenixReadApiCategory.MotionComic => [("comic-drama", "漫剧")],
                 PhoenixReadApiCategory.AiDrama => [("ai-drama", "AI剧")],
                 PhoenixReadApiCategory.Comic => [("comic", "动漫")],
                 _ =>
@@ -504,6 +504,8 @@ internal sealed class CatalogService : PhoenixFeatureService
             EpisodeCount = Math.Max(0, item.EpisodeCount),
             Remark = item.SubTitle.Trim(),
             Tags = tags,
+            IsAiGenerated =
+                item.AiUsageType > 0 || !string.IsNullOrWhiteSpace(item.AiLogoImageUrl),
         };
     }
 
@@ -1152,7 +1154,7 @@ internal sealed class CatalogService : PhoenixFeatureService
     }
 
     internal Task<RecommendationPage> GetRecommendationsAsync(
-        RecommendationGenre genre,
+        DramaType type,
         int offset = 0,
         string? sessionId = null,
         IEnumerable<string>? seen = null,
@@ -1161,7 +1163,7 @@ internal sealed class CatalogService : PhoenixFeatureService
     {
         RecommendationQuery query = new()
         {
-            Genre = genre,
+            Type = type,
             Offset = offset,
             SessionId = sessionId ?? string.Empty,
             Seen = [.. seen ?? []],
@@ -1171,7 +1173,7 @@ internal sealed class CatalogService : PhoenixFeatureService
     }
 
     internal async IAsyncEnumerable<Drama> EnumerateRecommendationsAsync(
-        RecommendationGenre genre = RecommendationGenre.ShortDrama,
+        DramaType type = DramaType.LiveDrama,
         int maxPages = 10,
         [EnumeratorCancellation] CancellationToken cancellationToken = default
     )
@@ -1184,7 +1186,7 @@ internal sealed class CatalogService : PhoenixFeatureService
         while (!cancellationToken.IsCancellationRequested && pageCount < maxPages)
         {
             RecommendationPage page = await GetRecommendationsAsync(
-                    genre,
+                    type,
                     offset,
                     sessionId,
                     seenIds,
@@ -1221,7 +1223,7 @@ internal sealed class CatalogService : PhoenixFeatureService
         CancellationToken cancellationToken
     )
     {
-        (string genre, string scene, string category) = CategoryInfo(query.Genre);
+        (string genre, string scene, string category) = CategoryInfo(query.Type);
 
         string[] seen =
         [

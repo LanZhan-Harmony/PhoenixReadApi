@@ -171,24 +171,26 @@ public sealed partial class PhoenixReadApiClient
         );
 
     /// <summary>获取 App 首页指定频道的发现页内容列表及流式翻页游标。</summary>
-    /// <param name="channel">发现频道枚举，默认 <see cref="DiscoverChannel.Recommend"/>（推荐）。</param>
+    /// <param name="channel">发现频道枚举，默认 <see cref="DiscoverChannel.Comprehensive"/>（综合）。</param>
+    /// <param name="subType">综合频道下的子筛选类型（传 <see langword="null"/> 表示全部，或指定真人剧、漫剧、AI 剧）；其他频道忽略此参数。</param>
     /// <param name="cursor">分页游标（初次传 null，后续传上一页的 Cursor）。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
-    /// <returns>包含短剧与小说列表及下一页游标的 <see cref="DiscoverPage"/>。</returns>
+    /// <returns>包含多类型内容列表及下一页游标的 <see cref="DiscoverPage"/>。</returns>
     public Task<DiscoverPage> GetDiscoverPageAsync(
-        DiscoverChannel channel = DiscoverChannel.Recommend,
+        DiscoverChannel channel = DiscoverChannel.Comprehensive,
+        DramaType? subType = null,
         string? cursor = null,
         CancellationToken cancellationToken = default
-    ) => _discover.GetDiscoverPageAsync(channel, cursor, cancellationToken);
+    ) => _discover.GetDiscoverPageAsync(channel, subType, cursor, cancellationToken);
 
     /// <summary>获取短剧多维筛选面板选项列表（题材、角色、状态、排序等）。</summary>
-    /// <param name="genre">短剧分类大类（真人剧、漫剧、AI剧），默认为 <see cref="ShortDramaGenre.ShortPlay"/>。</param>
+    /// <param name="type">短剧内容大类（真人剧、漫剧、AI 剧），默认为 <see cref="DramaType.LiveDrama"/>。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>筛选维度分组及其可选选项列表。</returns>
     public Task<IReadOnlyList<ShortDramaFilterGroup>> GetShortDramaFilterPanelAsync(
-        ShortDramaGenre genre = ShortDramaGenre.ShortPlay,
+        DramaType type = DramaType.LiveDrama,
         CancellationToken cancellationToken = default
-    ) => _shortDramaFilter.GetFilterPanelAsync(genre, cancellationToken);
+    ) => _shortDramaFilter.GetFilterPanelAsync(type, cancellationToken);
 
     /// <summary>按多维筛选条件矩阵分页筛选短剧。</summary>
     /// <param name="query">多维筛选查询参数。</param>
@@ -226,28 +228,28 @@ public sealed partial class PhoenixReadApiClient
     ) => _novelCategory.GetCategoryFrontAsync(categoryId, offset, count, cancellationToken);
 
     /// <summary>使用题材和分页参数获取一页推荐结果。</summary>
-    /// <param name="genre">推荐题材枚举，例如 <see cref="RecommendationGenre.ShortDrama"/>。</param>
+    /// <param name="type">短剧内容大类，例如 <see cref="DramaType.LiveDrama"/>。</param>
     /// <param name="offset">分页偏移量；首次请求使用 0，后续使用上一页的 NextOffset。</param>
     /// <param name="sessionId">上一页返回的会话 ID；首次请求可为 null。</param>
     /// <param name="seen">已经展示过的剧集 ID；可为 null，客户端会去重。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>包含当前页剧集和下一页状态的 <see cref="RecommendationPage"/>。</returns>
     public Task<RecommendationPage> GetRecommendationsAsync(
-        RecommendationGenre genre,
+        DramaType type,
         int offset = 0,
         string? sessionId = null,
         IEnumerable<string>? seen = null,
         CancellationToken cancellationToken = default
-    ) => _catalog.GetRecommendationsAsync(genre, offset, sessionId, seen, cancellationToken);
+    ) => _catalog.GetRecommendationsAsync(type, offset, sessionId, seen, cancellationToken);
 
     /// <summary>流式遍历指定题材的推荐短剧，并在跨页时自动追踪并过滤重复的剧集。</summary>
-    /// <param name="genre">推荐题材分类枚举。</param>
+    /// <param name="type">短剧内容大类。</param>
     /// <param name="maxPages">最多拉取的页数上限，默认 10 页。</param>
     /// <param name="cancellationToken">用于取消流式遍历的令牌。</param>
     /// <returns>去重后的短剧异步流。</returns>
     public IAsyncEnumerable<Drama> EnumerateRecommendationsAsync(
-        RecommendationGenre genre = RecommendationGenre.ShortDrama,
+        DramaType type = DramaType.LiveDrama,
         int maxPages = 10,
         CancellationToken cancellationToken = default
-    ) => _catalog.EnumerateRecommendationsAsync(genre, maxPages, cancellationToken);
+    ) => _catalog.EnumerateRecommendationsAsync(type, maxPages, cancellationToken);
 }

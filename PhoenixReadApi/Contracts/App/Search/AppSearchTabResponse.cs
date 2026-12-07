@@ -120,6 +120,10 @@ internal sealed class AppSearchSubscribeItemDto
 
     [JsonPropertyName("sub_title_list")]
     public IReadOnlyList<DramaSubtitleDto> Subtitles { get; init; } = [];
+
+    [JsonPropertyName("schema")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Schema { get; init; } = string.Empty;
 }
 
 /// <summary>搜索结果中的原著小说 DTO。</summary>

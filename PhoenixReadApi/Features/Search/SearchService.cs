@@ -708,6 +708,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
                     EpisodeCount = drama.EpisodeCount,
                     ReleaseStatus = drama.ReleaseStatus,
                     Tags = drama.Tags,
+                    IsAiGenerated = drama.IsAiGenerated,
                 };
             }
 
@@ -1576,6 +1577,15 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                 ),
                                 Remark = albumRemark,
                                 CreatedAtUnixSeconds = Math.Max(0, albumCreatedAt),
+                                IsAiGenerated =
+                                    video.AiUsageType > 0
+                                    || !string.IsNullOrWhiteSpace(video.AiLogoImageUrl)
+                                    || video.AlbumInfo.AiUsageType > 0
+                                    || !string.IsNullOrWhiteSpace(video.AlbumInfo.AiLogoImageUrl)
+                                    || video.AlbumInfo.VideoDetailList.Any(static d =>
+                                        d.AiUsageType > 0
+                                        || !string.IsNullOrWhiteSpace(d.AiLogoImageUrl)
+                                    ),
                                 Author = MapAlbumAuthor(video.AlbumInfo.UgcUserInfo),
                             };
                             result.Albums.Add(album);
@@ -1617,6 +1627,9 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                 ),
                                 CoverUrl = DramaMapper.ResolveCover(video),
                                 DurationSeconds = Math.Max(0, video.DurationSeconds),
+                                IsAiGenerated =
+                                    video.AiUsageType > 0
+                                    || !string.IsNullOrWhiteSpace(video.AiLogoImageUrl),
                             };
                             result.ShortVideos.Add(shortVideo);
                             result.Videos.Add(shortVideo);
@@ -1952,6 +1965,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
             ReleaseStatus = DramaReleaseStatus.Upcoming,
             OnlineDate = onlineDate,
             CreatedAtUnixSeconds = Math.Max(0, item.SchedulePublishTime),
+            TrailerVideoIds = ValueNormalizer.ExtractTrailerVideoIds(item.Schema),
         };
     }
 

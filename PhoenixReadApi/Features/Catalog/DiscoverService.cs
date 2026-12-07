@@ -3,6 +3,7 @@ using System.Text;
 using PhoenixReadApi.Internal.Contracts.App.Catalog;
 using PhoenixReadApi.Internal.Contracts.App.Search;
 using PhoenixReadApi.Internal.Contracts.Shared.Drama;
+using PhoenixReadApi.Internal.Features.Search;
 using PhoenixReadApi.Internal.Features.Shared;
 using PhoenixReadApi.Internal.Infrastructure.Runtime;
 using PhoenixReadApi.Internal.Serialization;
@@ -10,6 +11,7 @@ using PhoenixReadApi.Internal.Serialization;
 namespace PhoenixReadApi.Internal.Features.Catalog;
 
 using Drama = PhoenixReadApi.Drama;
+using User = PhoenixReadApi.User;
 
 /// <summary>负责 App 首页频道流式瀑布流发现能力。</summary>
 internal sealed class DiscoverService : PhoenixFeatureService
@@ -19,55 +21,83 @@ internal sealed class DiscoverService : PhoenixFeatureService
 
     internal async Task<DiscoverPage> GetDiscoverPageAsync(
         DiscoverChannel channel,
+        DramaType? subType,
         string? cursor,
         CancellationToken cancellationToken
     )
     {
+        if (!Enum.IsDefined(channel))
+        {
+            throw new ArgumentOutOfRangeException(nameof(channel), channel, "不支持的发现频道。");
+        }
+
+        if (subType.HasValue && !Enum.IsDefined(subType.Value))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(subType),
+                subType,
+                "不支持的短剧子筛选类型。"
+            );
+        }
+
         if (!string.IsNullOrWhiteSpace(cursor))
         {
-            return await FetchCellChangeAsync(cursor, cancellationToken).ConfigureAwait(false);
+            return await FetchCellChangeAsync(channel, cursor, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         (string requestTab, string bottomTab, int responseTab) = ResolveChannel(channel);
+        string selectedItems = ResolveSelectedItems(channel, subType);
+
+        List<KeyValuePair<string, string>> query =
+        [
+            new("tab_type", requestTab),
+            new("bottom_tab_type", bottomTab),
+            new("bottom_tab_type_list", "7,0,1,2,3,4"),
+            new("offset", "0"),
+            new("client_req_type", "3"),
+            new("user_is_login", UserIsLogin),
+        ];
+
+        if (!string.IsNullOrEmpty(selectedItems))
+        {
+            query.Add(new("selected_items", selectedItems));
+        }
 
         AppBookmallTabResponse tabResponse = await _appTransport
             .GetRootAsync<AppBookmallTabResponse>(
                 "/reading/bookapi/bookmall/tab/v",
-                [
-                    new("tab_type", requestTab),
-                    new("bottom_tab_type", bottomTab),
-                    new("bottom_tab_type_list", "7,0,1,2,3,4"),
-                    new("offset", "0"),
-                    new("client_req_type", "3"),
-                    new("user_is_login", UserIsLogin),
-                ],
+                query,
                 cancellationToken,
                 skipDeviceAndSignature: true
             )
             .ConfigureAwait(false);
 
-        List<Drama> dramas = [];
-        List<Novel> novels = [];
-        HashSet<string> seenDramas = [with(StringComparer.Ordinal)];
-        HashSet<string> seenNovels = [with(StringComparer.Ordinal)];
+        List<DiscoverItem> items = [];
+        HashSet<string> seen = [with(StringComparer.Ordinal)];
 
         IReadOnlyList<AppBookmallTabItemDto> tabItems = tabResponse.Data?.TabItems ?? [];
-        AppBookmallTabItemDto? matchedTab = tabItems.FirstOrDefault(t => t.TabType == responseTab)
+        AppBookmallTabItemDto? matchedTab =
+            tabItems.FirstOrDefault(t => t.TabType == responseTab && t.CellData is { Count: > 0 })
             ?? tabItems.FirstOrDefault(t =>
                 t.TabType.ToString(CultureInfo.InvariantCulture) == requestTab
+                && t.CellData is { Count: > 0 }
             )
+            ?? tabItems.FirstOrDefault(t => t.TabType == responseTab)
             ?? tabItems.FirstOrDefault();
 
         DiscoverCellChangeState? continuation = null;
 
         if (matchedTab is not null)
         {
-            foreach (AppBookmallCellDto cell in matchedTab.CellData ?? [])
+            continuation = FindContinuation(matchedTab, responseTab, selectedItems);
+            if (!(channel == DiscoverChannel.Comprehensive && subType.HasValue && continuation is not null))
             {
-                ExtractCellContent(cell, dramas, novels, seenDramas, seenNovels);
+                foreach (AppBookmallCellDto cell in matchedTab.CellData ?? [])
+                {
+                    ExtractCellContent(cell, channel, items, seen);
+                }
             }
-
-            continuation = FindContinuation(matchedTab, responseTab);
         }
 
         string nextCursor = string.Empty;
@@ -75,9 +105,8 @@ internal sealed class DiscoverService : PhoenixFeatureService
 
         if (continuation is not null && !string.IsNullOrWhiteSpace(continuation.CellId))
         {
-            if (dramas.Count == 0 && novels.Count == 0)
+            if (items.Count == 0)
             {
-                // Tab 首屏未直接携带条目时才拉取首批 change 瀑布流，避免常规请求多一次往返
                 try
                 {
                     AppBookmallCellChangeResponse changeResponse = await FetchCellChangeCoreAsync(
@@ -88,10 +117,9 @@ internal sealed class DiscoverService : PhoenixFeatureService
 
                     ExtractCellView(
                         changeResponse.Data.CellView,
-                        dramas,
-                        novels,
-                        seenDramas,
-                        seenNovels
+                        channel,
+                        items,
+                        seen
                     );
 
                     hasMore = changeResponse.Data.HasMore;
@@ -121,14 +149,14 @@ internal sealed class DiscoverService : PhoenixFeatureService
 
         return new DiscoverPage
         {
-            Dramas = dramas,
-            Novels = novels,
+            Items = items,
             Cursor = nextCursor,
             HasMore = hasMore,
         };
     }
 
     private async Task<DiscoverPage> FetchCellChangeAsync(
+        DiscoverChannel channel,
         string cursor,
         CancellationToken cancellationToken
     )
@@ -140,12 +168,10 @@ internal sealed class DiscoverService : PhoenixFeatureService
             )
             .ConfigureAwait(false);
 
-        List<Drama> dramas = [];
-        List<Novel> novels = [];
-        HashSet<string> seenDramas = [with(StringComparer.Ordinal)];
-        HashSet<string> seenNovels = [with(StringComparer.Ordinal)];
+        List<DiscoverItem> items = [];
+        HashSet<string> seen = [with(StringComparer.Ordinal)];
 
-        ExtractCellView(changeResponse.Data.CellView, dramas, novels, seenDramas, seenNovels);
+        ExtractCellView(changeResponse.Data.CellView, channel, items, seen);
 
         string nextCursor = string.Empty;
         if (changeResponse.Data.HasMore && changeResponse.Data.NextOffset > state.Offset)
@@ -162,8 +188,7 @@ internal sealed class DiscoverService : PhoenixFeatureService
 
         return new DiscoverPage
         {
-            Dramas = dramas,
-            Novels = novels,
+            Items = items,
             Cursor = nextCursor,
             HasMore = changeResponse.Data.HasMore && nextCursor.Length > 0,
         };
@@ -192,6 +217,11 @@ internal sealed class DiscoverService : PhoenixFeatureService
             query.Add(new("client_template", state.ClientTemplate));
         }
 
+        if (!string.IsNullOrWhiteSpace(state.SelectedItems))
+        {
+            query.Add(new("selected_items", state.SelectedItems));
+        }
+
         return _appTransport.GetRootAsync<AppBookmallCellChangeResponse>(
             "/reading/bookapi/bookmall/cell/change/v",
             query,
@@ -201,10 +231,9 @@ internal sealed class DiscoverService : PhoenixFeatureService
 
     private static void ExtractCellView(
         AppBookmallCellViewDto? cellView,
-        List<Drama> dramas,
-        List<Novel> novels,
-        HashSet<string> seenDramas,
-        HashSet<string> seenNovels
+        DiscoverChannel channel,
+        List<DiscoverItem> items,
+        HashSet<string> seen
     )
     {
         if (cellView is null)
@@ -214,26 +243,30 @@ internal sealed class DiscoverService : PhoenixFeatureService
 
         foreach (DramaDto dto in cellView.VideoData ?? [])
         {
-            AddDramaFromDto(dto, dramas, seenDramas);
+            AddVideoItem(dto, items, seen);
+        }
+
+        foreach (AppSearchPostDto post in cellView.PostData ?? [])
+        {
+            AddPost(post, items, seen);
         }
 
         foreach (AppBookmallCellDto cell in cellView.CellData ?? [])
         {
-            ExtractCellContent(cell, dramas, novels, seenDramas, seenNovels);
+            ExtractCellContent(cell, channel, items, seen);
         }
 
         foreach (AppSearchBookDto book in cellView.BookData ?? [])
         {
-            AddNovel(book, novels, seenNovels);
+            AddBookItem(book, channel, items, seen);
         }
     }
 
     private static void ExtractCellContent(
         AppBookmallCellDto cell,
-        List<Drama> dramas,
-        List<Novel> novels,
-        HashSet<string> seenDramas,
-        HashSet<string> seenNovels
+        DiscoverChannel channel,
+        List<DiscoverItem> items,
+        HashSet<string> seen
     )
     {
         if (cell is null)
@@ -243,39 +276,52 @@ internal sealed class DiscoverService : PhoenixFeatureService
 
         foreach (DramaDto dto in cell.VideoData ?? [])
         {
-            AddDramaFromDto(dto, dramas, seenDramas);
+            AddVideoItem(dto, items, seen);
+        }
+
+        foreach (AppSearchPostDto post in cell.PostData ?? [])
+        {
+            AddPost(post, items, seen);
         }
 
         if (cell.VideoDetail is { } directDetail)
         {
-            if (directDetail.VideoDetailList is { Count: > 0 } nestedDetails)
+            if (directDetail.VideoList is { Count: > 0 } nestedVideos)
+            {
+                foreach (DramaDto item in nestedVideos)
+                {
+                    AddVideoItem(item, items, seen, directDetail.SeriesPlayCount);
+                }
+            }
+            else if (directDetail.VideoDetailList is { Count: > 0 } nestedDetails)
             {
                 foreach (DramaVideoDetailDto item in nestedDetails)
                 {
-                    AddDramaFromDetail(item, dramas, seenDramas);
+                    AddDramaFromDetail(item, items, seen);
                 }
             }
             else
             {
-                AddDramaFromDetail(directDetail, dramas, seenDramas);
+                AddDramaFromDetail(directDetail, items, seen);
             }
         }
 
         foreach (AppSearchBookDto book in cell.BookData ?? [])
         {
-            AddNovel(book, novels, seenNovels);
+            AddBookItem(book, channel, items, seen);
         }
 
         foreach (AppBookmallCellDto nested in cell.CellData ?? [])
         {
-            ExtractCellContent(nested, dramas, novels, seenDramas, seenNovels);
+            ExtractCellContent(nested, channel, items, seen);
         }
     }
 
-    private static void AddDramaFromDto(
+    private static void AddVideoItem(
         DramaDto? dto,
-        List<Drama> dramas,
-        HashSet<string> seenDramas
+        List<DiscoverItem> items,
+        HashSet<string> seen,
+        string? playCountOverride = null
     )
     {
         if (dto is null)
@@ -283,17 +329,114 @@ internal sealed class DiscoverService : PhoenixFeatureService
             return;
         }
 
-        Drama drama = DramaMapper.FromDto(dto, "短剧");
-        if (drama.Id.Length > 0 && seenDramas.Add(drama.Id))
+        if (dto.AlbumInfo is not null)
         {
-            dramas.Add(drama);
+            string albumId = dto.AlbumInfo.EffectiveAlbumId;
+            if (albumId.Length > 0 && seen.Add("va:" + albumId))
+            {
+                long playCount = Math.Max(
+                    ValueNormalizer.Heat(dto.PlayCount),
+                    dto.AlbumInfo.PlayCount
+                );
+                long heat = ValueNormalizer.Heat(
+                    ValueNormalizer.First(dto.AlbumInfo.HotScoreText, dto.RecText)
+                );
+                string remark = ValueNormalizer.First(
+                    dto.AlbumInfo.SubTitles.FirstOrDefault(),
+                    string.Empty
+                );
+                long createdAt = long.TryParse(
+                    dto.AlbumInfo.CreateTime,
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out long parsedCreatedAt
+                )
+                    ? parsedCreatedAt
+                    : 0;
+                items.Add(
+                    new VideoAlbum
+                    {
+                        Id = albumId,
+                        Title = ValueNormalizer.First(dto.AlbumInfo.Title, dto.Title),
+                        Description = ValueNormalizer.First(dto.AlbumInfo.Intro, dto.Intro),
+                        CoverUrl = ValueNormalizer.First(dto.AlbumInfo.Cover, dto.SeriesCover),
+                        VideoCount = Math.Max(0, dto.AlbumInfo.EpisodeCount),
+                        PlayCount = Math.Max(0, playCount),
+                        Heat = Math.Max(0, heat),
+                        LikeCount = Math.Max(dto.DiggCount, dto.AlbumInfo.DiggCount),
+                        FavoriteCount = Math.Max(0, dto.AlbumInfo.FollowedCount),
+                        ReleaseStatus = DramaMapper.ReleaseStatusFromValue(
+                            dto.AlbumInfo.SeriesStatus,
+                            remark
+                        ),
+                        Remark = remark,
+                        CreatedAtUnixSeconds = Math.Max(0, createdAt),
+                        IsAiGenerated =
+                            dto.AiUsageType > 0
+                            || !string.IsNullOrWhiteSpace(dto.AiLogoImageUrl)
+                            || dto.AlbumInfo.AiUsageType > 0
+                            || !string.IsNullOrWhiteSpace(dto.AlbumInfo.AiLogoImageUrl),
+                        Author = MapCreatorUser(dto.AlbumInfo.UgcUserInfo),
+                    }
+                );
+            }
+            return;
+        }
+
+        if (dto.ContentType == 1001)
+        {
+            string vid = ValueNormalizer.First(dto.SeriesId, dto.SeriesIdNumber, dto.VideoId);
+            if (ValueNormalizer.IsNumericId(vid) && seen.Add("sv:" + vid))
+            {
+                long playCount = ValueNormalizer.Heat(
+                    ValueNormalizer.First(dto.SeriesPlayCount, dto.PlayCount, playCountOverride)
+                );
+                long createdAt = long.TryParse(
+                    dto.CreateTime,
+                    NumberStyles.Integer,
+                    CultureInfo.InvariantCulture,
+                    out long parsedCreatedAt
+                )
+                    ? parsedCreatedAt
+                    : 0;
+                items.Add(
+                    new ShortVideo
+                    {
+                        Id = vid,
+                        VideoId = ValueNormalizer.First(dto.VideoId, vid),
+                        Title = ValueNormalizer.First(dto.SeriesTitle, dto.Title, dto.SeriesName),
+                        Description = ValueNormalizer.First(
+                            dto.SeriesIntro,
+                            dto.VideoDescription,
+                            dto.Intro
+                        ),
+                        CoverUrl = DramaMapper.ResolveCover(dto),
+                        DurationSeconds = Math.Max(0, dto.DurationSeconds),
+                        Author = MapCreatorUser(dto.UgcUserInfo),
+                        CreatedAtUnixSeconds = Math.Max(0, createdAt),
+                        LikeCount = Math.Max(dto.DiggCount, dto.DiggedCount),
+                        FavoriteCount = Math.Max(0, dto.FollowedCount),
+                        PlayCount = Math.Max(0, playCount),
+                        IsAiGenerated =
+                            dto.AiUsageType > 0
+                            || !string.IsNullOrWhiteSpace(dto.AiLogoImageUrl),
+                    }
+                );
+            }
+            return;
+        }
+
+        Drama drama = DramaMapper.FromDto(dto, "短剧");
+        if (drama.Id.Length > 0 && seen.Add("d:" + drama.Id))
+        {
+            items.Add(drama);
         }
     }
 
     private static void AddDramaFromDetail(
         DramaVideoDetailDto? detail,
-        List<Drama> dramas,
-        HashSet<string> seenDramas
+        List<DiscoverItem> items,
+        HashSet<string> seen
     )
     {
         if (detail is null)
@@ -302,16 +445,35 @@ internal sealed class DiscoverService : PhoenixFeatureService
         }
 
         Drama drama = DramaMapper.FromVideoDetail(detail, "短剧");
-        if (drama.Id.Length > 0 && seenDramas.Add(drama.Id))
+        if (drama.Id.Length > 0 && seen.Add("d:" + drama.Id))
         {
-            dramas.Add(drama);
+            items.Add(drama);
         }
     }
 
-    private static void AddNovel(
+    private static void AddPost(
+        AppSearchPostDto? postDto,
+        List<DiscoverItem> items,
+        HashSet<string> seen
+    )
+    {
+        if (postDto is null)
+        {
+            return;
+        }
+
+        Post post = SearchService.MapSearchPost(postDto);
+        if (post.Id.Length > 0 && seen.Add("p:" + post.Id))
+        {
+            items.Add(post);
+        }
+    }
+
+    private static void AddBookItem(
         AppSearchBookDto? book,
-        List<Novel> novels,
-        HashSet<string> seenNovels
+        DiscoverChannel channel,
+        List<DiscoverItem> items,
+        HashSet<string> seen
     )
     {
         if (
@@ -319,11 +481,6 @@ internal sealed class DiscoverService : PhoenixFeatureService
             || string.IsNullOrWhiteSpace(book.BookId)
             || string.IsNullOrWhiteSpace(book.BookName)
         )
-        {
-            return;
-        }
-
-        if (!seenNovels.Add(book.BookId))
         {
             return;
         }
@@ -357,7 +514,77 @@ internal sealed class DiscoverService : PhoenixFeatureService
             book.CreationStatus
         );
 
-        novels.Add(
+        bool isAudio =
+            channel == DiscoverChannel.Audiobook
+            || book.BookType == "1"
+            || book.Genre == "4"
+            || book.GenreType == 1;
+        if (isAudio)
+        {
+            if (!seen.Add("a:" + book.BookId))
+            {
+                return;
+            }
+
+            items.Add(
+                new Audiobook
+                {
+                    Id = book.BookId,
+                    Title = book.BookName,
+                    Author = book.Author,
+                    Description = book.Abstract,
+                    Category = book.Category,
+                    Status = status,
+                    StatusText = statusText,
+                    CoverUrl = ValueNormalizer.First(
+                        book.AudioThumbUrlHd,
+                        book.AudioThumbUri,
+                        book.CoverUrl,
+                        string.Empty
+                    ),
+                    ListenCount = Math.Max(book.ListenCount, book.ReadCount),
+                    Score = ValueNormalizer.Score(book.Score),
+                    SerialCount = book.SerialCount,
+                    Tags = tags,
+                }
+            );
+            return;
+        }
+
+        bool isComic =
+            channel == DiscoverChannel.Comic || book.GenreType == 110 || book.Genre == "1";
+        if (isComic)
+        {
+            if (!seen.Add("c:" + book.BookId))
+            {
+                return;
+            }
+
+            items.Add(
+                new Comic
+                {
+                    Id = book.BookId,
+                    Title = book.BookName,
+                    ShortTitle = book.BookShortName,
+                    Author = book.Author,
+                    Description = book.Abstract,
+                    Status = status,
+                    StatusText = statusText,
+                    CoverUrl = book.CoverUrl,
+                    SerialCount = book.SerialCount,
+                    ReadCount = book.ReadCount,
+                    Tags = tags,
+                }
+            );
+            return;
+        }
+
+        if (!seen.Add("n:" + book.BookId))
+        {
+            return;
+        }
+
+        items.Add(
             new Novel
             {
                 Id = book.BookId,
@@ -375,9 +602,32 @@ internal sealed class DiscoverService : PhoenixFeatureService
         );
     }
 
+    private static User MapCreatorUser(DramaCreatorUserDto? ugcUser)
+    {
+        if (ugcUser is null)
+        {
+            return new User();
+        }
+
+        string userId = ValueNormalizer.First(ugcUser.UserId, ugcUser.BaseInfo?.UserId);
+        if (!ValueNormalizer.IsNumericId(userId))
+        {
+            userId = string.Empty;
+        }
+
+        return new User
+        {
+            Id = userId,
+            Name = ugcUser.BaseInfo?.Name ?? string.Empty,
+            Introduction = ugcUser.BaseInfo?.Description ?? string.Empty,
+            AvatarUrl = ugcUser.BaseInfo?.AvatarUrl ?? string.Empty,
+        };
+    }
+
     private static DiscoverCellChangeState? FindContinuation(
         AppBookmallTabItemDto tab,
-        int expectedTabType
+        int expectedTabType,
+        string selectedItems
     )
     {
         if (string.IsNullOrWhiteSpace(tab.SessionId))
@@ -406,10 +656,10 @@ internal sealed class DiscoverService : PhoenixFeatureService
                 ShowType = cell.ShowType.ToString(CultureInfo.InvariantCulture),
                 TabType = effectiveTabType,
                 ClientTemplate = tab.ClientTemplate,
+                SelectedItems = selectedItems,
                 Offset = cell.NextOffset > 0 ? cell.NextOffset : 0,
             };
 
-            // 拥有嵌套子单元格的 cell 是流式容器
             if ((cell.CellData?.Count ?? 0) > 0)
             {
                 return state;
@@ -423,24 +673,41 @@ internal sealed class DiscoverService : PhoenixFeatureService
 
     private static (string RequestTab, string BottomTab, int ResponseTab) ResolveChannel(
         DiscoverChannel channel
-    )
-    {
-        return channel switch
+    ) =>
+        channel switch
         {
-            DiscoverChannel.Recommend => ("-1", "7", 16),
-            DiscoverChannel.LiveDrama => ("39", "7", 39),
-            DiscoverChannel.MotionComic => ("36", "7", 36),
-            DiscoverChannel.Explore => ("8", "0", 8),
-            DiscoverChannel.Novel => ("2", "0", 2),
+            DiscoverChannel.Comprehensive => ("8", "0", 8),
+            DiscoverChannel.LiveDrama => ("38", "7", 38),
+            DiscoverChannel.MotionComic => ("32", "7", 32),
+            DiscoverChannel.Community => ("21", "7", 21),
             DiscoverChannel.Audiobook => ("5", "0", 5),
-            _ => ("-1", "7", 16),
+            DiscoverChannel.Novel => ("2", "0", 2),
+            DiscoverChannel.Comic => ("9", "0", 9),
+            DiscoverChannel.Recommend => ("-1", "7", 16),
+            _ => ("8", "0", 8),
+        };
+
+    private static string ResolveSelectedItems(DiscoverChannel channel, DramaType? subType)
+    {
+        if (channel != DiscoverChannel.Comprehensive)
+        {
+            return string.Empty;
+        }
+
+        return subType switch
+        {
+            null => "all",
+            DramaType.LiveDrama => "playlet",
+            DramaType.MotionComic => "motion_comic",
+            DramaType.AiDrama => "ai_playlet",
+            _ => "all",
         };
     }
 
     private static string EncodeCursor(DiscoverCellChangeState state)
     {
         string raw =
-            $"{state.CellId}|{state.Offset}|{state.TabType}|{state.ShowType}|{state.ClientTemplate}|{state.SessionId}";
+            $"{state.CellId}|{state.Offset}|{state.TabType}|{state.ShowType}|{state.ClientTemplate}|{state.SessionId}|{state.SelectedItems}";
         return Convert
             .ToBase64String(Encoding.UTF8.GetBytes(raw))
             .Replace('+', '-')
@@ -469,6 +736,7 @@ internal sealed class DiscoverService : PhoenixFeatureService
                 ShowType = parts.Length > 3 ? parts[3] : string.Empty,
                 ClientTemplate = parts.Length > 4 ? parts[4] : string.Empty,
                 SessionId = parts.Length > 5 ? parts[5] : string.Empty,
+                SelectedItems = parts.Length > 6 ? parts[6] : string.Empty,
             };
         }
         catch (Exception exception)
@@ -484,6 +752,7 @@ internal sealed class DiscoverService : PhoenixFeatureService
         public string ClientTemplate { get; init; } = string.Empty;
         public string ShowType { get; init; } = string.Empty;
         public string TabType { get; init; } = string.Empty;
+        public string SelectedItems { get; init; } = string.Empty;
         public int Offset { get; init; }
     }
 }
