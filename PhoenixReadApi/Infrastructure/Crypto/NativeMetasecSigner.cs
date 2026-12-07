@@ -21,7 +21,7 @@ internal sealed partial class NativeMetasecSigner : IDisposable
 {
     private const string DllName = "metasec_signer";
 
-    private static readonly string DefaultConfigJson =
+    private const string DefaultConfigJson =
         "[\""
         + PhoenixReadDeviceProfile.AidString
         + "\",\"\",\"\",\"10CS\\/42gNkYsyh4LRwuHcdVaVjG2i5BUsDfHUqCVBaxa\\/Bx60+MQutso9T7Ps\\/7BndgAAaVpcAAujIDjnIJHII740GgosokBd09F6HCAKmqaazJTJ2rc04TNl663tZDc6cEiCsesc73XvCq\\/XcM0s5BbW8VhXBjzutaaL+a9WT3a5mtor2CRVX3DT5KKaSSVqNXsH9JW+LnbyzIZeLlzHvvhhigsIgRC0K4ANnZAR49HZswPeF73VDxugL2v8aWxtx2jAA0wuFsx6fN5oMDk5aG0RMVzgu0RIyoMGQaF3LK7ezON\",\"v04.10.03.04-bugfix\",\""
@@ -131,7 +131,7 @@ internal sealed partial class NativeMetasecSigner : IDisposable
 
     private NativeMetasecSigner(string config)
     {
-        byte[] err = new byte[512];
+        Span<byte> err = stackalloc byte[512];
         int rc = Native.ms_signer_create(config, out _handle, err, (nuint)err.Length);
         if (rc != 0 || _handle == 0)
         {
@@ -164,14 +164,13 @@ internal sealed partial class NativeMetasecSigner : IDisposable
             return false;
         }
 
-        byte[] bodyArr = body.IsEmpty ? [] : body.ToArray();
-        byte[] err = new byte[512];
-        byte[] outText = new byte[8192];
+        Span<byte> err = stackalloc byte[512];
+        Span<byte> outText = stackalloc byte[4096];
         int rc = Native.ms_signer_sign_text(
             _handle,
             url,
-            bodyArr,
-            (nuint)bodyArr.Length,
+            body,
+            (nuint)body.Length,
             outText,
             (nuint)outText.Length,
             err,
@@ -183,7 +182,9 @@ internal sealed partial class NativeMetasecSigner : IDisposable
             return false;
         }
 
-        string text = DecodeCString(outText);
+        int nullIdx = outText.IndexOf((byte)0);
+        ReadOnlySpan<byte> raw = nullIdx >= 0 ? outText[..nullIdx] : outText;
+
         string khronos = string.Empty;
         string gorgon = string.Empty;
         string ladon = string.Empty;
@@ -191,45 +192,59 @@ internal sealed partial class NativeMetasecSigner : IDisposable
         string helios = string.Empty;
         string medusa = string.Empty;
 
-        foreach (string line in text.Split('\n'))
+        int pos = 0;
+        while (pos < raw.Length)
         {
-            int eq = line.IndexOf('=');
+            int nl = raw[pos..].IndexOf((byte)'\n');
+            ReadOnlySpan<byte> line = nl >= 0 ? raw.Slice(pos, nl) : raw[pos..];
+            pos = nl >= 0 ? pos + nl + 1 : raw.Length;
+
+            if (!line.IsEmpty && line[^1] == (byte)'\r')
+            {
+                line = line[..^1];
+            }
+
+            int eq = line.IndexOf((byte)'=');
             if (eq <= 0)
             {
                 continue;
             }
 
-            string key = line[..eq];
-            string value = line[(eq + 1)..].TrimEnd('\r');
-            if (key.Equals("X-Khronos", StringComparison.OrdinalIgnoreCase))
+            ReadOnlySpan<byte> key = line[..eq];
+            ReadOnlySpan<byte> value = line[(eq + 1)..];
+
+            if (AsciiEqualsIgnoreCase(key, "X-Khronos"u8))
             {
-                khronos = value;
+                khronos = Encoding.UTF8.GetString(value);
             }
-            else if (key.Equals("X-Gorgon", StringComparison.OrdinalIgnoreCase))
+            else if (AsciiEqualsIgnoreCase(key, "X-Gorgon"u8))
             {
-                gorgon = value;
+                gorgon = Encoding.UTF8.GetString(value);
             }
-            else if (key.Equals("X-Ladon", StringComparison.OrdinalIgnoreCase))
+            else if (AsciiEqualsIgnoreCase(key, "X-Ladon"u8))
             {
-                ladon = value;
+                ladon = Encoding.UTF8.GetString(value);
             }
-            else if (key.Equals("X-Argus", StringComparison.OrdinalIgnoreCase))
+            else if (AsciiEqualsIgnoreCase(key, "X-Argus"u8))
             {
-                argus = value;
+                argus = Encoding.UTF8.GetString(value);
             }
-            else if (key.Equals("X-Helios", StringComparison.OrdinalIgnoreCase))
+            else if (AsciiEqualsIgnoreCase(key, "X-Helios"u8))
             {
-                helios = value;
+                helios = Encoding.UTF8.GetString(value);
             }
-            else if (key.Equals("X-Medusa", StringComparison.OrdinalIgnoreCase))
+            else if (AsciiEqualsIgnoreCase(key, "X-Medusa"u8))
             {
-                medusa = value;
+                medusa = Encoding.UTF8.GetString(value);
             }
         }
 
         headers = new NativeSignHeaders(khronos, gorgon, ladon, argus, helios, medusa);
         return !string.IsNullOrEmpty(medusa) && !string.IsNullOrEmpty(gorgon);
     }
+
+    private static bool AsciiEqualsIgnoreCase(ReadOnlySpan<byte> left, ReadOnlySpan<byte> right) =>
+        Ascii.EqualsIgnoreCase(left, right);
 
     private static NativeMetasecSigner? CreateSharedOrNull()
     {
@@ -249,14 +264,14 @@ internal sealed partial class NativeMetasecSigner : IDisposable
         }
     }
 
-    private static string DecodeCString(byte[] buf)
+    private static string DecodeCString(ReadOnlySpan<byte> buf)
     {
-        int len = Array.IndexOf(buf, (byte)0);
-        if (len < 0)
+        int len = buf.IndexOf((byte)0);
+        if (len >= 0)
         {
-            len = buf.Length;
+            buf = buf[..len];
         }
-        return Encoding.UTF8.GetString(buf, 0, len);
+        return Encoding.UTF8.GetString(buf);
     }
 
     public void Dispose()
@@ -274,7 +289,7 @@ internal sealed partial class NativeMetasecSigner : IDisposable
         internal static partial int ms_signer_create(
             string config,
             out nint signer,
-            [Out, MarshalAs(UnmanagedType.LPArray)] byte[] errBuf,
+            Span<byte> errBuf,
             nuint errCap
         );
 
@@ -282,11 +297,11 @@ internal sealed partial class NativeMetasecSigner : IDisposable
         internal static partial int ms_signer_sign_text(
             nint signer,
             string url,
-            [In, MarshalAs(UnmanagedType.LPArray)] byte[] body,
+            ReadOnlySpan<byte> body,
             nuint bodyLen,
-            [Out, MarshalAs(UnmanagedType.LPArray)] byte[] outText,
+            Span<byte> outText,
             nuint outCap,
-            [Out, MarshalAs(UnmanagedType.LPArray)] byte[] errBuf,
+            Span<byte> errBuf,
             nuint errCap
         );
 

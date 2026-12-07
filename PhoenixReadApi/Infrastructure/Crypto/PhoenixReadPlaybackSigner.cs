@@ -43,7 +43,8 @@ internal static class PhoenixReadPlaybackSigner
         string? klinkEgdi = null
     )
     {
-        string prefix = $"{baseUri}?device_platform={PhoenixReadDeviceProfile.DevicePlatform}&os=android&ssmix=a&_rticket=";
+        string prefix =
+            $"{baseUri}?device_platform={PhoenixReadDeviceProfile.DevicePlatform}&os=android&ssmix=a&_rticket=";
         string suffix =
             $"&cdid={Uri.EscapeDataString(cdid)}"
             + $"&channel={PhoenixReadDeviceProfile.Channel}"
@@ -68,7 +69,11 @@ internal static class PhoenixReadPlaybackSigner
             + $"&rom_version={Uri.EscapeDataString(PhoenixReadDeviceProfile.RomVersion)}"
             + $"&iid={Uri.EscapeDataString(installId)}"
             + $"&device_id={Uri.EscapeDataString(deviceId)}"
-            + (string.IsNullOrWhiteSpace(klinkEgdi) ? string.Empty : $"&klink_egdi={Uri.EscapeDataString(klinkEgdi)}");
+            + (
+                string.IsNullOrWhiteSpace(klinkEgdi)
+                    ? string.Empty
+                    : $"&klink_egdi={Uri.EscapeDataString(klinkEgdi)}"
+            );
 
         return (prefix, suffix);
     }
@@ -85,7 +90,13 @@ internal static class PhoenixReadPlaybackSigner
         string? klinkEgdi = null
     )
     {
-        (string prefix, string suffix) = BuildPlaybackV5UrlParts(baseUri, deviceId, installId, cdid, klinkEgdi);
+        (string prefix, string suffix) = BuildPlaybackV5UrlParts(
+            baseUri,
+            deviceId,
+            installId,
+            cdid,
+            klinkEgdi
+        );
         return $"{prefix}{ticketMs}{suffix}";
     }
 
@@ -126,7 +137,11 @@ internal static class PhoenixReadPlaybackSigner
             + $"&rom_version={Uri.EscapeDataString(PhoenixReadDeviceProfile.RomVersion)}"
             + $"&iid={Uri.EscapeDataString(installId)}"
             + $"&device_id={Uri.EscapeDataString(deviceId)}"
-            + (string.IsNullOrWhiteSpace(klinkEgdi) ? string.Empty : $"&klink_egdi={Uri.EscapeDataString(klinkEgdi)}")
+            + (
+                string.IsNullOrWhiteSpace(klinkEgdi)
+                    ? string.Empty
+                    : $"&klink_egdi={Uri.EscapeDataString(klinkEgdi)}"
+            )
             + $"&video_id={Uri.EscapeDataString(episodeId)}"
             + "&video_id_type=0&device_level=1&need_all_video_definition=1&need_mp4_align=0&use_os_player=0&video_platform=1024&source=0&from_video_id=&_rticket=";
     }
@@ -142,7 +157,8 @@ internal static class PhoenixReadPlaybackSigner
         string cdid,
         long ticketMs,
         string? klinkEgdi = null
-    ) => $"{BuildVideoTabUrlPrefix(baseUri, episodeId, deviceId, installId, cdid, klinkEgdi)}{ticketMs}";
+    ) =>
+        $"{BuildVideoTabUrlPrefix(baseUri, episodeId, deviceId, installId, cdid, klinkEgdi)}{ticketMs}";
 
     internal static uint GetIV(uint iv, ReadOnlySpan<byte> data)
     {
@@ -187,9 +203,10 @@ internal static class PhoenixReadPlaybackSigner
 
         int maxQueryLen = prefixByteCount + 32 + suffixByteCount;
         byte[]? rented = null;
-        Span<byte> buffer = maxQueryLen <= 2048
-            ? stackalloc byte[maxQueryLen]
-            : (rented = ArrayPool<byte>.Shared.Rent(maxQueryLen));
+        Span<byte> buffer =
+            maxQueryLen <= 2048
+                ? stackalloc byte[maxQueryLen]
+                : (rented = ArrayPool<byte>.Shared.Rent(maxQueryLen));
 
         try
         {
@@ -205,7 +222,11 @@ internal static class PhoenixReadPlaybackSigner
             for (int offset = 0; offset < 1024; offset++)
             {
                 long candidateTicket = startTicketMs + offset;
-                Utf8Formatter.TryFormat(candidateTicket, buffer[prefixByteCount..], out int ticketBytesWritten);
+                Utf8Formatter.TryFormat(
+                    candidateTicket,
+                    buffer[prefixByteCount..],
+                    out int ticketBytesWritten
+                );
 
                 if (suffixByteCount > 0)
                 {
@@ -270,7 +291,7 @@ internal static class PhoenixReadPlaybackSigner
         );
 
         string effectiveInstallId = string.IsNullOrWhiteSpace(installId) ? deviceId : installId;
-        string aid = PhoenixReadDeviceProfile.AidString;
+        const string aid = PhoenixReadDeviceProfile.AidString;
         byte[] bodyMd5 = precomputedBodyMd5 ?? (body.Length > 0 ? MD5.HashData(body) : []);
         uint nonceArgus = (uint)RandomNumberGenerator.GetInt32(0, int.MaxValue);
         uint nonceLadon = (uint)RandomNumberGenerator.GetInt32(0, int.MaxValue);

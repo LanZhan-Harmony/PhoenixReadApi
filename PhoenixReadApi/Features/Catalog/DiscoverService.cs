@@ -77,8 +77,9 @@ internal sealed class DiscoverService : PhoenixFeatureService
         HashSet<string> seen = [with(StringComparer.Ordinal)];
 
         IReadOnlyList<AppBookmallTabItemDto> tabItems = tabResponse.Data?.TabItems ?? [];
-        AppBookmallTabItemDto? matchedTab =
-            tabItems.FirstOrDefault(t => t.TabType == responseTab && t.CellData is { Count: > 0 })
+        AppBookmallTabItemDto? matchedTab = tabItems.FirstOrDefault(t =>
+            t.TabType == responseTab && t.CellData is { Count: > 0 }
+        )
             ?? tabItems.FirstOrDefault(t =>
                 t.TabType.ToString(CultureInfo.InvariantCulture) == requestTab
                 && t.CellData is { Count: > 0 }
@@ -91,7 +92,13 @@ internal sealed class DiscoverService : PhoenixFeatureService
         if (matchedTab is not null)
         {
             continuation = FindContinuation(matchedTab, responseTab, selectedItems);
-            if (!(channel == DiscoverChannel.Comprehensive && subType.HasValue && continuation is not null))
+            if (
+                !(
+                    channel == DiscoverChannel.Comprehensive
+                    && subType.HasValue
+                    && continuation is not null
+                )
+            )
             {
                 foreach (AppBookmallCellDto cell in matchedTab.CellData ?? [])
                 {
@@ -115,12 +122,7 @@ internal sealed class DiscoverService : PhoenixFeatureService
                         )
                         .ConfigureAwait(false);
 
-                    ExtractCellView(
-                        changeResponse.Data.CellView,
-                        channel,
-                        items,
-                        seen
-                    );
+                    ExtractCellView(changeResponse.Data.CellView, channel, items, seen);
 
                     hasMore = changeResponse.Data.HasMore;
                     if (hasMore && changeResponse.Data.NextOffset > continuation.Offset)
@@ -342,7 +344,7 @@ internal sealed class DiscoverService : PhoenixFeatureService
                     ValueNormalizer.First(dto.AlbumInfo.HotScoreText, dto.RecText)
                 );
                 string remark = ValueNormalizer.First(
-                    dto.AlbumInfo.SubTitles.FirstOrDefault(),
+                    dto.AlbumInfo.SubTitles.Count > 0 ? dto.AlbumInfo.SubTitles[0] : null,
                     string.Empty
                 );
                 long createdAt = long.TryParse(
@@ -418,8 +420,7 @@ internal sealed class DiscoverService : PhoenixFeatureService
                         FavoriteCount = Math.Max(0, dto.FollowedCount),
                         PlayCount = Math.Max(0, playCount),
                         IsAiGenerated =
-                            dto.AiUsageType > 0
-                            || !string.IsNullOrWhiteSpace(dto.AiLogoImageUrl),
+                            dto.AiUsageType > 0 || !string.IsNullOrWhiteSpace(dto.AiLogoImageUrl),
                     }
                 );
             }

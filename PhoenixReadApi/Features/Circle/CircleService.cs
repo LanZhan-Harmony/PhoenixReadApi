@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.Json;
 using PhoenixReadApi.Internal.Contracts.App;
 using PhoenixReadApi.Internal.Contracts.App.Circle;
@@ -64,7 +64,7 @@ internal sealed class CircleService : PhoenixFeatureService
                 continue;
             }
 
-            if (record.DataType == 1 && record.Video is not null)
+            if (record is { DataType: 1, Video: not null })
             {
                 ShortVideo video = MapFeedVideoItem(record.Video);
                 if (video.Id.Length > 0 && seen.Add("v:" + video.Id))
@@ -72,7 +72,7 @@ internal sealed class CircleService : PhoenixFeatureService
                     items.Add(video);
                 }
             }
-            else if (record.DataType == 3 && record.Post is not null)
+            else if (record is { DataType: 3, Post: not null })
             {
                 Post post = MapFeedPostItem(record.Post);
                 if (post.Id.Length > 0 && seen.Add("p:" + post.Id))
@@ -92,10 +92,7 @@ internal sealed class CircleService : PhoenixFeatureService
     }
 
     /// <summary>获取指定图文帖子的完整正文、高清多图与关联短剧。</summary>
-    internal async Task<Post> GetCirclePostAsync(
-        string postId,
-        CancellationToken cancellationToken
-    )
+    internal async Task<Post> GetCirclePostAsync(string postId, CancellationToken cancellationToken)
     {
         postId = NormalizeNumericId(postId, nameof(postId));
 

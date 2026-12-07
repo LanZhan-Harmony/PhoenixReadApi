@@ -26,13 +26,15 @@ internal static class XMedusaSigner
     private static readonly byte[] StaticEncIv = MD5.HashData(V5SignKey.AsSpan(16, 16));
     private static readonly byte[] StaticFlags = Convert.FromHexString("0800000000000000");
 
-    private static readonly byte[] StaticBugfixStr = "v04.10.03.04-bugfix"u8.ToArray();
-    private static readonly byte[] StaticVersionMlStr = "v04.10.03-ml-android"u8.ToArray();
-    private static readonly byte[] StaticNoneStr = "none"u8.ToArray();
+    private static readonly byte[] StaticBugfixStr = [.. "v04.10.03.04-bugfix"u8];
+    private static readonly byte[] StaticVersionMlStr = [.. "v04.10.03-ml-android"u8];
+    private static readonly byte[] StaticNoneStr = [.. "none"u8];
     private static readonly byte[] StaticAppIdBytes = Encoding.UTF8.GetBytes(AppId);
     private static readonly byte[] StaticV5LicenseBytes = Encoding.UTF8.GetBytes(V5License);
     private static readonly byte[] StaticTag24Json =
-        "{\"cmr\":16777216,\"cmr2\":16777216,\"un_h\":2398682137,\"vpn\":0,\"sts\":27,\"kd\":0,\"fkd\":1963693275,\"pd\":1442983616,\"lp\":\"2|520830913092|521433182354|2078052786776|1081701896\",\"fl\":\"0|0|2523408538|2586339478|997724116|0|0|0|0|606600138\",\"dyn\":\"\",\"do\":0,\"tk\":true}"u8.ToArray();
+    [
+        .. "{\"cmr\":16777216,\"cmr2\":16777216,\"un_h\":2398682137,\"vpn\":0,\"sts\":27,\"kd\":0,\"fkd\":1963693275,\"pd\":1442983616,\"lp\":\"2|520830913092|521433182354|2078052786776|1081701896\",\"fl\":\"0|0|2523408538|2586339478|997724116|0|0|0|0|606600138\",\"dyn\":\"\",\"do\":0,\"tk\":true}"u8,
+    ];
 
     private static readonly byte[] V5Sbox = Convert.FromHexString(
         "53290fe9e51f316f90f74a7e034d367784ab49237cd0135cdc632c322fd3be0e"
@@ -175,8 +177,7 @@ internal static class XMedusaSigner
         RandomNumberGenerator.GetBytes(18)
     )[..24];
     private static readonly long ProcessStartMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-    private static readonly long s_processSeed = (long)
-        RandomNumberGenerator.GetInt32(0, int.MaxValue);
+    private static readonly long s_processSeed = RandomNumberGenerator.GetInt32(0, int.MaxValue);
     private static readonly long s_pid = 3000L + (s_processSeed % 25000L);
     private static readonly long s_ppid = 500L + ((s_processSeed / 25000L) % 700L);
 
@@ -267,9 +268,9 @@ internal static class XMedusaSigner
             (13, ProtoVal.Bytes([])),
             (14, ProtoVal.Str("!notset!")),
             (15, ProtoVal.Sint(s_ppid)),
-            (18, ProtoVal.Sint((long)timestamp + 766353820L)),
-            (19, ProtoVal.Sint((long)timestamp + 16L)),
-            (20, ProtoVal.Sint((long)timestamp - 1072050540L))
+            (18, ProtoVal.Sint(timestamp + 766353820L)),
+            (19, ProtoVal.Sint(timestamp + 16L)),
+            (20, ProtoVal.Sint(timestamp - 1072050540L))
         );
 
         byte[] sub15 = EncodeProto(
@@ -384,16 +385,16 @@ internal static class XMedusaSigner
     {
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes("medusa-device\0" + deviceId));
         ulong Pick(int idx, ulong mod) =>
-            (ulong)BinaryPrimitives.ReadUInt32LittleEndian(hash.AsSpan(idx * 4, 4)) % mod;
+            BinaryPrimitives.ReadUInt32LittleEndian(hash.AsSpan(idx * 4, 4)) % mod;
 
         float[] storageOptions = [106.83f, 108.57f, 229.36f, 233.91f, 487.62f];
-        storage = storageOptions[(int)Pick(0, 5)] + (float)Pick(1, 400) / 1000f;
+        storage = storageOptions[(int)Pick(0, 5)] + Pick(1, 400) / 1000f;
 
         float[] memoryOptions = [5.37f, 7.42f, 11.18f, 15.07f];
-        memory = memoryOptions[(int)Pick(2, 4)] + (float)Pick(3, 90) / 1000f;
+        memory = memoryOptions[(int)Pick(2, 4)] + Pick(3, 90) / 1000f;
 
-        freeStorage = storage * (0.25f + (float)Pick(5, 500) / 1000f);
-        freeMemory = 0.35f + (float)Pick(6, 900) / 1000f;
+        freeStorage = storage * (0.25f + Pick(5, 500) / 1000f);
+        freeMemory = 0.35f + Pick(6, 900) / 1000f;
 
         const long DayMs = 86_400_000L;
         const long Anchor = 1795440816000L;

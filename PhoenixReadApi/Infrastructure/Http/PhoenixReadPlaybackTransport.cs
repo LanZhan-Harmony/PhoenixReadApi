@@ -21,6 +21,36 @@ internal sealed class PhoenixReadPlaybackTransport
     private const string FlatPath = "/novel/player/multi_video_model/v1/";
     private const string VideoTabPath = "/reading/bookapi/video_tab/multi_video_model/v1/";
 
+    private static readonly string[] ShortVideoFallbackPaths = [PlayerPath, FlatPath];
+    private static readonly string[] PlayerFirstPaths =
+    [
+        PlayerPath,
+        SingleVideoModelPath,
+        PreloadPath,
+        FlatPath,
+    ];
+    private static readonly string[] PreloadFirstPaths =
+    [
+        PreloadPath,
+        SingleVideoModelPath,
+        PlayerPath,
+        FlatPath,
+    ];
+    private static readonly string[] FlatFirstPaths =
+    [
+        FlatPath,
+        SingleVideoModelPath,
+        PlayerPath,
+        PreloadPath,
+    ];
+    private static readonly string[] DefaultOrderedPaths =
+    [
+        SingleVideoModelPath,
+        PlayerPath,
+        PreloadPath,
+        FlatPath,
+    ];
+
     /// <summary>
     /// 进程内记忆最近一次成功的 V5 路径。服务端反向切换时可动态尝试备用路径并在稳态下仅发 1 次请求。
     /// </summary>
@@ -95,7 +125,7 @@ internal sealed class PhoenixReadPlaybackTransport
             lastError = ex;
         }
 
-        foreach (string path in new[] { PlayerPath, FlatPath })
+        foreach (string path in ShortVideoFallbackPaths)
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
@@ -172,10 +202,10 @@ internal sealed class PhoenixReadPlaybackTransport
         string goodPath = s_lastGoodPath ?? SingleVideoModelPath;
         string[] orderedPaths = goodPath switch
         {
-            PlayerPath => [PlayerPath, SingleVideoModelPath, PreloadPath, FlatPath],
-            PreloadPath => [PreloadPath, SingleVideoModelPath, PlayerPath, FlatPath],
-            FlatPath => [FlatPath, SingleVideoModelPath, PlayerPath, PreloadPath],
-            _ => [SingleVideoModelPath, PlayerPath, PreloadPath, FlatPath],
+            PlayerPath => PlayerFirstPaths,
+            PreloadPath => PreloadFirstPaths,
+            FlatPath => FlatFirstPaths,
+            _ => DefaultOrderedPaths,
         };
 
         string deviceId = _deviceManager.DeviceId;
@@ -667,7 +697,7 @@ internal sealed class PhoenixReadPlaybackTransport
         )
         {
             return entry1.VideoModel.Variants.Count > 0
-                || (entry1.VideoModel.DynamicVideo?.DynamicVideoList is { Count: > 0 });
+                || entry1.VideoModel.DynamicVideo?.DynamicVideoList is { Count: > 0 };
         }
 
         if (
@@ -677,7 +707,7 @@ internal sealed class PhoenixReadPlaybackTransport
         )
         {
             return entry2.VideoModel.Variants.Count > 0
-                || (entry2.VideoModel.DynamicVideo?.DynamicVideoList is { Count: > 0 });
+                || entry2.VideoModel.DynamicVideo?.DynamicVideoList is { Count: > 0 };
         }
 
         if (data.VideoModel.Variants.Count > 0)

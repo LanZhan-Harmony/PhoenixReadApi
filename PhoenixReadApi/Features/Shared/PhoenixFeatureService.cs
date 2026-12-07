@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 using System.Text.Json;
 using PhoenixReadApi.Internal.Infrastructure.Http;
@@ -14,6 +15,11 @@ using Drama = PhoenixReadApi.Drama;
 /// </summary>
 internal abstract class PhoenixFeatureService(PhoenixReadClientRuntime runtime)
 {
+    private static readonly SearchValues<char> InvalidSessionIdChars = SearchValues.Create([
+        '\r',
+        '\n',
+        '\0',
+    ]);
     protected PhoenixReadClientRuntime Runtime { get; } = runtime;
 
     protected PhoenixReadApiOptions _options => Runtime.Options;
@@ -45,9 +51,7 @@ internal abstract class PhoenixFeatureService(PhoenixReadClientRuntime runtime)
             _ => throw new ArgumentException("该分类不支持 App 推荐接口。", nameof(category)),
         };
 
-    protected static (string Genre, string Scene, string Category) CategoryInfo(
-        DramaType type
-    ) =>
+    protected static (string Genre, string Scene, string Category) CategoryInfo(DramaType type) =>
         type switch
         {
             DramaType.LiveDrama => ("short_play", "default", "真人剧"),
@@ -70,7 +74,7 @@ internal abstract class PhoenixFeatureService(PhoenixReadClientRuntime runtime)
         if (
             query.Offset is < 0 or > 1_000_000
             || query.SessionId.Length > 4096
-            || query.SessionId.Any(static c => c is '\r' or '\n' or '\0')
+            || query.SessionId.AsSpan().ContainsAny(InvalidSessionIdChars)
             || query.Seen.Count > 540
         )
         {
@@ -138,9 +142,18 @@ internal abstract class PhoenixFeatureService(PhoenixReadClientRuntime runtime)
     protected static string NormalizeKeyword(string value)
     {
         value = (value ?? string.Empty).Normalize(NormalizationForm.FormKC).Trim();
-        if (value.Length == 0 || value.EnumerateRunes().Count() > 80 || value.Any(char.IsControl))
+        if (value.Length == 0)
         {
             throw new ArgumentException("请输入 1 至 80 个字符的搜索词。", nameof(value));
+        }
+
+        int runeCount = 0;
+        foreach (Rune rune in value.EnumerateRunes())
+        {
+            if (Rune.IsControl(rune) || ++runeCount > 80)
+            {
+                throw new ArgumentException("请输入 1 至 80 个字符的搜索词。", nameof(value));
+            }
         }
 
         return value;

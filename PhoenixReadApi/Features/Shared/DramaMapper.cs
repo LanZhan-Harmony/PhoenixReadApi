@@ -182,8 +182,8 @@ internal static class DramaMapper
 
     internal static string ResolveCover(DramaDto value)
     {
-        var detail = value.VideoDetail;
-        var albumInfo = value.AlbumInfo;
+        DramaVideoDetailDto? detail = value.VideoDetail;
+        DramaAlbumInfoDto? albumInfo = value.AlbumInfo;
         return ValueNormalizer.First(
             value.SeriesCover,
             value.Cover,
@@ -833,8 +833,7 @@ internal static class DramaMapper
             return explicitHeat;
         }
 
-        return ExtractHeatFromRecTags(data.RecTags)
-            is { Length: > 0 } outerHeat
+        return ExtractHeatFromRecTags(data.RecTags) is { Length: > 0 } outerHeat
             ? outerHeat
             : ExtractHeatFromRecTags(data.VideoDetail?.RecTags);
     }
@@ -912,8 +911,7 @@ internal static class DramaMapper
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.RoundtripKind,
                 out DateTimeOffset parsedDate
-            )
-            && parsedDate.Year is >= 2000 and <= 2100
+            ) && parsedDate.Year is >= 2000 and <= 2100
         )
         {
             return parsedDate.ToUnixTimeSeconds();
@@ -933,7 +931,9 @@ internal static class DramaMapper
         }
 
         foreach (
-            DramaSubtitleDto item in (data.Subtitles ?? []).Concat(data.VideoDetail?.Subtitles ?? [])
+            DramaSubtitleDto item in (data.Subtitles ?? []).Concat(
+                data.VideoDetail?.Subtitles ?? []
+            )
         )
         {
             string label = item.Content ?? string.Empty;

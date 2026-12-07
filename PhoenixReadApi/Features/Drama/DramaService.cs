@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using PhoenixReadApi.Internal.Contracts.App;
@@ -16,13 +17,14 @@ using PhoenixReadApi.Internal.Serialization;
 namespace PhoenixReadApi.Internal.Features.Drama;
 
 using Drama = PhoenixReadApi.Drama;
-using Post = PhoenixReadApi.Post;
 using User = PhoenixReadApi.User;
 
 /// <summary>加载详情、校验分集归属，并缓存已完成的结果。</summary>
 internal sealed partial class DramaService : PhoenixFeatureService
 {
     private static readonly TimeSpan CacheLifetime = TimeSpan.FromMinutes(5);
+    private static readonly char[] BookTagSeparators = [',', '，', ' ', ';'];
+    private static readonly char[] NovelTagSeparators = [',', '，', ' '];
     private readonly Lock _stateLock = new();
     private readonly Dictionary<string, CachedValue<DramaDetails>> _cache =
     [
@@ -545,7 +547,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
         {
             tags.AddRange(
                 item.Tags.Split(
-                    [',', '，', ' ', ';'],
+                    BookTagSeparators,
                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
                 )
             );
@@ -562,8 +564,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
             Score = ValueNormalizer.Score(score),
             EpisodeCount = Math.Max(0, episodeCount),
             Tags = [.. tags.Distinct(StringComparer.Ordinal)],
-            IsAiGenerated =
-                item.AiUsageType > 0 || !string.IsNullOrWhiteSpace(item.AiLogoImageUrl),
+            IsAiGenerated = item.AiUsageType > 0 || !string.IsNullOrWhiteSpace(item.AiLogoImageUrl),
         };
     }
 
@@ -1050,13 +1051,10 @@ internal sealed partial class DramaService : PhoenixFeatureService
 
         IReadOnlyList<string> tags = string.IsNullOrWhiteSpace(info.Tags)
             ? []
-            :
-            [
-                .. info.Tags.Split(
-                    [',', '，', ' '],
-                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
-                ),
-            ];
+            : info.Tags.Split(
+                NovelTagSeparators,
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
+            );
 
         return new Novel
         {
@@ -1089,7 +1087,10 @@ internal sealed partial class DramaService : PhoenixFeatureService
             string id = raw.Trim();
             if (!ValueNormalizer.IsNumericId(id))
             {
-                throw new ArgumentException($"预告视频 ID '{raw}' 必须是数字。", nameof(trailerVideoIds));
+                throw new ArgumentException(
+                    $"预告视频 ID '{raw}' 必须是数字。",
+                    nameof(trailerVideoIds)
+                );
             }
 
             if (seen.Add(id))
@@ -1104,24 +1105,28 @@ internal sealed partial class DramaService : PhoenixFeatureService
         }
 
         const int batchSize = 10;
-        List<ShortVideo> results = [];
+        List<ShortVideo> results = new(normalizedIds.Count);
         for (int i = 0; i < normalizedIds.Count; i += batchSize)
         {
             int take = Math.Min(batchSize, normalizedIds.Count - i);
-            List<string> batch = normalizedIds.GetRange(i, take);
+            string seriesIds = string.Join(
+                ',',
+                CollectionsMarshal.AsSpan(normalizedIds).Slice(i, take)
+            );
 
             AppResponse<Dictionary<string, DramaDto>> response = await _appTransport
                 .PostAsync<AppMultiVideoDetailPayload, Dictionary<string, DramaDto>>(
                     "/novel/player/multi_video_detail/player/v1",
-                    new AppMultiVideoDetailPayload { SeriesId = string.Join(',', batch) },
+                    new AppMultiVideoDetailPayload { SeriesId = seriesIds },
                     commentRequest: false,
                     cancellationToken
                 )
                 .ConfigureAwait(false);
 
             Dictionary<string, DramaDto> map = response.Data ?? [];
-            foreach (string id in batch)
+            for (int j = 0; j < take; j++)
             {
+                string id = normalizedIds[i + j];
                 if (!map.TryGetValue(id, out DramaDto? dto) || dto is null)
                 {
                     continue;
@@ -1139,7 +1144,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
         string id = ValueNormalizer.First(dto.SeriesId, dto.SeriesIdNumber, fallbackId);
         string videoId = ValueNormalizer.First(
             dto.VideoId,
-            dto.VideoList.FirstOrDefault()?.VideoId,
+            dto.VideoList.Count > 0 ? dto.VideoList[0]?.VideoId : null,
             id
         );
         long createdAt = long.TryParse(
@@ -1153,30 +1158,25 @@ internal sealed partial class DramaService : PhoenixFeatureService
         long playCount = ValueNormalizer.Heat(
             ValueNormalizer.First(dto.SeriesPlayCount, dto.PlayCount)
         );
-        User author =
-            dto.UgcUserInfo is not null
-                ? new User
-                {
-                    Id = ValueNormalizer.First(
-                        dto.UgcUserInfo.UserId,
-                        dto.UgcUserInfo.BaseInfo?.UserId
-                    ),
-                    Name = dto.UgcUserInfo.BaseInfo?.Name ?? string.Empty,
-                    Introduction = dto.UgcUserInfo.BaseInfo?.Description ?? string.Empty,
-                    AvatarUrl = dto.UgcUserInfo.BaseInfo?.AvatarUrl ?? string.Empty,
-                }
-                : new User();
+        User author = dto.UgcUserInfo is not null
+            ? new User
+            {
+                Id = ValueNormalizer.First(
+                    dto.UgcUserInfo.UserId,
+                    dto.UgcUserInfo.BaseInfo?.UserId
+                ),
+                Name = dto.UgcUserInfo.BaseInfo?.Name ?? string.Empty,
+                Introduction = dto.UgcUserInfo.BaseInfo?.Description ?? string.Empty,
+                AvatarUrl = dto.UgcUserInfo.BaseInfo?.AvatarUrl ?? string.Empty,
+            }
+            : new User();
 
         return new ShortVideo
         {
             Id = id,
             VideoId = videoId,
             Title = ValueNormalizer.First(dto.SeriesTitle, dto.Title, dto.SeriesName),
-            Description = ValueNormalizer.First(
-                dto.SeriesIntro,
-                dto.VideoDescription,
-                dto.Intro
-            ),
+            Description = ValueNormalizer.First(dto.SeriesIntro, dto.VideoDescription, dto.Intro),
             CoverUrl = DramaMapper.ResolveCover(dto),
             DurationSeconds = Math.Max(0, dto.DurationSeconds),
             Author = author,
@@ -1185,8 +1185,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
             LikeCount = Math.Max(0, dto.DiggCount),
             FavoriteCount = Math.Max(0, dto.FollowedCount),
             PlayCount = Math.Max(0, playCount),
-            IsAiGenerated =
-                dto.AiUsageType > 0 || !string.IsNullOrWhiteSpace(dto.AiLogoImageUrl),
+            IsAiGenerated = dto.AiUsageType > 0 || !string.IsNullOrWhiteSpace(dto.AiLogoImageUrl),
         };
     }
 

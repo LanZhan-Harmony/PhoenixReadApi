@@ -973,10 +973,9 @@ internal sealed class PhoenixReadAppTransport
         request.Headers.TryAddWithoutValidation("x-medusa", h.Medusa);
         if (body.Length > 0)
         {
-            request.Headers.TryAddWithoutValidation(
-                "x-ss-stub",
-                Convert.ToHexString(System.Security.Cryptography.MD5.HashData(body))
-            );
+            Span<byte> bodyHash = stackalloc byte[16];
+            System.Security.Cryptography.MD5.HashData(body, bodyHash);
+            request.Headers.TryAddWithoutValidation("x-ss-stub", Convert.ToHexString(bodyHash));
         }
         return true;
     }
