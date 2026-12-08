@@ -168,7 +168,8 @@ internal sealed class AppAlbumSeasonItemDto
     public string AiLogoImageUrl { get; init; } = string.Empty;
 
     [JsonIgnore]
-    public string EffectiveSeriesId => !string.IsNullOrWhiteSpace(SeriesIdStr) ? SeriesIdStr : SeriesId;
+    public string EffectiveSeriesId =>
+        !string.IsNullOrWhiteSpace(SeriesIdStr) ? SeriesIdStr : SeriesId;
 
     [JsonIgnore]
     public int EffectiveSeriesStatus => SeriesStatus != 0 ? SeriesStatus : Status;

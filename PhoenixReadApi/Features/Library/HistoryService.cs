@@ -154,7 +154,8 @@ internal sealed class HistoryService : LibraryServiceBase
                 cancellationToken
             )
             .ConfigureAwait(false);
-        List<HistoryItem<BookHistoryItem>> items = data.Items.Count > 0 ? new(data.Items.Count) : [];
+        List<HistoryItem<BookHistoryItem>> items =
+            data.Items.Count > 0 ? new(data.Items.Count) : [];
         foreach (AppHistoryItem raw in data.Items)
         {
             if (raw is null)
@@ -168,11 +169,34 @@ internal sealed class HistoryService : LibraryServiceBase
                 continue;
             }
 
-            string title = ValueNormalizer.First(raw.BookName, raw.Title, raw.Video?.Title ?? string.Empty);
-            string cover = ValueNormalizer.First(raw.ThumbUrl, raw.CoverUrl, raw.Video?.CoverUrl ?? string.Empty);
-            BookHistoryItem target = raw.GenreType == 110
-                ? new BookHistoryItem(new Comic { Id = id, Title = title, CoverUrl = cover })
-                : new BookHistoryItem(new Novel { Id = id, Title = title, CoverUrl = cover });
+            string title = ValueNormalizer.First(
+                raw.BookName,
+                raw.Title,
+                raw.Video?.Title ?? string.Empty
+            );
+            string cover = ValueNormalizer.First(
+                raw.ThumbUrl,
+                raw.CoverUrl,
+                raw.Video?.CoverUrl ?? string.Empty
+            );
+            BookHistoryItem target =
+                raw.GenreType == 110
+                    ? new BookHistoryItem(
+                        new Comic
+                        {
+                            Id = id,
+                            Title = title,
+                            CoverUrl = cover,
+                        }
+                    )
+                    : new BookHistoryItem(
+                        new Novel
+                        {
+                            Id = id,
+                            Title = title,
+                            CoverUrl = cover,
+                        }
+                    );
 
             items.Add(MapHistoryItem(raw, target, videoId: string.Empty, episodeNumber: 0));
         }
@@ -374,18 +398,17 @@ internal sealed class HistoryService : LibraryServiceBase
         AppReadProgressGetPayload payload = new() { BookIds = bookIds };
         byte[] body = JsonAotSerializer.SerializeToUtf8Bytes(payload);
         string rawJson = await _appTransport
-            .PostRawStringAsync(
-                "/reading/bookapi/read_progress/get/v",
-                body,
-                cancellationToken
-            )
+            .PostRawStringAsync("/reading/bookapi/read_progress/get/v", body, cancellationToken)
             .ConfigureAwait(false);
         AppReadProgressGetData? response = JsonAotSerializer.Deserialize<AppReadProgressGetData>(
             rawJson
         );
         if (response is null)
         {
-            throw new PhoenixReadApiResponseException("进度查询响应解析失败。", "read_progress_get");
+            throw new PhoenixReadApiResponseException(
+                "进度查询响应解析失败。",
+                "read_progress_get"
+            );
         }
 
         if (response.Code != 0)

@@ -140,7 +140,7 @@ public sealed class EnumCoverageTests
         ShortDramaLeaderboardPage allRecommend =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
                 type: ShortDramaLeaderboardType.Recommend,
-                channel: ShortDramaLeaderboardChannel.All,
+                channel: AudienceChannel.All,
                 offset: 0,
                 cancellationToken: timeout.Token
             );
@@ -153,7 +153,7 @@ public sealed class EnumCoverageTests
         ShortDramaLeaderboardPage femaleHotPlay =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
                 type: ShortDramaLeaderboardType.HotPlay,
-                channel: ShortDramaLeaderboardChannel.Female,
+                channel: AudienceChannel.Female,
                 offset: 0,
                 cancellationToken: timeout.Token
             );
@@ -165,7 +165,7 @@ public sealed class EnumCoverageTests
         ShortDramaLeaderboardPage maleHotPlay =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
                 type: ShortDramaLeaderboardType.HotPlay,
-                channel: ShortDramaLeaderboardChannel.Male,
+                channel: AudienceChannel.Male,
                 offset: 0,
                 cancellationToken: timeout.Token
             );
@@ -177,7 +177,7 @@ public sealed class EnumCoverageTests
         ShortDramaLeaderboardPage newReleasePage =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
                 type: ShortDramaLeaderboardType.NewRelease,
-                channel: ShortDramaLeaderboardChannel.All,
+                channel: AudienceChannel.All,
                 offset: 0,
                 cancellationToken: timeout.Token
             );
@@ -189,7 +189,7 @@ public sealed class EnumCoverageTests
         ShortDramaLeaderboardPage hotSearchPage =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
                 type: ShortDramaLeaderboardType.HotSearch,
-                channel: ShortDramaLeaderboardChannel.All,
+                channel: AudienceChannel.All,
                 offset: 0,
                 cancellationToken: timeout.Token
             );
@@ -206,21 +206,21 @@ public sealed class EnumCoverageTests
         ShortDramaLeaderboardPage femaleHotPlay =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
                 type: ShortDramaLeaderboardType.HotPlay,
-                channel: ShortDramaLeaderboardChannel.Female,
+                channel: AudienceChannel.Female,
                 offset: 0,
                 cancellationToken: timeout.Token
             );
         ShortDramaLeaderboardPage maleHotPlay =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
                 type: ShortDramaLeaderboardType.HotPlay,
-                channel: ShortDramaLeaderboardChannel.Male,
+                channel: AudienceChannel.Male,
                 offset: 0,
                 cancellationToken: timeout.Token
             );
         ShortDramaLeaderboardPage recommend =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
                 type: ShortDramaLeaderboardType.Recommend,
-                channel: ShortDramaLeaderboardChannel.All,
+                channel: AudienceChannel.All,
                 offset: 0,
                 cancellationToken: timeout.Token
             );

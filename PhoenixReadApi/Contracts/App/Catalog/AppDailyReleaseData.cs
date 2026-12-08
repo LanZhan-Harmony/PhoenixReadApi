@@ -84,6 +84,10 @@ internal sealed class AppDailyReleaseItemDto
     [JsonPropertyName("categories")]
     public IReadOnlyList<string> Categories { get; init; } = [];
 
+    [JsonPropertyName("schema")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Schema { get; init; } = string.Empty;
+
     [JsonPropertyName("subscribe_data")]
     public AppDailyReleaseSubscribeDataDto? SubscribeData { get; init; }
 }

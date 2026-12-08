@@ -398,7 +398,9 @@ internal sealed class CommentService : PhoenixFeatureService
         return await LoadRepliesInternalAsync(
                 commentId: commentId,
                 groupId: isEpisode ? normalizedVideoId : normalizedDramaId,
-                bookId: normalizedDramaId.Length > 0 ? normalizedDramaId : (isEpisode ? normalizedVideoId : string.Empty),
+                bookId: normalizedDramaId.Length > 0
+                    ? normalizedDramaId
+                    : (isEpisode ? normalizedVideoId : string.Empty),
                 commentSource: isEpisode ? 504 : 501,
                 serverChannel: isEpisode ? 18 : 34,
                 groupType: isEpisode ? 30 : 1,
@@ -606,10 +608,7 @@ internal sealed class CommentService : PhoenixFeatureService
     {
         if (offsetMs < 0)
         {
-            throw new ArgumentOutOfRangeException(
-                nameof(offsetMs),
-                "弹幕时间偏移不能为负数。"
-            );
+            throw new ArgumentOutOfRangeException(nameof(offsetMs), "弹幕时间偏移不能为负数。");
         }
 
         string normalizedText = NormalizeText(text);
@@ -638,10 +637,7 @@ internal sealed class CommentService : PhoenixFeatureService
         text = NormalizeText(text);
         if (offsetMs < 0)
         {
-            throw new ArgumentOutOfRangeException(
-                nameof(offsetMs),
-                "弹幕时间偏移不能为负数。"
-            );
+            throw new ArgumentOutOfRangeException(nameof(offsetMs), "弹幕时间偏移不能为负数。");
         }
 
         AppResponse<AppCommentAddData> response = await _appTransport
@@ -1236,7 +1232,10 @@ internal sealed class CommentService : PhoenixFeatureService
             )
             .ConfigureAwait(false);
         AppCommentListData data = response.Data
-            ?? throw new PhoenixReadApiResponseException("剧评接口未返回有效数据。", "drama-reviews");
+            ?? throw new PhoenixReadApiResponseException(
+                "剧评接口未返回有效数据。",
+                "drama-reviews"
+            );
 
         List<DramaReview> items = [];
         HashSet<string> seen = [with(StringComparer.Ordinal)];
@@ -1337,7 +1336,8 @@ internal sealed class CommentService : PhoenixFeatureService
         {
             SummaryId = aiSummary.SummaryId,
             OverallSummary = aiSummary.OverallSummary,
-            Items = [
+            Items =
+            [
                 .. (aiSummary.Items ?? [])
                     .Where(static item => item is not null)
                     .Select(static item => new DramaReviewAiSummaryItem

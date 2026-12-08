@@ -375,30 +375,37 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(media[0].Height).IsEqualTo(1080);
         await Assert.That(requests.Count >= 2).IsTrue();
         await Assert.That(requests[0].Path.Contains("/novel/player/video_model/v1/")).IsTrue();
-        await Assert.That(requests[^1].Path.Contains("/novel/player/multi_video_model/player/v1")).IsTrue();
-        await Assert.That(requests[^1].Body.Contains("\"1001\":[\"7706480476139031576\"]")).IsTrue();
+        await Assert
+            .That(requests[^1].Path.Contains("/novel/player/multi_video_model/player/v1"))
+            .IsTrue();
+        await Assert
+            .That(requests[^1].Body.Contains("\"1001\":[\"7706480476139031576\"]"))
+            .IsTrue();
         await Assert.That(requests[^1].Body.Contains("\"dr_scene\":\"player\"")).IsTrue();
     }
 
     [Test, NotInParallel("phoenix-read-api")]
     public async Task TestResolveShortVideoMediaAsync_LiveAlbumAndStandalone()
     {
-        using CancellationTokenSource timeout = PhoenixReadApi.Tests.Common.SharedScenario.CreateTimeout();
+        using CancellationTokenSource timeout =
+            PhoenixReadApi.Tests.Common.SharedScenario.CreateTimeout();
 
-        IReadOnlyList<PlaybackMedia> albumShortMedia = await PhoenixReadApi.Tests.Common.SharedScenario.Client.ResolveShortVideoMediaAsync(
-            "7706480476139031576",
-            timeout.Token
-        );
+        IReadOnlyList<PlaybackMedia> albumShortMedia =
+            await PhoenixReadApi.Tests.Common.SharedScenario.Client.ResolveShortVideoMediaAsync(
+                "7706480476139031576",
+                timeout.Token
+            );
         await Assert.That(albumShortMedia.Count > 0).IsTrue();
         foreach (PlaybackMedia media in albumShortMedia)
         {
             await PhoenixReadApi.Tests.Common.SharedScenario.AssertValidPlaybackMedia(media);
         }
 
-        IReadOnlyList<PlaybackMedia> standaloneShortMedia = await PhoenixReadApi.Tests.Common.SharedScenario.Client.ResolveShortVideoMediaAsync(
-            "7602144106122333246",
-            timeout.Token
-        );
+        IReadOnlyList<PlaybackMedia> standaloneShortMedia =
+            await PhoenixReadApi.Tests.Common.SharedScenario.Client.ResolveShortVideoMediaAsync(
+                "7602144106122333246",
+                timeout.Token
+            );
         await Assert.That(standaloneShortMedia.Count > 0).IsTrue();
         foreach (PlaybackMedia media in standaloneShortMedia)
         {
@@ -486,8 +493,12 @@ public sealed class AlbumAndShortVideoTests
 
         var bookPage = await client.GetBookHistoryAsync();
         await Assert.That(bookPage.Items.Count).IsEqualTo(2);
-        await Assert.That((bookPage.Items[0].Target.Value as Novel)?.Id).IsEqualTo("7486750519621323800");
-        await Assert.That((bookPage.Items[1].Target.Value as Comic)?.Id).IsEqualTo("7680864609909083198");
+        await Assert
+            .That((bookPage.Items[0].Target.Value as Novel)?.Id)
+            .IsEqualTo("7486750519621323800");
+        await Assert
+            .That((bookPage.Items[1].Target.Value as Comic)?.Id)
+            .IsEqualTo("7680864609909083198");
 
         var audioPage = await client.GetAudiobookHistoryAsync();
         await Assert.That(audioPage.Items.Count).IsEqualTo(1);
@@ -600,10 +611,7 @@ public sealed class AlbumAndShortVideoTests
         await client.DeleteCommentAsync(svTarget, "7712448761013797694");
 
         CommentTarget postTarget = CommentTarget.FromPost("7491964240782246425");
-        Comment sendPostComment = await client.SendCommentAsync(
-            postTarget,
-            "post cmt"
-        );
+        Comment sendPostComment = await client.SendCommentAsync(postTarget, "post cmt");
         await Assert.That(sendPostComment.Id).IsEqualTo("7712448761013797694");
 
         CommentReply sendPostReply = await client.SendCommentReplyAsync(
@@ -1200,13 +1208,19 @@ public sealed class AlbumAndShortVideoTests
         SearchPage<BookSearchItem> books = await client.SearchBooksAsync("请君入我怀");
         await Assert.That(books.Items.Count).IsEqualTo(3);
         await Assert.That((books.Items[0].Value as Novel)?.Id).IsEqualTo("7181811308424072249");
-        await Assert.That((books.Items[0].Value as Novel)?.Status).IsEqualTo(NovelCreationStatus.Completed);
+        await Assert
+            .That((books.Items[0].Value as Novel)?.Status)
+            .IsEqualTo(NovelCreationStatus.Completed);
         await Assert.That((books.Items[0].Value as Novel)?.StatusText).IsEqualTo("已完结");
         await Assert.That((books.Items[1].Value as Comic)?.Id).IsEqualTo("7680864609909083198");
-        await Assert.That((books.Items[1].Value as Comic)?.Status).IsEqualTo(NovelCreationStatus.Ongoing);
+        await Assert
+            .That((books.Items[1].Value as Comic)?.Status)
+            .IsEqualTo(NovelCreationStatus.Ongoing);
         await Assert.That((books.Items[1].Value as Comic)?.StatusText).IsEqualTo("连载中");
         await Assert.That((books.Items[2].Value as Audiobook)?.Id).IsEqualTo("7259706204455373885");
-        await Assert.That((books.Items[2].Value as Audiobook)?.Status).IsEqualTo(NovelCreationStatus.Completed);
+        await Assert
+            .That((books.Items[2].Value as Audiobook)?.Status)
+            .IsEqualTo(NovelCreationStatus.Completed);
         await Assert.That((books.Items[2].Value as Audiobook)?.StatusText).IsEqualTo("已完结");
 
         IReadOnlyList<Novel> novelFavs = await client.GetNovelFavoritesAsync();
@@ -1216,12 +1230,10 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(comicFavs.Count).IsEqualTo(1);
         await Assert.That(comicFavs[0].Id).IsEqualTo("7680864609909083198");
 
-        IReadOnlyList<ProgressRecord> records = await client.GetProgressAsync(
-            [
-                ProgressQuery.FromNovel("7414011485757639704"),
-                ProgressQuery.FromVideoAlbum("7706480483017690137"),
-            ]
-        );
+        IReadOnlyList<ProgressRecord> records = await client.GetProgressAsync([
+            ProgressQuery.FromNovel("7414011485757639704"),
+            ProgressQuery.FromVideoAlbum("7706480483017690137"),
+        ]);
         await Assert.That(capturedProgressGetBody).Contains("\"0\":[7414011485757639704]");
         await Assert.That(capturedProgressGetBody).Contains("\"3\":[7706480483017690137]");
         await Assert.That(records.Count).IsEqualTo(2);
@@ -1416,19 +1428,33 @@ public sealed class AlbumAndShortVideoTests
 
         LikePage likes = await client.GetLikesAsync();
         await Assert.That(likes.Items.Count).IsEqualTo(4);
-        await Assert.That((likes.Items[0].Target.Value as VideoAlbum)?.Id).IsEqualTo("7706480483017690137");
+        await Assert
+            .That((likes.Items[0].Target.Value as VideoAlbum)?.Id)
+            .IsEqualTo("7706480483017690137");
         await Assert.That(likes.Items[0].VideoId).IsEqualTo("7706480472527752216");
-        await Assert.That((likes.Items[0].Target.Value as VideoAlbum)?.Author.Name).IsEqualTo("大橘AIGC");
-        await Assert.That((likes.Items[1].Target.Value as ShortVideo)?.Id).IsEqualTo("7666132887825042494");
-        await Assert.That((likes.Items[2].Target.Value as Drama)?.Id).IsEqualTo("7484566994277125145");
+        await Assert
+            .That((likes.Items[0].Target.Value as VideoAlbum)?.Author.Name)
+            .IsEqualTo("大橘AIGC");
+        await Assert
+            .That((likes.Items[1].Target.Value as ShortVideo)?.Id)
+            .IsEqualTo("7666132887825042494");
+        await Assert
+            .That((likes.Items[2].Target.Value as Drama)?.Id)
+            .IsEqualTo("7484566994277125145");
         await Assert.That(likes.Items[2].VideoId).IsEqualTo("7484637255500319769");
         await Assert.That(likes.Items[2].Episode).IsEqualTo(5);
         await Assert.That(likes.Items[2].LikedAtUnixMilliseconds).IsEqualTo(1795085785000);
-        await Assert.That((likes.Items[3].Target.Value as Post)?.Id).IsEqualTo("7684461338474578456");
+        await Assert
+            .That((likes.Items[3].Target.Value as Post)?.Id)
+            .IsEqualTo("7684461338474578456");
 
-        IReadOnlyList<RelatedWorkItem> related = await client.GetDramaRelatedWorksAsync("7710882919933283352");
+        IReadOnlyList<RelatedWorkItem> related = await client.GetDramaRelatedWorksAsync(
+            "7710882919933283352"
+        );
         await Assert.That(related.Count).IsEqualTo(1);
-        await Assert.That((related[0].Value as Drama)?.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Upcoming);
+        await Assert
+            .That((related[0].Value as Drama)?.ReleaseStatus)
+            .IsEqualTo(DramaReleaseStatus.Upcoming);
     }
 
     [Test]
@@ -1507,10 +1533,14 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(dramas.Items[1].Id).IsEqualTo("7704532495357725721");
         await Assert.That(dramas.Items[2].Id).IsEqualTo("7638480377572510745");
 
-        SearchPage<ComprehensiveSearchItem> comp = await client.SearchComprehensiveAsync("持械入宋：第十二季");
+        SearchPage<ComprehensiveSearchItem> comp = await client.SearchComprehensiveAsync(
+            "持械入宋：第十二季"
+        );
         await Assert.That(comp.Items.Count).IsEqualTo(3);
         await Assert.That((comp.Items[0].Value as Drama)?.Id).IsEqualTo("7708627749404953624");
-        await Assert.That((comp.Items[0].Value as Drama)?.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Upcoming);
+        await Assert
+            .That((comp.Items[0].Value as Drama)?.ReleaseStatus)
+            .IsEqualTo(DramaReleaseStatus.Upcoming);
     }
 
     [Test]
@@ -1640,24 +1670,28 @@ public sealed class AlbumAndShortVideoTests
               "message": "success",
               "data": {
                 "7600000000000000101": {
-                  "series_id": "7600000000000000101",
-                  "series_title": "屠龙预告1",
-                  "series_intro": "预告简介1",
-                  "series_cover": "https://example.com/t1.jpg",
-                  "digg_cnt": 120,
-                  "followed_cnt": 30,
-                  "play_cnt": 5000,
-                  "ai_usage_type": 1,
-                  "duration": 18,
-                  "video_id": "v_trailer_1",
-                  "video_model": "{\"video_list\":[{\"main_url\":\"https://cdn.example.com/t1.mp4\",\"video_meta\":{\"definition\":\"720p\",\"vwidth\":720,\"vheight\":1280}}]}"
+                  "video_data": {
+                    "series_id": "7600000000000000101",
+                    "series_title": "屠龙预告1",
+                    "series_intro": "预告简介1",
+                    "series_cover": "https://example.com/t1.jpg",
+                    "digg_cnt": 120,
+                    "followed_cnt": 30,
+                    "series_play_cnt": 5000,
+                    "ai_usage_type": 1,
+                    "duration": 18,
+                    "video_id": "v_trailer_1",
+                    "video_model": "{\"video_list\":[{\"main_url\":\"https://cdn.example.com/t1.mp4\",\"video_meta\":{\"definition\":\"720p\",\"vwidth\":720,\"vheight\":1280}}]}"
+                  }
                 },
                 "7600000000000000102": {
-                  "series_id": "7600000000000000102",
-                  "series_title": "屠龙预告2",
-                  "series_cover": "https://example.com/t2.jpg",
-                  "duration": 25,
-                  "video_id": "v_trailer_2"
+                  "video_data": {
+                    "series_id": "7600000000000000102",
+                    "series_title": "屠龙预告2",
+                    "series_cover": "https://example.com/t2.jpg",
+                    "duration": 25,
+                    "video_id": "v_trailer_2"
+                  }
                 }
               }
             }
@@ -1774,13 +1808,17 @@ public sealed class AlbumAndShortVideoTests
             ShareTarget.FromDrama("7484566994277125145", "7484637255605160985", title: "请君入我怀")
         );
         await Assert.That(dramaShare.Title).IsEqualTo("请君入我怀");
-        await Assert.That(dramaShare.ShortUrl).IsEqualTo("https://novelquickapp.com/s/1C4h5IdtFws/");
+        await Assert
+            .That(dramaShare.ShortUrl)
+            .IsEqualTo("https://novelquickapp.com/s/1C4h5IdtFws/");
         await Assert.That(multiShareBodies[0].Contains("video_player_share_button")).IsTrue();
 
         ShareLink shortShare = await client.CreateShareLinkAsync(
             ShareTarget.FromShortVideo("7660085847240231998")
         );
-        await Assert.That(shortShare.ShortUrl).IsEqualTo("https://novelquickapp.com/s/9ofLD8YhfKM/");
+        await Assert
+            .That(shortShare.ShortUrl)
+            .IsEqualTo("https://novelquickapp.com/s/9ofLD8YhfKM/");
 
         ShareLink postShare = await client.CreateShareLinkAsync(
             ShareTarget.FromPost("7712163266184757785", title: "极限拉扯太上头")
@@ -1797,13 +1835,19 @@ public sealed class AlbumAndShortVideoTests
 
         ShareLinkTarget? resolvedShort = await client.ResolveShareLinkAsync(shortShare.Url);
         await Assert.That(resolvedShort?.Value is ShortVideoShareTarget).IsTrue();
-        await Assert.That(((ShortVideoShareTarget)resolvedShort!.Value.Value!).VideoId).IsEqualTo("7660085847240231998");
+        await Assert
+            .That(((ShortVideoShareTarget)resolvedShort!.Value.Value!).VideoId)
+            .IsEqualTo("7660085847240231998");
 
         ShareLinkTarget? resolvedPost = await client.ResolveShareLinkAsync(postShare.Url);
         await Assert.That(resolvedPost?.Value is PostShareTarget).IsTrue();
-        await Assert.That(((PostShareTarget)resolvedPost!.Value.Value!).PostId).IsEqualTo("7712163266184757785");
+        await Assert
+            .That(((PostShareTarget)resolvedPost!.Value.Value!).PostId)
+            .IsEqualTo("7712163266184757785");
 
-        ShareLinkTarget? unresolvedPlain = await client.ResolveShareLinkAsync("https://example.com/drama");
+        ShareLinkTarget? unresolvedPlain = await client.ResolveShareLinkAsync(
+            "https://example.com/drama"
+        );
         await Assert.That(unresolvedPlain).IsNull();
     }
 
@@ -1820,7 +1864,153 @@ public sealed class AlbumAndShortVideoTests
             "https://novelquickapp.com/s/9ofLD8YhfKM/"
         );
         await Assert.That(resolved?.Value is ShortVideoShareTarget).IsTrue();
-        await Assert.That(((ShortVideoShareTarget)resolved!.Value.Value!).VideoId).IsEqualTo("7660085847240231998");
+        await Assert
+            .That(((ShortVideoShareTarget)resolved!.Value.Value!).VideoId)
+            .IsEqualTo("7660085847240231998");
+    }
+
+    [Test]
+    public async Task TestGetDailyReleasesAsync_SupportsTypeFilterAndTrailerIds()
+    {
+        const string registerJson = """
+            {
+              "device_id": 1234567890,
+              "install_id": 9876543210,
+              "device_id_str": "1234567890",
+              "install_id_str": "9876543210"
+            }
+            """;
+
+        const string dailyJson = """
+            {
+              "code": 0,
+              "message": "success",
+              "data": {
+                "subscribe_items": [
+                  {
+                    "is_online": false,
+                    "item_id": "7700000000000000801",
+                    "name": "日历新剧",
+                    "item_desc": "简介",
+                    "cover": "https://example.com/daily.jpg",
+                    "schema": "dragon8662://videoDetail?book_id=7712707985184656408,7716125215045979161&feed_type=trailer"
+                  }
+                ],
+                "has_more": false,
+                "next_offset": 24,
+                "session_id": "daily-sess-1"
+              }
+            }
+            """;
+
+        List<string> queries = [];
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("device_register"))
+                {
+                    return registerJson;
+                }
+                if (path.Contains("/subscribe/list/"))
+                {
+                    queries.Add(Uri.UnescapeDataString(req.RequestUri?.Query ?? string.Empty));
+                }
+                return dailyJson;
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            client.GetDailyReleasesAsync(type: DramaType.AiDrama)
+        );
+
+        DailyReleasePage page = await client.GetDailyReleasesAsync(type: DramaType.LiveDrama);
+        await Assert.That(page.Items.Count).IsEqualTo(1);
+        await Assert.That(page.Items[0].Drama.TrailerVideoIds.Count).IsEqualTo(2);
+        await Assert.That(page.Items[0].Drama.TrailerVideoIds[0]).IsEqualTo("7712707985184656408");
+        await Assert
+            .That(queries[0].Contains("\"genre\":[\"shortplay\"]", StringComparison.Ordinal))
+            .IsTrue();
+    }
+
+    [Test]
+    public async Task TestGetUpcomingReservationsAsync_SupportsThreeLevelFilters()
+    {
+        const string registerJson = """
+            {
+              "device_id": 1234567890,
+              "install_id": 9876543210,
+              "device_id_str": "1234567890",
+              "install_id_str": "9876543210"
+            }
+            """;
+
+        const string reservationJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "data": {
+                "subscribe_items": [
+                  {
+                    "item_id": "7700000000000000901",
+                    "name": "末世大佬穿成豪门后妈",
+                    "schema": "dragon8662://videoDetail?book_id=7709812986474417177,7710132445223324697&feed_type=trailer"
+                  }
+                ],
+                "has_more": true,
+                "next_offset": 10
+              }
+            }
+            """;
+
+        List<string> queries = [];
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("device_register"))
+                {
+                    return registerJson;
+                }
+                if (path.Contains("/subscribe/list/"))
+                {
+                    queries.Add(Uri.UnescapeDataString(req.RequestUri?.Query ?? string.Empty));
+                }
+                return reservationJson;
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            client.GetUpcomingReservationsAsync(type: DramaType.AiDrama)
+        );
+
+        ReservationPage defaultPage = await client.GetUpcomingReservationsAsync();
+        await Assert.That(defaultPage.Items.Count).IsEqualTo(1);
+        await Assert.That(queries[0].Contains("select_items=", StringComparison.Ordinal)).IsFalse();
+
+        ReservationPage filteredPage = await client.GetUpcomingReservationsAsync(
+            offset: 0,
+            count: 10,
+            type: DramaType.MotionComic,
+            audience: AudienceChannel.Female,
+            sort: ReservationSortOrder.FastestOnline
+        );
+        await Assert.That(filteredPage.Items.Count).IsEqualTo(1);
+        await Assert
+            .That(
+                queries[1]
+                    .Contains(
+                        "\"genre\":[\"comic_series\"],\"gender\":[\"female\"],\"sort\":[\"fastest_online\"]",
+                        StringComparison.Ordinal
+                    )
+            )
+            .IsTrue();
     }
 
     private sealed class RedirectMockHandler(string redirectLocation) : HttpMessageHandler
@@ -1849,8 +2039,8 @@ public sealed class AlbumAndShortVideoTests
             {
                 if (request.Content.Headers.ContentEncoding.Contains("gzip"))
                 {
-                    byte[] compressed = await request.Content
-                        .ReadAsByteArrayAsync(cancellationToken)
+                    byte[] compressed = await request
+                        .Content.ReadAsByteArrayAsync(cancellationToken)
                         .ConfigureAwait(false);
                     using MemoryStream input = new(compressed);
                     using System.IO.Compression.GZipStream gzip = new(
@@ -1862,8 +2052,8 @@ public sealed class AlbumAndShortVideoTests
                 }
                 else
                 {
-                    body = await request.Content
-                        .ReadAsStringAsync(cancellationToken)
+                    body = await request
+                        .Content.ReadAsStringAsync(cancellationToken)
                         .ConfigureAwait(false);
                 }
             }

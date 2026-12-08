@@ -176,8 +176,8 @@ public sealed class CircleInteractionTests
             count: 10,
             cancellationToken: timeout.Token
         );
-        Post? postItem = circle.Items
-            .Select(static x => x.Value as Post)
+        Post? postItem = circle
+            .Items.Select(static x => x.Value as Post)
             .FirstOrDefault(static x => x is not null);
         if (postItem is null || postItem.Id.Length == 0)
         {
@@ -210,9 +210,7 @@ public sealed class CircleInteractionTests
         }
         catch (PhoenixReadApiException ex)
         {
-            TestContext.Current?.OutputWriter.WriteLine(
-                $"GetCommentRepliesAsync: {ex.Message}"
-            );
+            TestContext.Current?.OutputWriter.WriteLine($"GetCommentRepliesAsync: {ex.Message}");
         }
 
         if (replies is not null)

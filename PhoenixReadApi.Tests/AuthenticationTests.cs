@@ -38,7 +38,9 @@ public sealed class AuthenticationTests
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
 
         // 1. 创建扫码登录会话
-        QrCodeLoginSession qrSession = await SharedScenario.Client.CreateQrCodeLoginAsync(timeout.Token);
+        QrCodeLoginSession qrSession = await SharedScenario.Client.CreateQrCodeLoginAsync(
+            timeout.Token
+        );
 
         await Assert.That(qrSession).IsNotNull();
         await Assert.That(string.IsNullOrWhiteSpace(qrSession.Token)).IsFalse();
@@ -55,11 +57,13 @@ public sealed class AuthenticationTests
 
         await Assert.That(statusResult).IsNotNull();
         await Assert.That(Enum.IsDefined(typeof(QrCodeLoginStatus), statusResult.Status)).IsTrue();
-        await Assert.That(
-            statusResult.Status == QrCodeLoginStatus.WaitingForScan
-            || statusResult.Status == QrCodeLoginStatus.Scanned
-            || statusResult.Status == QrCodeLoginStatus.Expired
-        ).IsTrue();
+        await Assert
+            .That(
+                statusResult.Status == QrCodeLoginStatus.WaitingForScan
+                    || statusResult.Status == QrCodeLoginStatus.Scanned
+                    || statusResult.Status == QrCodeLoginStatus.Expired
+            )
+            .IsTrue();
     }
 
     [Test]
@@ -76,27 +80,35 @@ public sealed class AuthenticationTests
     public async Task TestAuthenticationValidation_Arguments()
     {
         // 空手机号验证码发送
-        await Assert.That(async () =>
-        {
-            await SharedScenario.Client.SendVerificationCodeAsync("");
-        }).Throws<ArgumentException>();
+        await Assert
+            .That(async () =>
+            {
+                await SharedScenario.Client.SendVerificationCodeAsync("");
+            })
+            .Throws<ArgumentException>();
 
         // 空手机号登录
-        await Assert.That(async () =>
-        {
-            await SharedScenario.Client.LoginAsync("", "1234");
-        }).Throws<ArgumentException>();
+        await Assert
+            .That(async () =>
+            {
+                await SharedScenario.Client.LoginAsync("", "1234");
+            })
+            .Throws<ArgumentException>();
 
         // 空验证码登录
-        await Assert.That(async () =>
-        {
-            await SharedScenario.Client.LoginAsync("13800000000", "");
-        }).Throws<ArgumentException>();
+        await Assert
+            .That(async () =>
+            {
+                await SharedScenario.Client.LoginAsync("13800000000", "");
+            })
+            .Throws<ArgumentException>();
 
         // 空 Token 扫码检查
-        await Assert.That(async () =>
-        {
-            await SharedScenario.Client.CheckQrCodeStatusAsync("");
-        }).Throws<ArgumentException>();
+        await Assert
+            .That(async () =>
+            {
+                await SharedScenario.Client.CheckQrCodeStatusAsync("");
+            })
+            .Throws<ArgumentException>();
     }
 }

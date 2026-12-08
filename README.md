@@ -227,7 +227,7 @@ foreach (DailyReleaseItem item in dailyPage.Items)
 
 // 新剧推荐专区（对应应用内今日上新/新剧专区，支持总榜/女频/男频受众筛选与流式遍历）
 NewDramaRecommendationPage newDramas = await client.GetNewDramaRecommendationsAsync(
-    channel: ShortDramaLeaderboardChannel.All,
+    channel: AudienceChannel.All,
     offset: 0,
     limit: 18,
     cancellationToken: cts.Token
@@ -242,7 +242,7 @@ foreach (Drama drama in newDramas.Items)
 // 推荐榜（Recommend）为个性化推荐流，SDK 内部会自动维持会话并自动注入历史已看排重（也可直接调用 EnumerateShortDramaLeaderboardAsync）。
 ShortDramaLeaderboardPage rankBoard = await client.GetShortDramaLeaderboardAsync(
     type: ShortDramaLeaderboardType.HotPlay,
-    channel: ShortDramaLeaderboardChannel.Female,
+    channel: AudienceChannel.Female,
     offset: 0,
     cancellationToken: cts.Token
 );

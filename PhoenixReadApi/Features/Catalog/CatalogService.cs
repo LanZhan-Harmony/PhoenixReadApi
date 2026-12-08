@@ -504,8 +504,7 @@ internal sealed class CatalogService : PhoenixFeatureService
             EpisodeCount = Math.Max(0, item.EpisodeCount),
             Remark = item.SubTitle.Trim(),
             Tags = tags,
-            IsAiGenerated =
-                item.AiUsageType > 0 || !string.IsNullOrWhiteSpace(item.AiLogoImageUrl),
+            IsAiGenerated = item.AiUsageType > 0 || !string.IsNullOrWhiteSpace(item.AiLogoImageUrl),
         };
     }
 
@@ -595,7 +594,7 @@ internal sealed class CatalogService : PhoenixFeatureService
 
     internal Task<ShortDramaLeaderboardPage> GetShortDramaLeaderboardAsync(
         ShortDramaLeaderboardType type = ShortDramaLeaderboardType.Recommend,
-        ShortDramaLeaderboardChannel channel = ShortDramaLeaderboardChannel.All,
+        AudienceChannel channel = AudienceChannel.All,
         string? genreTag = null,
         int offset = 0,
         string? sessionId = null,
@@ -804,7 +803,7 @@ internal sealed class CatalogService : PhoenixFeatureService
 
     internal async IAsyncEnumerable<Drama> EnumerateShortDramaLeaderboardAsync(
         ShortDramaLeaderboardType type = ShortDramaLeaderboardType.Recommend,
-        ShortDramaLeaderboardChannel channel = ShortDramaLeaderboardChannel.All,
+        AudienceChannel channel = AudienceChannel.All,
         string? genreTag = null,
         int maxPages = 10,
         [EnumeratorCancellation] CancellationToken cancellationToken = default
@@ -917,11 +916,11 @@ internal sealed class CatalogService : PhoenixFeatureService
             _ => "ranklist_hot_sc", // Recommend
         };
 
-    private static string? MapLeaderboardSubItem(ShortDramaLeaderboardChannel channel) =>
+    private static string? MapLeaderboardSubItem(AudienceChannel channel) =>
         channel switch
         {
-            ShortDramaLeaderboardChannel.Female => "gender_female",
-            ShortDramaLeaderboardChannel.Male => "gender_male",
+            AudienceChannel.Female => "gender_female",
+            AudienceChannel.Male => "gender_male",
             _ => null, // All => null (总榜)
         };
 
@@ -1039,7 +1038,7 @@ internal sealed class CatalogService : PhoenixFeatureService
         };
 
     internal async Task<NewDramaRecommendationPage> GetNewDramaRecommendationsAsync(
-        ShortDramaLeaderboardChannel channel = ShortDramaLeaderboardChannel.All,
+        AudienceChannel channel = AudienceChannel.All,
         int offset = 0,
         int limit = 18,
         string? sessionId = null,
@@ -1107,7 +1106,7 @@ internal sealed class CatalogService : PhoenixFeatureService
     }
 
     internal async IAsyncEnumerable<Drama> EnumerateNewDramaRecommendationsAsync(
-        ShortDramaLeaderboardChannel channel = ShortDramaLeaderboardChannel.All,
+        AudienceChannel channel = AudienceChannel.All,
         int pageSize = 18,
         int maxPages = 10,
         [EnumeratorCancellation] CancellationToken cancellationToken = default
@@ -1320,11 +1319,11 @@ internal sealed class CatalogService : PhoenixFeatureService
         };
     }
 
-    private static string MapNewDramaGender(ShortDramaLeaderboardChannel channel) =>
+    private static string MapNewDramaGender(AudienceChannel channel) =>
         channel switch
         {
-            ShortDramaLeaderboardChannel.Female => "0",
-            ShortDramaLeaderboardChannel.Male => "1",
+            AudienceChannel.Female => "0",
+            AudienceChannel.Male => "1",
             _ => "2",
         };
 }

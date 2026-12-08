@@ -43,9 +43,8 @@ public sealed partial class PhoenixReadApiClient
     /// <summary>获取通知中心当前所有的通知列表及未读统计状态。</summary>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>包含通知列表及未读总数的通知中心页面。</returns>
-    public Task<NoticePage> GetNoticesAsync(
-        CancellationToken cancellationToken = default
-    ) => _notification.GetNoticesAsync(cancellationToken);
+    public Task<NoticePage> GetNoticesAsync(CancellationToken cancellationToken = default) =>
+        _notification.GetNoticesAsync(cancellationToken);
 
     /// <summary>批量标记指定的通知为已读状态。</summary>
     /// <param name="noticeIds">要标记为已读的通知 ID 集合。</param>
@@ -59,7 +58,6 @@ public sealed partial class PhoenixReadApiClient
     /// <summary>清空通知中心的所有通知消息。</summary>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>表示异步操作的 Task。</returns>
-    public Task ClearNoticesAsync(
-        CancellationToken cancellationToken = default
-    ) => _notification.ClearNoticesAsync(cancellationToken);
+    public Task ClearNoticesAsync(CancellationToken cancellationToken = default) =>
+        _notification.ClearNoticesAsync(cancellationToken);
 }

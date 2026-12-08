@@ -24,7 +24,7 @@ internal sealed class AuthenticationService : PhoenixFeatureService
         },
         new()
         {
-            Name = "中国香港",
+            Name = "中國香港",
             Code = "852",
             Iso = "HK",
             MinLength = 8,
@@ -32,7 +32,7 @@ internal sealed class AuthenticationService : PhoenixFeatureService
         },
         new()
         {
-            Name = "中国澳门",
+            Name = "中國澳門",
             Code = "853",
             Iso = "MO",
             MinLength = 8,
@@ -40,7 +40,7 @@ internal sealed class AuthenticationService : PhoenixFeatureService
         },
         new()
         {
-            Name = "中国台湾",
+            Name = "中國台灣",
             Code = "886",
             Iso = "TW",
             MinLength = 9,
@@ -48,7 +48,7 @@ internal sealed class AuthenticationService : PhoenixFeatureService
         },
         new()
         {
-            Name = "美国",
+            Name = "USA",
             Code = "1",
             Iso = "US",
             MinLength = 10,
@@ -56,7 +56,7 @@ internal sealed class AuthenticationService : PhoenixFeatureService
         },
         new()
         {
-            Name = "加拿大",
+            Name = "Canada",
             Code = "1",
             Iso = "CA",
             MinLength = 10,
@@ -64,7 +64,7 @@ internal sealed class AuthenticationService : PhoenixFeatureService
         },
         new()
         {
-            Name = "新加坡",
+            Name = "Singapore",
             Code = "65",
             Iso = "SG",
             MinLength = 8,
@@ -72,7 +72,7 @@ internal sealed class AuthenticationService : PhoenixFeatureService
         },
         new()
         {
-            Name = "马来西亚",
+            Name = "Malaysia",
             Code = "60",
             Iso = "MY",
             MinLength = 9,
@@ -88,7 +88,7 @@ internal sealed class AuthenticationService : PhoenixFeatureService
         },
         new()
         {
-            Name = "韩国",
+            Name = "대한민국",
             Code = "82",
             Iso = "KR",
             MinLength = 9,
@@ -96,7 +96,7 @@ internal sealed class AuthenticationService : PhoenixFeatureService
         },
         new()
         {
-            Name = "英国",
+            Name = "UK",
             Code = "44",
             Iso = "GB",
             MinLength = 10,
@@ -104,7 +104,7 @@ internal sealed class AuthenticationService : PhoenixFeatureService
         },
         new()
         {
-            Name = "澳大利亚",
+            Name = "Australia",
             Code = "61",
             Iso = "AU",
             MinLength = 9,

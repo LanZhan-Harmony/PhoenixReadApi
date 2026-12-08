@@ -107,7 +107,13 @@ internal static class PhoenixReadPlaybackUrlDecoder
 
         if (raw[0] == 0xa8)
         {
-            if (raw.Length < 20 || raw[2] != 1 || raw[3] != 0 || (raw.Length - 4) % 16 != 0 || string.IsNullOrWhiteSpace(keySeed))
+            if (
+                raw.Length < 20
+                || raw[2] != 1
+                || raw[3] != 0
+                || (raw.Length - 4) % 16 != 0
+                || string.IsNullOrWhiteSpace(keySeed)
+            )
             {
                 return string.Empty;
             }

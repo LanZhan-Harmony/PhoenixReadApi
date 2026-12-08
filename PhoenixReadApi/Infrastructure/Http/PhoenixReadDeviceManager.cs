@@ -79,7 +79,8 @@ internal sealed class PhoenixReadDeviceManager
         IsRegistered = sessionStore.IsRegistered;
     }
 
-    internal static readonly string StaticAppQueryPrefix = PhoenixReadDeviceProfile.StaticAppQueryPrefix;
+    internal static readonly string StaticAppQueryPrefix =
+        PhoenixReadDeviceProfile.StaticAppQueryPrefix;
 
     internal void AppendAppQuery(StringBuilder sb)
     {
@@ -223,10 +224,19 @@ internal sealed class PhoenixReadDeviceManager
                 new("tt_data", "a"),
                 new("aid", PhoenixReadDeviceProfile.AidString),
                 new("app_name", PhoenixReadDeviceProfile.AppName),
-                new("version_code", PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)),
+                new(
+                    "version_code",
+                    PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)
+                ),
                 new("version_name", PhoenixReadDeviceProfile.VersionName),
-                new("manifest_version_code", PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)),
-                new("update_version_code", PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)),
+                new(
+                    "manifest_version_code",
+                    PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)
+                ),
+                new(
+                    "update_version_code",
+                    PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)
+                ),
                 new("channel", PhoenixReadDeviceProfile.Channel),
                 new("device_platform", PhoenixReadDeviceProfile.DevicePlatform),
                 new("os", "android"),
@@ -234,7 +244,10 @@ internal sealed class PhoenixReadDeviceManager
                 new("device_type", PhoenixReadDeviceProfile.DeviceModel),
                 new("device_brand", PhoenixReadDeviceProfile.DeviceBrand),
                 new("language", PhoenixReadDeviceProfile.Language),
-                new("os_api", PhoenixReadDeviceProfile.OsApi.ToString(CultureInfo.InvariantCulture)),
+                new(
+                    "os_api",
+                    PhoenixReadDeviceProfile.OsApi.ToString(CultureInfo.InvariantCulture)
+                ),
                 new("os_version", PhoenixReadDeviceProfile.OsVersion),
                 new("resolution", PhoenixReadDeviceProfile.Resolution),
                 new("dpi", PhoenixReadDeviceProfile.Dpi.ToString(CultureInfo.InvariantCulture)),
@@ -349,7 +362,10 @@ internal sealed class PhoenixReadDeviceManager
                 new("iid", installId),
                 new("device_platform", PhoenixReadDeviceProfile.DevicePlatform),
                 new("os", "android"),
-                new("version_code", PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)),
+                new(
+                    "version_code",
+                    PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)
+                ),
                 new("version_name", PhoenixReadDeviceProfile.VersionName),
                 new("_rticket", nowMs.ToString(CultureInfo.InvariantCulture)),
             ];

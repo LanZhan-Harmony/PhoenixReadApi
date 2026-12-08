@@ -29,7 +29,10 @@ public sealed class NewFeatureIntegrationTests
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
         TestDramaScenario scenario = await SharedScenario.GetScenarioAsync(timeout.Token);
 
-        IReadOnlyList<DramaSeason> seasons = await SharedScenario.Client.GetDramaSeasonsAsync(scenario.DramaId, timeout.Token);
+        IReadOnlyList<DramaSeason> seasons = await SharedScenario.Client.GetDramaSeasonsAsync(
+            scenario.DramaId,
+            timeout.Token
+        );
         await Assert.That(seasons).IsNotNull();
         await Assert.That(seasons.Count > 0).IsTrue();
     }
@@ -42,10 +45,11 @@ public sealed class NewFeatureIntegrationTests
 
         try
         {
-            IReadOnlyList<RelatedWorkItem> related = await SharedScenario.Client.GetDramaRelatedWorksAsync(
-                scenario.DramaId,
-                timeout.Token
-            );
+            IReadOnlyList<RelatedWorkItem> related =
+                await SharedScenario.Client.GetDramaRelatedWorksAsync(
+                    scenario.DramaId,
+                    timeout.Token
+                );
 
             await Assert.That(related).IsNotNull();
 
@@ -69,10 +73,11 @@ public sealed class NewFeatureIntegrationTests
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
 
         // 1. 获取筛选面板
-        IReadOnlyList<ShortDramaFilterGroup> rows = await SharedScenario.Client.GetShortDramaFilterPanelAsync(
-            DramaType.LiveDrama,
-            timeout.Token
-        );
+        IReadOnlyList<ShortDramaFilterGroup> rows =
+            await SharedScenario.Client.GetShortDramaFilterPanelAsync(
+                DramaType.LiveDrama,
+                timeout.Token
+            );
 
         await Assert.That(rows).IsNotNull();
         await Assert.That(rows.Count > 0).IsTrue();

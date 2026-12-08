@@ -350,12 +350,13 @@ public sealed class PlaybackSignTests
                     new PhoenixReadApi.Internal.Contracts.App.Playback.AppSinglePlaybackPayload
                     {
                         VideoId = "7484637255605160985",
-                        BizParam = new PhoenixReadApi.Internal.Contracts.App.Playback.AppSinglePlaybackBizParam
-                        {
-                            NeedAllVideoDefinition = true,
-                            VideoIdType = 0,
-                            VideoPlatform = 3,
-                        },
+                        BizParam =
+                            new PhoenixReadApi.Internal.Contracts.App.Playback.AppSinglePlaybackBizParam
+                            {
+                                NeedAllVideoDefinition = true,
+                                VideoIdType = 0,
+                                VideoPlatform = 3,
+                            },
                     }
                 )
                 : gzipBody;
@@ -375,8 +376,21 @@ public sealed class PlaybackSignTests
                 baseSec * 1000
             );
             string candUrl = $"{prefix}{ticket}{suffix}";
-            (string? khronos, string? gorgon, string? helios, string? medusa, string? argus, string? ladon, string? ssStub) =
-                PhoenixReadPlaybackSigner.SignV5(candUrl, bodyBytes, (uint)baseSec, deviceId, installId);
+            (
+                string? khronos,
+                string? gorgon,
+                string? helios,
+                string? medusa,
+                string? argus,
+                string? ladon,
+                string? ssStub
+            ) = PhoenixReadPlaybackSigner.SignV5(
+                candUrl,
+                bodyBytes,
+                (uint)baseSec,
+                deviceId,
+                installId
+            );
 
             using HttpRequestMessage req = new(HttpMethod.Post, candUrl);
             req.Headers.TryAddWithoutValidation(
@@ -446,7 +460,12 @@ public sealed class PlaybackSignTests
             using HttpRequestMessage req = new(HttpMethod.Get, tabUrl);
             req.Headers.TryAddWithoutValidation(
                 "User-Agent",
-                PhoenixReadApi.Internal.Infrastructure.Runtime.PhoenixReadDeviceProfile.PlaybackUserAgent
+                PhoenixReadApi
+                    .Internal
+                    .Infrastructure
+                    .Runtime
+                    .PhoenixReadDeviceProfile
+                    .PlaybackUserAgent
             );
             req.Headers.TryAddWithoutValidation("Accept", "application/json");
             req.Headers.TryAddWithoutValidation("x-khronos", khronos);
@@ -571,7 +590,10 @@ public sealed class PlaybackSignTests
                 if (path.Contains("/search/tab/v"))
                 {
                     searchAttempts++;
-                    if (req.Headers.TryGetValues("x-medusa", out var medusaVals) && medusaVals.Any(v => v.Length > 800))
+                    if (
+                        req.Headers.TryGetValues("x-medusa", out var medusaVals)
+                        && medusaVals.Any(v => v.Length > 800)
+                    )
                     {
                         sawNativeMedusa = true;
                         return searchSuccessJson;
@@ -605,7 +627,11 @@ public sealed class PlaybackSignTests
             Task.FromResult(
                 new HttpResponseMessage(System.Net.HttpStatusCode.OK)
                 {
-                    Content = new StringContent(responder(request), Encoding.UTF8, "application/json"),
+                    Content = new StringContent(
+                        responder(request),
+                        Encoding.UTF8,
+                        "application/json"
+                    ),
                 }
             );
     }

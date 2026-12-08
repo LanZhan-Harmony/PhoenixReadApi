@@ -58,7 +58,8 @@ internal sealed partial class PlaybackService : PhoenixFeatureService
         {
             try
             {
-                return await ResolveWebMediaAsync(dramaId, videoId, cancellationToken).ConfigureAwait(false);
+                return await ResolveWebMediaAsync(dramaId, videoId, cancellationToken)
+                    .ConfigureAwait(false);
             }
             catch (Exception webEx)
             {

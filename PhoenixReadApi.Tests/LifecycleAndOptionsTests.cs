@@ -40,23 +40,29 @@ public sealed class LifecycleAndOptionsTests
     [Test]
     public async Task TestLifecycle_NullHttpClient_ThrowsArgumentNullException()
     {
-        await Assert.That(() =>
-        {
-            _ = new PhoenixReadApiClient((HttpClient)null!);
-        }).Throws<ArgumentNullException>();
+        await Assert
+            .That(() =>
+            {
+                _ = new PhoenixReadApiClient((HttpClient)null!);
+            })
+            .Throws<ArgumentNullException>();
     }
 
     [Test]
     public async Task TestOptions_ConflictingStateFiles_ThrowsArgumentException()
     {
-        await Assert.That(() =>
-        {
-            _ = new PhoenixReadApiClient(new PhoenixReadApiOptions
+        await Assert
+            .That(() =>
             {
-                AuthenticationStateFilePath = "auth.json",
-                AnonymousStateFilePath = "anon.json",
-            });
-        }).Throws<ArgumentException>();
+                _ = new PhoenixReadApiClient(
+                    new PhoenixReadApiOptions
+                    {
+                        AuthenticationStateFilePath = "auth.json",
+                        AnonymousStateFilePath = "anon.json",
+                    }
+                );
+            })
+            .Throws<ArgumentException>();
     }
 
     [Test]

@@ -88,7 +88,7 @@ internal static partial class SampleSteps
             "GetNewDramaRecommendationsAsync",
             () =>
                 client.GetNewDramaRecommendationsAsync(
-                    ShortDramaLeaderboardChannel.All,
+                    AudienceChannel.All,
                     limit: 5,
                     cancellationToken: cancellationToken
                 )
@@ -219,10 +219,7 @@ internal static partial class SampleSteps
         );
         PrintCount("  漫剧推荐", comicDramaRecommendations?.Items.Count);
         RecommendationPage? aiDramaRecommendations = await TryAsync("GetRecommendationsAsync", () =>
-            client.GetRecommendationsAsync(
-                DramaType.AiDrama,
-                cancellationToken: cancellationToken
-            )
+            client.GetRecommendationsAsync(DramaType.AiDrama, cancellationToken: cancellationToken)
         );
         PrintCount("  AI短剧推荐", aiDramaRecommendations?.Items.Count);
     }
@@ -512,10 +509,7 @@ internal static partial class SampleSteps
             context.DramaId,
             context.VideoId,
             (drama, video) =>
-                client.CreateShareLinkAsync(
-                    ShareTarget.FromDrama(drama, video),
-                    cancellationToken
-                )
+                client.CreateShareLinkAsync(ShareTarget.FromDrama(drama, video), cancellationToken)
         );
         if (share is not null)
         {

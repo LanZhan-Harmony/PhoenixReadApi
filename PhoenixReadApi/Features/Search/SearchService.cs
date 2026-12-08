@@ -1495,7 +1495,10 @@ internal sealed partial class SearchService : PhoenixFeatureService
                 }
             }
 
-            if ((seenDramas is not null || seenAlbums is not null || seenShortVideos is not null) && cell.VideoData is { Count: > 0 })
+            if (
+                (seenDramas is not null || seenAlbums is not null || seenShortVideos is not null)
+                && cell.VideoData is { Count: > 0 }
+            )
             {
                 foreach (DramaDto video in cell.VideoData)
                 {
@@ -1524,10 +1527,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                     : 0
                             );
                             long albumHeat = ValueNormalizer.Heat(
-                                ValueNormalizer.First(
-                                    video.AlbumInfo.HotScoreText,
-                                    video.RecText
-                                )
+                                ValueNormalizer.First(video.AlbumInfo.HotScoreText, video.RecText)
                             );
                             long albumLikeCount = Math.Max(
                                 video.DiggCount,
@@ -1668,7 +1668,10 @@ internal sealed partial class SearchService : PhoenixFeatureService
                 }
             }
 
-            if ((seenAudiobooks is not null || seenNovels is not null) && cell.BookData is { Count: > 0 })
+            if (
+                (seenAudiobooks is not null || seenNovels is not null)
+                && cell.BookData is { Count: > 0 }
+            )
             {
                 foreach (AppSearchBookDto book in cell.BookData)
                 {
@@ -1689,7 +1692,8 @@ internal sealed partial class SearchService : PhoenixFeatureService
 
                     if (isAudio && (seenAudiobooks is not null || seenNovels is not null))
                     {
-                        bool addedAudio = seenAudiobooks is not null && seenAudiobooks.Add(book.BookId);
+                        bool addedAudio =
+                            seenAudiobooks is not null && seenAudiobooks.Add(book.BookId);
                         bool addedBook = seenNovels is not null && seenNovels.Add(book.BookId);
                         if (addedAudio || addedBook)
                         {
@@ -1946,12 +1950,13 @@ internal sealed partial class SearchService : PhoenixFeatureService
             return null;
         }
 
-        string onlineDate = item.SchedulePublishTime > 0
-            ? DateTimeOffset
-                .FromUnixTimeSeconds(item.SchedulePublishTime)
-                .ToLocalTime()
-                .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-            : string.Empty;
+        string onlineDate =
+            item.SchedulePublishTime > 0
+                ? DateTimeOffset
+                    .FromUnixTimeSeconds(item.SchedulePublishTime)
+                    .ToLocalTime()
+                    .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                : string.Empty;
 
         return new Drama
         {

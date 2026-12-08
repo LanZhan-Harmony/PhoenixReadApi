@@ -156,7 +156,10 @@ internal sealed class PhoenixReadPassportTransport
             new("channel", PhoenixReadDeviceProfile.Channel),
             new("aid", PhoenixReadDeviceProfile.AidString),
             new("app_name", PhoenixReadDeviceProfile.AppName),
-            new("version_code", PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)),
+            new(
+                "version_code",
+                PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)
+            ),
             new("version_name", PhoenixReadDeviceProfile.VersionName),
             new("device_platform", PhoenixReadDeviceProfile.DevicePlatform),
             new("os", "android"),
@@ -166,14 +169,23 @@ internal sealed class PhoenixReadPassportTransport
             new("language", PhoenixReadDeviceProfile.Language),
             new("os_api", PhoenixReadDeviceProfile.OsApi.ToString(CultureInfo.InvariantCulture)),
             new("os_version", PhoenixReadDeviceProfile.OsVersion),
-            new("manifest_version_code", PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)),
+            new(
+                "manifest_version_code",
+                PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)
+            ),
             new("resolution", PhoenixReadDeviceProfile.Resolution),
             new("dpi", PhoenixReadDeviceProfile.Dpi.ToString(CultureInfo.InvariantCulture)),
-            new("update_version_code", PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)),
+            new(
+                "update_version_code",
+                PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)
+            ),
             new("_rticket", ticket.ToString(CultureInfo.InvariantCulture)),
             new("host_abi", PhoenixReadDeviceProfile.CpuAbi),
             new("dragon_device_type", "phone"),
-            new("pv_player", PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)),
+            new(
+                "pv_player",
+                PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)
+            ),
             new("compliance_status", "0"),
             new("need_personal_recommend", "1"),
             new("player_so_load", "1"),
@@ -203,7 +215,10 @@ internal sealed class PhoenixReadPassportTransport
         Add("channel", PhoenixReadDeviceProfile.Channel);
         Add("aid", PhoenixReadDeviceProfile.AidString);
         Add("app_name", PhoenixReadDeviceProfile.AppName);
-        Add("version_code", PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture));
+        Add(
+            "version_code",
+            PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)
+        );
         Add("version_name", PhoenixReadDeviceProfile.VersionName);
         Add("device_platform", PhoenixReadDeviceProfile.DevicePlatform);
         Add("os", "android");
@@ -213,10 +228,16 @@ internal sealed class PhoenixReadPassportTransport
         Add("language", PhoenixReadDeviceProfile.Language);
         Add("os_api", PhoenixReadDeviceProfile.OsApi.ToString(CultureInfo.InvariantCulture));
         Add("os_version", PhoenixReadDeviceProfile.OsVersion);
-        Add("manifest_version_code", PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture));
+        Add(
+            "manifest_version_code",
+            PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)
+        );
         Add("resolution", PhoenixReadDeviceProfile.Resolution);
         Add("dpi", PhoenixReadDeviceProfile.Dpi.ToString(CultureInfo.InvariantCulture));
-        Add("update_version_code", PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture));
+        Add(
+            "update_version_code",
+            PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)
+        );
         Add("_rticket", ticket.ToString(CultureInfo.InvariantCulture));
         Add("normal_session_cnt_in_day", "1");
         Add("gender", "0");
@@ -224,7 +245,10 @@ internal sealed class PhoenixReadPassportTransport
         Add("host_abi", PhoenixReadDeviceProfile.CpuAbi);
         Add("dragon_device_type", "phone");
         Add("sys_mini_window", "0");
-        Add("pv_player", PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture));
+        Add(
+            "pv_player",
+            PhoenixReadDeviceProfile.VersionCode.ToString(CultureInfo.InvariantCulture)
+        );
         Add("app_mini_window", "0");
         Add("normal_session_id", _deviceManager.Cdid + "#1");
         Add("compliance_status", "0");

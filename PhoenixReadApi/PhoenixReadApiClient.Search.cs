@@ -17,7 +17,15 @@ public sealed partial class PhoenixReadApiClient
         string? searchId = null,
         string? passback = null,
         CancellationToken cancellationToken = default
-    ) => _search.SearchComprehensiveAsync(keyword, offset, count, searchId, passback, cancellationToken);
+    ) =>
+        _search.SearchComprehensiveAsync(
+            keyword,
+            offset,
+            count,
+            searchId,
+            passback,
+            cancellationToken
+        );
 
     /// <summary>搜索短剧剧集（仅返回可直接调用 <see cref="GetDramaDetailsAsync"/> 的普通短剧）。</summary>
     /// <param name="keyword">搜索关键词，不能为空，最多 80 个字符。</param>
@@ -68,7 +76,15 @@ public sealed partial class PhoenixReadApiClient
         string? searchId = null,
         string? passback = null,
         CancellationToken cancellationToken = default
-    ) => _search.SearchDiscussionsAsync(keyword, offset, count, searchId, passback, cancellationToken);
+    ) =>
+        _search.SearchDiscussionsAsync(
+            keyword,
+            offset,
+            count,
+            searchId,
+            passback,
+            cancellationToken
+        );
 
     /// <summary>搜索书籍内容（返回小说 <see cref="Novel"/>、漫画 <see cref="Comic"/> 或有声听书 <see cref="Audiobook"/> 的联合类型）。</summary>
     /// <param name="keyword">搜索关键词，不能为空，最多 80 个字符。</param>
@@ -119,7 +135,15 @@ public sealed partial class PhoenixReadApiClient
         string? searchId = null,
         string? passback = null,
         CancellationToken cancellationToken = default
-    ) => _search.SearchAudiobooksAsync(keyword, offset, count, searchId, passback, cancellationToken);
+    ) =>
+        _search.SearchAudiobooksAsync(
+            keyword,
+            offset,
+            count,
+            searchId,
+            passback,
+            cancellationToken
+        );
 
     /// <summary>获取搜索联想建议。</summary>
     /// <param name="keyword">要联想的关键词，不能为空，最多 80 个字符。</param>

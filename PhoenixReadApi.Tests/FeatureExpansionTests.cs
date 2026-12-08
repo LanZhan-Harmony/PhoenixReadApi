@@ -12,7 +12,9 @@ public sealed class FeatureExpansionTests
     [Test]
     public async Task TestTtEncrypt_MagicPrefix()
     {
-        byte[] original = Encoding.UTF8.GetBytes("{\"device_id\":\"1234567890\",\"app_name\":\"phoenix_read\"}");
+        byte[] original = Encoding.UTF8.GetBytes(
+            "{\"device_id\":\"1234567890\",\"app_name\":\"phoenix_read\"}"
+        );
         byte[] encrypted = TtEncrypt.Encrypt(original);
 
         await Assert.That(encrypted).IsNotNull();
@@ -94,7 +96,7 @@ public sealed class FeatureExpansionTests
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
         ShortDramaLeaderboardPage page = await SharedScenario.Client.GetShortDramaLeaderboardAsync(
             type: ShortDramaLeaderboardType.HotPlay,
-            channel: ShortDramaLeaderboardChannel.Female,
+            channel: AudienceChannel.Female,
             offset: 0,
             cancellationToken: timeout.Token
         );
@@ -141,17 +143,21 @@ public sealed class FeatureExpansionTests
         TestDramaScenario scenario = await SharedScenario.GetScenarioAsync(timeout.Token);
 
         // 从搜索结果选取 2 部短剧 ID，严格测试批量返回的数量必须等于 2
-        SearchPage<Drama> search = await SharedScenario.Client.SearchDramasAsync("逆袭", cancellationToken: timeout.Token);
+        SearchPage<Drama> search = await SharedScenario.Client.SearchDramasAsync(
+            "逆袭",
+            cancellationToken: timeout.Token
+        );
         string[] targetIds = [.. search.Items.Select(d => d.Id).Where(id => id.Length > 0).Take(2)];
         if (targetIds.Length < 2)
         {
             targetIds = [scenario.DramaId];
         }
 
-        IReadOnlyList<DramaDetails> details = await SharedScenario.Client.GetBatchDramaDetailsWithEpisodesAsync(
-            targetIds,
-            timeout.Token
-        );
+        IReadOnlyList<DramaDetails> details =
+            await SharedScenario.Client.GetBatchDramaDetailsWithEpisodesAsync(
+                targetIds,
+                timeout.Token
+            );
 
         await Assert.That(details).IsNotNull();
         await Assert.That(details.Count).IsEqualTo(targetIds.Length);
@@ -178,7 +184,11 @@ public sealed class FeatureExpansionTests
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
 
         List<Drama> streamDramas = [];
-        await foreach (Drama item in SharedScenario.Client.EnumerateRecommendationsAsync(cancellationToken: timeout.Token))
+        await foreach (
+            Drama item in SharedScenario.Client.EnumerateRecommendationsAsync(
+                cancellationToken: timeout.Token
+            )
+        )
         {
             streamDramas.Add(item);
             if (streamDramas.Count >= 5)

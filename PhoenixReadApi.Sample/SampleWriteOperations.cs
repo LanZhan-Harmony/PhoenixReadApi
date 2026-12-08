@@ -46,7 +46,8 @@ internal static partial class SampleSteps
 
         if (dramaId.Length > 0 && videoId.Length > 0)
         {
-            await TryAsync("ReportHistoryAsync", () => client.ReportHistoryAsync(
+            await TryAsync("ReportHistoryAsync", () =>
+                client.ReportHistoryAsync(
                     HistoryUpdate.FromDrama(
                         dramaId,
                         videoId,
@@ -55,8 +56,10 @@ internal static partial class SampleSteps
                         accumulatedPlayTimeMs: 1_000
                     ),
                     cancellationToken
-                ));
-            await TryAsync("ReportProgressAsync", () => client.ReportProgressAsync(
+                )
+            );
+            await TryAsync("ReportProgressAsync", () =>
+                client.ReportProgressAsync(
                     ProgressUpdate.FromDrama(
                         dramaId,
                         videoId,
@@ -64,7 +67,8 @@ internal static partial class SampleSteps
                         cumulativeTotalDurationMs: 60_000
                     ),
                     cancellationToken
-                ));
+                )
+            );
             HistoryPage<Drama>? history = await TryAsync("GetDramaHistoryAsync", () =>
                 client.GetDramaHistoryAsync(cancellationToken: cancellationToken)
             );
@@ -94,9 +98,8 @@ internal static partial class SampleSteps
             CommentTarget episodeTarget = CommentTarget.FromEpisode(dramaId, videoId);
             // 1. 发表分集评论
             string commentText = $"分集评论_{marker}";
-            Comment? commentResult = await TryAsync(
-                "SendCommentAsync(Episode)",
-                () => client.SendCommentAsync(episodeTarget, commentText, cancellationToken)
+            Comment? commentResult = await TryAsync("SendCommentAsync(Episode)", () =>
+                client.SendCommentAsync(episodeTarget, commentText, cancellationToken)
             );
             string createdCommentId = commentResult?.Id ?? string.Empty;
             if (string.IsNullOrWhiteSpace(createdCommentId))

@@ -308,11 +308,7 @@ public sealed class CommentsAndDanmakuTests
             scenario.Episode.VideoId
         );
         // 1. 发送分集评论并获取返回的 Comment ID
-        Comment comment = await authClient.SendCommentAsync(
-            episodeTarget,
-            marker,
-            timeout.Token
-        );
+        Comment comment = await authClient.SendCommentAsync(episodeTarget, marker, timeout.Token);
         await Assert.That(comment).IsNotNull();
         await Assert.That(string.IsNullOrWhiteSpace(comment.Id)).IsFalse();
 

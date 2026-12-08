@@ -77,7 +77,7 @@ public sealed partial class PhoenixReadApiClient
 
     /// <summary>获取红果短剧排行榜分页数据。</summary>
     /// <param name="type">排行榜类型（推荐榜、热播榜、新剧榜、热搜榜），默认为 <see cref="ShortDramaLeaderboardType.Recommend"/>。</param>
-    /// <param name="channel">频道受众（总榜、女频、男频），默认为 <see cref="ShortDramaLeaderboardChannel.All"/>。</param>
+    /// <param name="channel">频道受众（总榜、女频、男频），默认为 <see cref="AudienceChannel.All"/>。</param>
     /// <param name="genreTag">可选的题材标签 ID（例如 "cate_1051" 表示打脸虐渣，"cate_739" 表示逆袭）；非空时优先作为细分筛选条件。</param>
     /// <param name="offset">分页偏移量，初次调用传入 0。</param>
     /// <param name="sessionId">上一页返回的会话 ID；初次请求可为 null。推荐榜（Recommend）内部已自动维持该会话。</param>
@@ -90,7 +90,7 @@ public sealed partial class PhoenixReadApiClient
     /// </remarks>
     public Task<ShortDramaLeaderboardPage> GetShortDramaLeaderboardAsync(
         ShortDramaLeaderboardType type = ShortDramaLeaderboardType.Recommend,
-        ShortDramaLeaderboardChannel channel = ShortDramaLeaderboardChannel.All,
+        AudienceChannel channel = AudienceChannel.All,
         string? genreTag = null,
         int offset = 0,
         string? sessionId = null,
@@ -109,14 +109,14 @@ public sealed partial class PhoenixReadApiClient
 
     /// <summary>流式遍历短剧排行榜，并在跨页时自动去重。</summary>
     /// <param name="type">排行榜类型：默认为 <see cref="ShortDramaLeaderboardType.Recommend"/>（推荐榜）。</param>
-    /// <param name="channel">频道受众：默认为 <see cref="ShortDramaLeaderboardChannel.All"/>（总榜）。</param>
+    /// <param name="channel">频道受众：默认为 <see cref="AudienceChannel.All"/>（总榜）。</param>
     /// <param name="genreTag">可选细分标签。</param>
     /// <param name="maxPages">最多拉取的页数上限，默认 10 页。</param>
     /// <param name="cancellationToken">用于取消流式遍历的令牌。</param>
     /// <returns>去重后的排行榜短剧异步流。</returns>
     public IAsyncEnumerable<Drama> EnumerateShortDramaLeaderboardAsync(
         ShortDramaLeaderboardType type = ShortDramaLeaderboardType.Recommend,
-        ShortDramaLeaderboardChannel channel = ShortDramaLeaderboardChannel.All,
+        AudienceChannel channel = AudienceChannel.All,
         string? genreTag = null,
         int maxPages = 10,
         CancellationToken cancellationToken = default
@@ -130,14 +130,14 @@ public sealed partial class PhoenixReadApiClient
         );
 
     /// <summary>获取新剧推荐的一页（对应应用新剧专区，包含“今日上新”与首发短剧，支持总榜、女频与男频筛选）。</summary>
-    /// <param name="channel">受众频道（总榜、女频、男频），默认为 <see cref="ShortDramaLeaderboardChannel.All"/>。</param>
+    /// <param name="channel">受众频道（总榜、女频、男频），默认为 <see cref="AudienceChannel.All"/>。</param>
     /// <param name="offset">分页偏移量，首次请求传 0，后续传入上一页的 <see cref="NewDramaRecommendationPage.NextOffset"/>。</param>
     /// <param name="limit">每页请求条数，默认为 18，范围为 1 到 50。</param>
     /// <param name="sessionId">上一页返回的会话 ID，有助于保持推荐流连续性；首次请求可传 null。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>新剧推荐分页结果。</returns>
     public Task<NewDramaRecommendationPage> GetNewDramaRecommendationsAsync(
-        ShortDramaLeaderboardChannel channel = ShortDramaLeaderboardChannel.All,
+        AudienceChannel channel = AudienceChannel.All,
         int offset = 0,
         int limit = 18,
         string? sessionId = null,
@@ -152,13 +152,13 @@ public sealed partial class PhoenixReadApiClient
         );
 
     /// <summary>流式遍历新剧推荐，跨页自动传递会话并在客户端去重。</summary>
-    /// <param name="channel">受众频道（总榜、女频、男频），默认为 <see cref="ShortDramaLeaderboardChannel.All"/>。</param>
+    /// <param name="channel">受众频道（总榜、女频、男频），默认为 <see cref="AudienceChannel.All"/>。</param>
     /// <param name="pageSize">每页拉取条数，默认为 18，范围为 1 到 50。</param>
     /// <param name="maxPages">最多拉取的页数上限，默认 10 页。</param>
     /// <param name="cancellationToken">用于取消流式遍历的令牌。</param>
     /// <returns>去重后的新剧推荐异步流。</returns>
     public IAsyncEnumerable<Drama> EnumerateNewDramaRecommendationsAsync(
-        ShortDramaLeaderboardChannel channel = ShortDramaLeaderboardChannel.All,
+        AudienceChannel channel = AudienceChannel.All,
         int pageSize = 18,
         int maxPages = 10,
         CancellationToken cancellationToken = default
@@ -205,14 +205,17 @@ public sealed partial class PhoenixReadApiClient
     /// <param name="targetDate">目标日期（如 2026-11-04），为 null 时查询今天。</param>
     /// <param name="offset">分页偏移量，初次请求传 0。</param>
     /// <param name="sessionId">上一页返回的会话 ID，初次传 null。</param>
+    /// <param name="type">可选体裁筛选（仅支持 <see cref="DramaType.LiveDrama"/> 真人剧与 <see cref="DramaType.MotionComic"/> 漫剧；为 null 时返回全部）。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>当天上新及排期预告短剧结果页。</returns>
     public Task<DailyReleasePage> GetDailyReleasesAsync(
         DateOnly? targetDate = null,
         int offset = 0,
         string? sessionId = null,
+        DramaType? type = null,
         CancellationToken cancellationToken = default
-    ) => _dailyRelease.GetDailyReleasesAsync(targetDate, offset, sessionId, cancellationToken);
+    ) =>
+        _dailyRelease.GetDailyReleasesAsync(targetDate, offset, sessionId, type, cancellationToken);
 
     /// <summary>获取原著小说/书籍分类落地页信息。</summary>
     /// <param name="categoryId">分类 ID。</param>

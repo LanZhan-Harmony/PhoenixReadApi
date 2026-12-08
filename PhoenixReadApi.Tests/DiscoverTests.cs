@@ -255,11 +255,21 @@ public sealed class DiscoverTests
 
         RecordingHandler handler = new(uri =>
         {
-            if (uri.AbsolutePath.Contains("/reading/bookapi/bookmall/tab/v", StringComparison.Ordinal))
+            if (
+                uri.AbsolutePath.Contains(
+                    "/reading/bookapi/bookmall/tab/v",
+                    StringComparison.Ordinal
+                )
+            )
             {
                 return tabJson;
             }
-            if (uri.AbsolutePath.Contains("/reading/bookapi/bookmall/cell/change/v", StringComparison.Ordinal))
+            if (
+                uri.AbsolutePath.Contains(
+                    "/reading/bookapi/bookmall/cell/change/v",
+                    StringComparison.Ordinal
+                )
+            )
             {
                 return changeJson;
             }
@@ -288,11 +298,18 @@ public sealed class DiscoverTests
         await Assert.That(page1Drama.Score).IsEqualTo(8.2);
         await Assert.That(page1Drama.Tags.Contains("古装")).IsTrue();
 
-        DiscoverPage page2 = await client.GetDiscoverPageAsync(DiscoverChannel.Comprehensive, cursor: page1.Cursor);
-        string? changeRequestQuery = handler.Requests
-            .Last(r => r.AbsolutePath.Contains("/bookmall/cell/change/v", StringComparison.Ordinal))
+        DiscoverPage page2 = await client.GetDiscoverPageAsync(
+            DiscoverChannel.Comprehensive,
+            cursor: page1.Cursor
+        );
+        string? changeRequestQuery = handler
+            .Requests.Last(r =>
+                r.AbsolutePath.Contains("/bookmall/cell/change/v", StringComparison.Ordinal)
+            )
             .Query;
-        await Assert.That(changeRequestQuery.Contains("offset=6", StringComparison.Ordinal)).IsTrue();
+        await Assert
+            .That(changeRequestQuery.Contains("offset=6", StringComparison.Ordinal))
+            .IsTrue();
         await Assert.That(page2.Items.Count).IsEqualTo(1);
         Drama page2Drama = (page2.Items[0].Value as Drama)!;
         await Assert.That(page2Drama.Id).IsEqualTo("7668301750553545752");
@@ -355,11 +372,21 @@ public sealed class DiscoverTests
 
         RecordingHandler handler = new(uri =>
         {
-            if (uri.AbsolutePath.Contains("/reading/bookapi/bookmall/tab/v", StringComparison.Ordinal))
+            if (
+                uri.AbsolutePath.Contains(
+                    "/reading/bookapi/bookmall/tab/v",
+                    StringComparison.Ordinal
+                )
+            )
             {
                 return emptyTabJson;
             }
-            if (uri.AbsolutePath.Contains("/reading/bookapi/bookmall/cell/change/v", StringComparison.Ordinal))
+            if (
+                uri.AbsolutePath.Contains(
+                    "/reading/bookapi/bookmall/cell/change/v",
+                    StringComparison.Ordinal
+                )
+            )
             {
                 return changeJson;
             }
@@ -448,8 +475,8 @@ public sealed class DiscoverTests
             }
             """;
 
-        using RecordingHandler handler = new(
-            uri => uri.AbsolutePath.Contains("/bookmall/cell/change/v", StringComparison.Ordinal)
+        using RecordingHandler handler = new(uri =>
+            uri.AbsolutePath.Contains("/bookmall/cell/change/v", StringComparison.Ordinal)
                 ? changeJson
                 : tabJson
         );
@@ -462,7 +489,9 @@ public sealed class DiscoverTests
         );
 
         string query = handler.Requests[0].Query;
-        await Assert.That(query.Contains("selected_items=motion_comic", StringComparison.Ordinal)).IsTrue();
+        await Assert
+            .That(query.Contains("selected_items=motion_comic", StringComparison.Ordinal))
+            .IsTrue();
         await Assert.That(page.Items.Count).IsEqualTo(2);
         await Assert.That(page.Items[0].Value is Drama).IsTrue();
         await Assert.That(((Drama)page.Items[0].Value!).IsAiGenerated).IsTrue();
@@ -475,7 +504,9 @@ public sealed class DiscoverTests
             cursor: page.Cursor
         );
         string changeQuery = handler.Requests[1].Query;
-        await Assert.That(changeQuery.Contains("selected_items=motion_comic", StringComparison.Ordinal)).IsTrue();
+        await Assert
+            .That(changeQuery.Contains("selected_items=motion_comic", StringComparison.Ordinal))
+            .IsTrue();
         await Assert.That(page2.Items.Count).IsGreaterThanOrEqualTo(1);
     }
 
@@ -547,8 +578,8 @@ public sealed class DiscoverTests
             }
             """;
 
-        using RecordingHandler handler = new(
-            uri => uri.AbsolutePath.Contains("/bookmall/cell/change/v", StringComparison.Ordinal)
+        using RecordingHandler handler = new(uri =>
+            uri.AbsolutePath.Contains("/bookmall/cell/change/v", StringComparison.Ordinal)
                 ? changeJson
                 : tabJson
         );
@@ -562,9 +593,15 @@ public sealed class DiscoverTests
         DiscoverPage page1 = await client.GetDiscoverPageAsync(DiscoverChannel.LiveDrama);
         string firstQuery = handler.Requests[0].Query;
         await Assert.That(firstQuery.Contains("tab_type=38", StringComparison.Ordinal)).IsTrue();
-        await Assert.That(firstQuery.Contains("bottom_tab_type=0", StringComparison.Ordinal)).IsTrue();
-        await Assert.That(firstQuery.Contains("client_req_type=4", StringComparison.Ordinal)).IsTrue();
-        await Assert.That(firstQuery.Contains("client_template=12", StringComparison.Ordinal)).IsTrue();
+        await Assert
+            .That(firstQuery.Contains("bottom_tab_type=0", StringComparison.Ordinal))
+            .IsTrue();
+        await Assert
+            .That(firstQuery.Contains("client_req_type=4", StringComparison.Ordinal))
+            .IsTrue();
+        await Assert
+            .That(firstQuery.Contains("client_template=12", StringComparison.Ordinal))
+            .IsTrue();
         await Assert.That(page1.Items.Count).IsEqualTo(1);
         await Assert.That(page1.HasMore).IsTrue();
         await Assert.That(((Drama)page1.Items[0].Value!).Id).IsEqualTo("7395103835070401560");

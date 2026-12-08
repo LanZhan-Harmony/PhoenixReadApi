@@ -90,17 +90,13 @@ public sealed class LibraryTests
         await Assert
             .That(async () =>
             {
-                await SharedScenario.Client.ReportHistoryAsync(
-                    HistoryUpdate.FromDrama("", "")
-                );
+                await SharedScenario.Client.ReportHistoryAsync(HistoryUpdate.FromDrama("", ""));
             })
             .Throws<ArgumentException>();
         await Assert
             .That(async () =>
             {
-                await SharedScenario.Client.ReportProgressAsync(
-                    ProgressUpdate.FromDrama("", "")
-                );
+                await SharedScenario.Client.ReportProgressAsync(ProgressUpdate.FromDrama("", ""));
             })
             .Throws<ArgumentException>();
 
@@ -108,9 +104,7 @@ public sealed class LibraryTests
         await Assert
             .That(async () =>
             {
-                await SharedScenario.Client.SetFavoriteAsync(
-                    FavoriteTarget.FromDrama("", "")
-                );
+                await SharedScenario.Client.SetFavoriteAsync(FavoriteTarget.FromDrama("", ""));
             })
             .Throws<ArgumentException>();
 

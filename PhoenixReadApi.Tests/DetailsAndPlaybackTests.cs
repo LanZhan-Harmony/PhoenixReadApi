@@ -20,7 +20,9 @@ public sealed class DetailsAndPlaybackTests
             details.Episodes[0].VideoId,
             timeout.Token
         );
-        Console.WriteLine($"[7543 MEDIA] count={medias.Count}, first: url={medias[0].Url}, height={medias[0].Height}, def={medias[0].Definition}");
+        Console.WriteLine(
+            $"[7543 MEDIA] count={medias.Count}, first: url={medias[0].Url}, height={medias[0].Height}, def={medias[0].Definition}"
+        );
         await Assert.That(medias[0].Height).IsGreaterThanOrEqualTo(1080);
     }
 
@@ -73,14 +75,15 @@ public sealed class DetailsAndPlaybackTests
         await SharedScenario.AssertValidDrama(dramas[0]);
 
         // 2. 批量传入多个剧集 ID（2 部），严格断言返回数量严格等于 2 且对应
-        SearchPage<Drama> search = await SharedScenario.Client.SearchDramasAsync("战神", cancellationToken: timeout.Token);
+        SearchPage<Drama> search = await SharedScenario.Client.SearchDramasAsync(
+            "战神",
+            cancellationToken: timeout.Token
+        );
         string[] multiIds = [.. search.Items.Select(d => d.Id).Where(id => id.Length > 0).Take(2)];
         if (multiIds.Length >= 2)
         {
-            IReadOnlyList<Drama> multiDramas = await SharedScenario.Client.GetBatchDramaDetailsAsync(
-                multiIds,
-                timeout.Token
-            );
+            IReadOnlyList<Drama> multiDramas =
+                await SharedScenario.Client.GetBatchDramaDetailsAsync(multiIds, timeout.Token);
             await Assert.That(multiDramas).IsNotNull();
             await Assert.That(multiDramas.Count).IsEqualTo(multiIds.Length);
             for (int i = 0; i < multiIds.Length; i++)
@@ -139,7 +142,8 @@ public sealed class DetailsAndPlaybackTests
     [Test]
     public async Task TestResolveShareLinkAsync()
     {
-        const string sampleUrl = "https://example.com/share?series_id=74123456789&item_id=74987654321";
+        const string sampleUrl =
+            "https://example.com/share?series_id=74123456789&item_id=74987654321";
         ShareLinkTarget? resolved = await SharedScenario.Client.ResolveShareLinkAsync(sampleUrl);
 
         await Assert.That(resolved).IsNotNull();
@@ -150,7 +154,9 @@ public sealed class DetailsAndPlaybackTests
 
         // 测试不包含参数的普通链接
         const string plainUrl = "https://example.com/drama";
-        ShareLinkTarget? plainResolved = await SharedScenario.Client.ResolveShareLinkAsync(plainUrl);
+        ShareLinkTarget? plainResolved = await SharedScenario.Client.ResolveShareLinkAsync(
+            plainUrl
+        );
         await Assert.That(plainResolved).IsNull();
     }
 }

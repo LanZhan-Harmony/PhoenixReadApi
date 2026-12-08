@@ -37,8 +37,7 @@ public class PhoenixReadApiException(
             isTransient: false,
             innerException,
             retryAfter: null
-        )
-    { }
+        ) { }
 
     /// <summary>失败的逻辑操作名称。</summary>
     public string Operation { get; } = string.IsNullOrWhiteSpace(operation) ? "unknown" : operation;

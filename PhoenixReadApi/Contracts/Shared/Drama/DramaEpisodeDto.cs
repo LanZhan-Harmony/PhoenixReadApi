@@ -52,6 +52,5 @@ internal sealed class DramaEpisodeDto
     public string SeriesId { get; init; } = string.Empty;
 
     [JsonIgnore]
-    public string EffectiveCover =>
-        !string.IsNullOrWhiteSpace(Cover) ? Cover : EpisodeCover;
+    public string EffectiveCover => !string.IsNullOrWhiteSpace(Cover) ? Cover : EpisodeCover;
 }

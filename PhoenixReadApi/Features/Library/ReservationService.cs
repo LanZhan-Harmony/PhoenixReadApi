@@ -82,22 +82,94 @@ internal sealed class ReservationService : LibraryServiceBase
     internal async Task<ReservationPage> GetUpcomingReservationsAsync(
         int offset,
         int count,
+        DramaType? type,
+        AudienceChannel audience,
+        ReservationSortOrder sort,
         CancellationToken cancellationToken
     )
     {
         ValidatePage(count, offset);
+        if (type.HasValue)
+        {
+            if (!Enum.IsDefined(type.Value))
+            {
+                throw new ArgumentOutOfRangeException(nameof(type), type, "不支持的短剧类型。");
+            }
+
+            if (type.Value == DramaType.AiDrama)
+            {
+                throw new ArgumentException("待播预约列表暂不支持单独筛选 AI 剧。", nameof(type));
+            }
+        }
+
+        if (!Enum.IsDefined(audience))
+        {
+            throw new ArgumentOutOfRangeException(nameof(audience), audience, "不支持的受众频道。");
+        }
+
+        if (!Enum.IsDefined(sort))
+        {
+            throw new ArgumentOutOfRangeException(nameof(sort), sort, "不支持的排序方式。");
+        }
+
+        List<KeyValuePair<string, string>> query =
+        [
+            new("tab_type", "2"),
+            new("limit", count.ToString(CultureInfo.InvariantCulture)),
+            new("offset", offset.ToString(CultureInfo.InvariantCulture)),
+            new("active_panel", "2"),
+            new("filter_type", "gender"),
+            new("tab_style", "2"),
+            new("session_id", string.Empty),
+            new("version", "0"),
+            new("gender_type", "2"),
+            new("device_platform", "android"),
+        ];
+
+        if (
+            type.HasValue
+            || audience != AudienceChannel.All
+            || sort != ReservationSortOrder.MostExpected
+        )
+        {
+            IReadOnlyList<string> genreFilter = type switch
+            {
+                DramaType.LiveDrama => ["shortplay"],
+                DramaType.MotionComic => ["comic_series"],
+                _ => [],
+            };
+            IReadOnlyList<string> genderFilter = audience switch
+            {
+                AudienceChannel.Male => ["male"],
+                AudienceChannel.Female => ["female"],
+                _ => [],
+            };
+            IReadOnlyList<string> sortFilter = sort switch
+            {
+                ReservationSortOrder.FastestOnline => ["fastest_online"],
+                ReservationSortOrder.NewestAvailable => ["newest_online"],
+                _ => [],
+            };
+
+            query.Add(
+                new(
+                    "select_items",
+                    JsonAotSerializer.Serialize(
+                        new AppSubscribeSelectItems
+                        {
+                            Genre = genreFilter,
+                            Gender = genderFilter,
+                            Sort = sortFilter,
+                        }
+                    )
+                )
+            );
+        }
+
         AppResponse<AppReservationData> response = await _appTransport
             .GetAsync<AppReservationData>(
                 "/reading/user/subscribe/list/v:version/",
-                [
-                    new("tab_type", "2"),
-                    new("limit", count.ToString(CultureInfo.InvariantCulture)),
-                    new("offset", offset.ToString(CultureInfo.InvariantCulture)),
-                    new("session_id", string.Empty),
-                    new("version", "1"),
-                    new("gender_type", "2"),
-                    new("device_platform", "android"),
-                ],
+                query,
                 cancellationToken
             )
             .ConfigureAwait(false);

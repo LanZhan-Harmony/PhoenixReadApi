@@ -42,7 +42,10 @@ internal sealed class DiscoverService : PhoenixFeatureService
 
         if (channel != DiscoverChannel.Comprehensive && subType.HasValue)
         {
-            throw new ArgumentException("仅综合频道（Comprehensive）支持按短剧类型筛选。", nameof(subType));
+            throw new ArgumentException(
+                "仅综合频道（Comprehensive）支持按短剧类型筛选。",
+                nameof(subType)
+            );
         }
 
         if (!string.IsNullOrWhiteSpace(cursor))

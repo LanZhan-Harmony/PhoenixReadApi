@@ -1114,8 +1114,11 @@ internal sealed partial class DramaService : PhoenixFeatureService
                 CollectionsMarshal.AsSpan(normalizedIds).Slice(i, take)
             );
 
-            AppResponse<Dictionary<string, DramaDto>> response = await _appTransport
-                .PostAsync<AppMultiVideoDetailPayload, Dictionary<string, DramaDto>>(
+            AppResponse<Dictionary<string, AppMultiVideoDetailEntry>> response = await _appTransport
+                .PostAsync<
+                    AppMultiVideoDetailPayload,
+                    Dictionary<string, AppMultiVideoDetailEntry>
+                >(
                     "/novel/player/multi_video_detail/player/v1",
                     new AppMultiVideoDetailPayload { SeriesId = seriesIds },
                     commentRequest: false,
@@ -1123,16 +1126,19 @@ internal sealed partial class DramaService : PhoenixFeatureService
                 )
                 .ConfigureAwait(false);
 
-            Dictionary<string, DramaDto> map = response.Data ?? [];
+            Dictionary<string, AppMultiVideoDetailEntry> map = response.Data ?? [];
             for (int j = 0; j < take; j++)
             {
                 string id = normalizedIds[i + j];
-                if (!map.TryGetValue(id, out DramaDto? dto) || dto is null)
+                if (
+                    !map.TryGetValue(id, out AppMultiVideoDetailEntry? entry)
+                    || entry?.VideoData is null
+                )
                 {
                     continue;
                 }
 
-                results.Add(MapTrailerShortVideo(id, dto));
+                results.Add(MapTrailerShortVideo(id, entry.VideoData));
             }
         }
 

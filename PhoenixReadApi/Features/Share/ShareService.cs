@@ -26,7 +26,9 @@ internal sealed partial class ShareService : PhoenixFeatureService
         AppMultiShareInfoPayload payload = new()
         {
             Entrance = entrance,
-            ShareRequireInfos = new Dictionary<string, AppMultiShareRequireInfo>(StringComparer.Ordinal)
+            ShareRequireInfos = new Dictionary<string, AppMultiShareRequireInfo>(
+                StringComparer.Ordinal
+            )
             {
                 [key] = new AppMultiShareRequireInfo
                 {
@@ -139,8 +141,7 @@ internal sealed partial class ShareService : PhoenixFeatureService
         (
             uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
             || uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
-        )
-        && uri.AbsolutePath.StartsWith("/s/", StringComparison.OrdinalIgnoreCase);
+        ) && uri.AbsolutePath.StartsWith("/s/", StringComparison.OrdinalIgnoreCase);
 
     private static ShareLinkTarget? ParseTarget(Uri uri)
     {

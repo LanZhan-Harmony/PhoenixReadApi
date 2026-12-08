@@ -157,10 +157,11 @@ internal sealed class AppMediaVariantDto
 
     [JsonIgnore]
     public string EffectiveBackupUrl =>
-        BackupUrls.Count > 0 ? BackupUrls[0] :
-        BackupUrlCollection.Count > 0 ? BackupUrlCollection[0] :
-        BackupUrls1.Count > 0 ? BackupUrls1[0] :
-        BackupUrls2.Count > 0 ? BackupUrls2[0] : string.Empty;
+        BackupUrls.Count > 0 ? BackupUrls[0]
+        : BackupUrlCollection.Count > 0 ? BackupUrlCollection[0]
+        : BackupUrls1.Count > 0 ? BackupUrls1[0]
+        : BackupUrls2.Count > 0 ? BackupUrls2[0]
+        : string.Empty;
 
     [JsonIgnore]
     public bool EffectiveIsHls =>

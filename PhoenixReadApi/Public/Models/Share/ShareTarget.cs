@@ -80,11 +80,7 @@ public sealed class ShareTarget
     /// <param name="title">可选帖子标题。</param>
     /// <param name="coverUrl">可选封面 URL。</param>
     /// <returns>社区图文分享目标描述符。</returns>
-    public static ShareTarget FromPost(
-        string postId,
-        string? title = null,
-        string? coverUrl = null
-    )
+    public static ShareTarget FromPost(string postId, string? title = null, string? coverUrl = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(postId);
         return new ShareTarget

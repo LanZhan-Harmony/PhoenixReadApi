@@ -138,8 +138,7 @@ internal sealed class AppShortRankActorBaseInfoDto
     public string ActorId { get; init; } = string.Empty;
 
     [JsonIgnore]
-    public string EffectiveActorId =>
-        !string.IsNullOrWhiteSpace(ActorIdStr) ? ActorIdStr : ActorId;
+    public string EffectiveActorId => !string.IsNullOrWhiteSpace(ActorIdStr) ? ActorIdStr : ActorId;
 }
 
 internal sealed class AppShortRankRecTextDto

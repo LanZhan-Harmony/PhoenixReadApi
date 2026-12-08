@@ -193,11 +193,7 @@ internal sealed class FlexibleNullableBoolConverter : JsonConverter<bool?>
             _ => null,
         };
 
-    public override void Write(
-        Utf8JsonWriter writer,
-        bool? value,
-        JsonSerializerOptions options
-    )
+    public override void Write(Utf8JsonWriter writer, bool? value, JsonSerializerOptions options)
     {
         if (value.HasValue)
         {
@@ -241,11 +237,8 @@ internal sealed class FlexibleBoolConverter : JsonConverter<bool>
         JsonSerializerOptions options
     ) => Inner.Read(ref reader, typeof(bool?), options) ?? false;
 
-    public override void Write(
-        Utf8JsonWriter writer,
-        bool value,
-        JsonSerializerOptions options
-    ) => writer.WriteBooleanValue(value);
+    public override void Write(Utf8JsonWriter writer, bool value, JsonSerializerOptions options) =>
+        writer.WriteBooleanValue(value);
 }
 
 /// <summary>读取播放接口中的 video_model，兼容 JSON 对象和 JSON 字符串。</summary>
@@ -558,13 +551,7 @@ internal sealed class DramaTagListConverter : JsonConverter<IReadOnlyList<DramaT
                 }
                 return;
             case JsonValueKind.Object:
-                foreach (string name in new[]
-                         {
-                             "name",
-                             "title",
-                             "label",
-                             "tag"
-                         })
+                foreach (string name in new[] { "name", "title", "label", "tag" })
                 {
                     if (value.TryGetProperty(name, out JsonElement item))
                     {
@@ -589,10 +576,7 @@ internal sealed class DramaTagListConverter : JsonConverter<IReadOnlyList<DramaT
         {
             if (item.Length > 0 && result.All(existing => existing.Name != item))
             {
-                result.Add(new DramaTagDto
-                {
-                    Name = item
-                });
+                result.Add(new DramaTagDto { Name = item });
             }
         }
     }
@@ -717,13 +701,7 @@ internal sealed class CategorySchemaConverter : JsonConverter<IReadOnlyList<stri
 
         if (root.ValueKind == JsonValueKind.Object)
         {
-            foreach (string name in new[]
-                     {
-                         "name",
-                         "title",
-                         "label",
-                         "tag"
-                     })
+            foreach (string name in new[] { "name", "title", "label", "tag" })
             {
                 if (
                     root.TryGetProperty(name, out JsonElement value)
@@ -829,10 +807,7 @@ internal sealed class FlexibleCommentImageDataListConverter
                 );
             }
 
-            return new AppCommentImageDataListDto
-            {
-                ImageData = items
-            };
+            return new AppCommentImageDataListDto { ImageData = items };
         }
 
         return new AppCommentImageDataListDto();

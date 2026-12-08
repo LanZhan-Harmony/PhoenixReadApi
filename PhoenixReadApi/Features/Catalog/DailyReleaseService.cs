@@ -1,7 +1,9 @@
 using System.Globalization;
 using PhoenixReadApi.Internal.Contracts.App.Catalog;
+using PhoenixReadApi.Internal.Contracts.App.Library;
 using PhoenixReadApi.Internal.Features.Shared;
 using PhoenixReadApi.Internal.Infrastructure.Runtime;
+using PhoenixReadApi.Internal.Serialization;
 
 namespace PhoenixReadApi.Internal.Features.Catalog;
 
@@ -17,9 +19,23 @@ internal sealed class DailyReleaseService : PhoenixFeatureService
         DateOnly? targetDate,
         int offset,
         string? sessionId,
+        DramaType? type,
         CancellationToken cancellationToken
     )
     {
+        if (type.HasValue)
+        {
+            if (!Enum.IsDefined(type.Value))
+            {
+                throw new ArgumentOutOfRangeException(nameof(type), type, "不支持的短剧类型。");
+            }
+
+            if (type.Value == DramaType.AiDrama)
+            {
+                throw new ArgumentException("每日上新日历暂不支持单独筛选 AI 剧。", nameof(type));
+            }
+        }
+
         string dateStr = targetDate.HasValue
             ? targetDate.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture)
             : string.Empty;
@@ -28,7 +44,7 @@ internal sealed class DailyReleaseService : PhoenixFeatureService
         [
             new("tab_type", "5"),
             new("offset", Math.Max(0, offset).ToString(CultureInfo.InvariantCulture)),
-            new("active_panel", "5"),
+            new("active_panel", "6"),
             new("gender_type", "2"),
             new("filter_type", "gender"),
             new("tab_style", "2"),
@@ -38,6 +54,19 @@ internal sealed class DailyReleaseService : PhoenixFeatureService
             new("version", "0"),
             new("user_is_login", UserIsLogin),
         ];
+
+        if (type.HasValue)
+        {
+            string genreValue = type.Value == DramaType.MotionComic ? "comic_series" : "shortplay";
+            query.Add(
+                new(
+                    "select_items",
+                    JsonAotSerializer.Serialize(
+                        new AppSubscribeSelectItems { Genre = [genreValue] }
+                    )
+                )
+            );
+        }
 
         if (!string.IsNullOrWhiteSpace(dateStr))
         {
@@ -116,6 +145,7 @@ internal sealed class DailyReleaseService : PhoenixFeatureService
                 ReleaseStatus = item.IsOnline
                     ? DramaReleaseStatus.Finished
                     : DramaReleaseStatus.Ongoing,
+                TrailerVideoIds = ValueNormalizer.ExtractTrailerVideoIds(item.Schema),
             };
 
             items.Add(

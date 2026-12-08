@@ -28,9 +28,14 @@ public sealed class SearchAndRecommendationTests
         }
 
         await Assert
-            .That(search.Items.Any(item =>
-                item.Title.Contains(SharedScenario.DefaultKeyword, StringComparison.OrdinalIgnoreCase)
-            ))
+            .That(
+                search.Items.Any(item =>
+                    item.Title.Contains(
+                        SharedScenario.DefaultKeyword,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                )
+            )
             .IsTrue();
     }
 
@@ -39,11 +44,12 @@ public sealed class SearchAndRecommendationTests
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
 
-        IReadOnlyList<SearchSuggestion> suggestions = await SharedScenario.Client.GetSuggestionsAsync(
-            SharedScenario.DefaultKeyword,
-            maxResults: 5,
-            cancellationToken: timeout.Token
-        );
+        IReadOnlyList<SearchSuggestion> suggestions =
+            await SharedScenario.Client.GetSuggestionsAsync(
+                SharedScenario.DefaultKeyword,
+                maxResults: 5,
+                cancellationToken: timeout.Token
+            );
 
         await Assert.That(suggestions).IsNotNull();
         await Assert.That(suggestions.Count > 0).IsTrue();
@@ -53,15 +59,18 @@ public sealed class SearchAndRecommendationTests
         {
             await Assert.That(suggestion).IsNotNull();
             await Assert.That(string.IsNullOrWhiteSpace(suggestion.Name)).IsFalse();
-            await Assert.That(Enum.IsDefined(typeof(SearchSuggestionType), suggestion.Type)).IsTrue();
+            await Assert
+                .That(Enum.IsDefined(typeof(SearchSuggestionType), suggestion.Type))
+                .IsTrue();
         }
 
         // 测试请求超额数量时的截断边界
-        IReadOnlyList<SearchSuggestion> clampedSuggestions = await SharedScenario.Client.GetSuggestionsAsync(
-            SharedScenario.DefaultKeyword,
-            maxResults: 50,
-            cancellationToken: timeout.Token
-        );
+        IReadOnlyList<SearchSuggestion> clampedSuggestions =
+            await SharedScenario.Client.GetSuggestionsAsync(
+                SharedScenario.DefaultKeyword,
+                maxResults: 50,
+                cancellationToken: timeout.Token
+            );
         await Assert.That(clampedSuggestions).IsNotNull();
         await Assert.That(clampedSuggestions.Count <= 20).IsTrue();
     }

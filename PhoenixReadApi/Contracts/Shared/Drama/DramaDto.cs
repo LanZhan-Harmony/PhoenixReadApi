@@ -265,11 +265,9 @@ internal sealed class DramaDto
 
     [JsonIgnore]
     public string EffectiveAlbumId =>
-        !string.IsNullOrWhiteSpace(RelatedAlbumId) && RelatedAlbumId != "0"
-            ? RelatedAlbumId
-            : !string.IsNullOrWhiteSpace(AlbumId) && AlbumId != "0"
-                ? AlbumId
-                : string.Empty;
+        !string.IsNullOrWhiteSpace(RelatedAlbumId) && RelatedAlbumId != "0" ? RelatedAlbumId
+        : !string.IsNullOrWhiteSpace(AlbumId) && AlbumId != "0" ? AlbumId
+        : string.Empty;
 }
 
 internal sealed class DramaAlbumInfoDto
@@ -355,11 +353,9 @@ internal sealed class DramaAlbumInfoDto
 
     [JsonIgnore]
     public string EffectiveAlbumId =>
-        !string.IsNullOrWhiteSpace(AlbumIdStr) && AlbumIdStr != "0"
-            ? AlbumIdStr
-            : !string.IsNullOrWhiteSpace(AlbumId) && AlbumId != "0"
-                ? AlbumId
-                : string.Empty;
+        !string.IsNullOrWhiteSpace(AlbumIdStr) && AlbumIdStr != "0" ? AlbumIdStr
+        : !string.IsNullOrWhiteSpace(AlbumId) && AlbumId != "0" ? AlbumId
+        : string.Empty;
 }
 
 internal sealed class DramaVideoDetailDto
@@ -593,11 +589,9 @@ internal sealed class DramaVideoDetailDto
 
     [JsonIgnore]
     public string EffectiveAlbumId =>
-        !string.IsNullOrWhiteSpace(RelatedAlbumId) && RelatedAlbumId != "0"
-            ? RelatedAlbumId
-            : !string.IsNullOrWhiteSpace(AlbumId) && AlbumId != "0"
-                ? AlbumId
-                : string.Empty;
+        !string.IsNullOrWhiteSpace(RelatedAlbumId) && RelatedAlbumId != "0" ? RelatedAlbumId
+        : !string.IsNullOrWhiteSpace(AlbumId) && AlbumId != "0" ? AlbumId
+        : string.Empty;
 }
 
 internal sealed class DramaSecondaryInfoDto

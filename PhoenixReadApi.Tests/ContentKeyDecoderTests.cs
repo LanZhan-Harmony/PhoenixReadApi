@@ -10,7 +10,9 @@ public sealed class ContentKeyDecoderTests
     {
         // 验证对 app_v2/web_v2 媒体密钥的逆向解码
         const string liveSpade = "nLwSxG6JI85zhT//c7AK4HauO+lzrg7TdZwO0XWrP+J0pDypqQ==";
-        byte[] keyBytes = PhoenixReadApi.Internal.Infrastructure.Crypto.ContentKeyDecoder.Decode(liveSpade);
+        byte[] keyBytes = PhoenixReadApi.Internal.Infrastructure.Crypto.ContentKeyDecoder.Decode(
+            liveSpade
+        );
         string hexKey = Convert.ToHexStringLower(keyBytes);
         await Assert.That(hexKey).IsEqualTo("1be760855c48a8c86000eeb8c5bb1010");
     }

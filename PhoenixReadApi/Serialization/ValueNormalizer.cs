@@ -159,7 +159,9 @@ internal static class ValueNormalizer
         return count.ToString(CultureInfo.InvariantCulture);
     }
 
-    internal static (NovelCreationStatus Status, string StatusText) NovelStatus(string? rawStatus) =>
+    internal static (NovelCreationStatus Status, string StatusText) NovelStatus(
+        string? rawStatus
+    ) =>
         rawStatus?.Trim() switch
         {
             "1" or "连载中" => (NovelCreationStatus.Ongoing, "连载中"),
@@ -174,12 +176,14 @@ internal static class ValueNormalizer
             return 0;
         }
 
-        return double.TryParse(
-            raw.Trim(),
-            NumberStyles.Float,
-            CultureInfo.InvariantCulture,
-            out double value
-        ) && value > 0
+        return
+            double.TryParse(
+                raw.Trim(),
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out double value
+            )
+            && value > 0
             ? value
             : 0;
     }
@@ -216,14 +220,16 @@ internal static class ValueNormalizer
             }
         }
 
-        if (start < 0
+        if (
+            start < 0
             || !double.TryParse(
                 span[start..end],
                 NumberStyles.Float,
                 CultureInfo.InvariantCulture,
                 out double number
             )
-            || number <= 0)
+            || number <= 0
+        )
         {
             return 0;
         }

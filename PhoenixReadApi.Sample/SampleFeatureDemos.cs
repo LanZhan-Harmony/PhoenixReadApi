@@ -113,7 +113,7 @@ internal static partial class SampleSteps
             () =>
                 client.GetShortDramaLeaderboardAsync(
                     type: ShortDramaLeaderboardType.HotPlay,
-                    channel: ShortDramaLeaderboardChannel.Female,
+                    channel: AudienceChannel.Female,
                     offset: 0,
                     cancellationToken: cancellationToken
                 )
@@ -123,7 +123,7 @@ internal static partial class SampleSteps
             () =>
                 client.GetShortDramaLeaderboardAsync(
                     type: ShortDramaLeaderboardType.HotPlay,
-                    channel: ShortDramaLeaderboardChannel.Male,
+                    channel: AudienceChannel.Male,
                     offset: 0,
                     cancellationToken: cancellationToken
                 )
@@ -188,8 +188,11 @@ internal static partial class SampleSteps
                 cancellationToken: cancellationToken
             )
         );
-        List<Drama> discoverDramas =
-            discoverPage?.Items.Select(static i => i.Value).OfType<Drama>().ToList() ?? [];
+        List<Drama> discoverDramas = discoverPage
+            ?.Items.Select(static i => i.Value)
+            .OfType<Drama>()
+            .ToList()
+            ?? [];
         PrintCount("  综合频道发现条目数量", discoverPage?.Items.Count);
         PrintCount("  综合频道短剧数量", discoverDramas.Count);
         if (discoverDramas.Count > 0)
