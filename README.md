@@ -688,7 +688,7 @@ CommentPage postComments = await client.GetCommentsAsync(CommentTarget.FromPost(
 // 获取独立短视频或合集子视频详情、播放链接与评论
 ShortVideo video = await client.GetShortVideoDetailsAsync("7696233443998305342", cts.Token);
 IReadOnlyList<PlaybackMedia> videoMedias = await client.ResolveShortVideoMediaAsync(video, cts.Token);
-Console.WriteLine($"视频标题: {video.Title}, 时长: {video.DurationSeconds}秒, 首选播放链接: {videoMedias[0].Url}");
+Console.WriteLine($"视频标题: {video.Title}, 时长: {video.Duration.TotalSeconds}秒, 首选播放链接: {videoMedias[0].Url}");
 CommentPage videoComments = await client.GetCommentsAsync(CommentTarget.FromShortVideo("7696233443998305342"), count: 20, cancellationToken: cts.Token);
 ```
 

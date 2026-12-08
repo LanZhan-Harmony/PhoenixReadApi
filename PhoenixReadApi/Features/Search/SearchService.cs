@@ -1626,7 +1626,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                     string.Empty
                                 ),
                                 CoverUrl = DramaMapper.ResolveCover(video),
-                                DurationSeconds = Math.Max(0, video.DurationSeconds),
+                                Duration = TimeSpan.FromSeconds(Math.Max(0, video.DurationSeconds)),
                                 IsAiGenerated =
                                     video.AiUsageType > 0
                                     || !string.IsNullOrWhiteSpace(video.AiLogoImageUrl),

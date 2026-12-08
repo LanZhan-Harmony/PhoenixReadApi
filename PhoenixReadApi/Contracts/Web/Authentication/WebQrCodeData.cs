@@ -2,7 +2,13 @@ using System.Text.Json.Serialization;
 
 namespace PhoenixReadApi.Internal.Contracts.Web.Authentication;
 
-internal sealed class WebQrCodeData
+internal interface IWebPassportErrorData
+{
+    int ErrorCode { get; }
+    string Description { get; }
+}
+
+internal sealed class WebQrCodeData : IWebPassportErrorData
 {
     [JsonPropertyName("token")]
     public string Token { get; init; } = string.Empty;
@@ -12,9 +18,15 @@ internal sealed class WebQrCodeData
 
     [JsonPropertyName("expire_time")]
     public long ExpireTime { get; init; }
+
+    [JsonPropertyName("error_code")]
+    public int ErrorCode { get; init; }
+
+    [JsonPropertyName("description")]
+    public string Description { get; init; } = string.Empty;
 }
 
-internal sealed class WebQrStatusData
+internal sealed class WebQrStatusData : IWebPassportErrorData
 {
     [JsonPropertyName("status")]
     public string Status { get; init; } = string.Empty;
@@ -24,24 +36,9 @@ internal sealed class WebQrStatusData
 
     [JsonPropertyName("error_code")]
     public int ErrorCode { get; init; }
-}
 
-internal sealed class WebPassportAccountInfoData
-{
-    [JsonPropertyName("user_id")]
-    public long UserId { get; init; }
-
-    [JsonPropertyName("user_id_str")]
-    public string UserIdStr { get; init; } = string.Empty;
-
-    [JsonPropertyName("name")]
-    public string Name { get; init; } = string.Empty;
-
-    [JsonPropertyName("screen_name")]
-    public string ScreenName { get; init; } = string.Empty;
-
-    [JsonPropertyName("avatar_url")]
-    public string AvatarUrl { get; init; } = string.Empty;
+    [JsonPropertyName("description")]
+    public string Description { get; init; } = string.Empty;
 }
 
 internal sealed class WebPassportResponse<T>

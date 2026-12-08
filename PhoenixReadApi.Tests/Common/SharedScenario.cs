@@ -320,7 +320,7 @@ public static class SharedScenario
         await Assert.That(video.Title).IsNotNull();
         await Assert.That(video.Description).IsNotNull();
         await Assert.That(video.CoverUrl).IsNotNull();
-        await Assert.That(video.DurationSeconds >= 0).IsTrue();
+        await Assert.That(video.Duration >= TimeSpan.Zero).IsTrue();
         await Assert.That(video.PlayCount >= 0).IsTrue();
         await Assert.That(video.LikeCount >= 0).IsTrue();
     }

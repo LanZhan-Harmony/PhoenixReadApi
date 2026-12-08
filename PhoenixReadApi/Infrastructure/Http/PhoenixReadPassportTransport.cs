@@ -311,11 +311,11 @@ internal sealed class PhoenixReadPassportTransport
         request.Headers.TryAddWithoutValidation("Referer", "https://hongguoduanju.com/");
         request.Headers.TryAddWithoutValidation("Origin", "https://hongguoduanju.com");
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        _sessionStore.ApplySession(request);
+        _sessionStore.ApplyWebSession(request);
         using HttpResponseMessage response = await _http
             .SendAsync(request, cancellationToken)
             .ConfigureAwait(false);
-        _sessionStore.CaptureSession(response);
+        _sessionStore.CaptureWebSession(response);
         byte[] bytes = await _http.ReadBodyAsync(response, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
@@ -328,12 +328,11 @@ internal sealed class PhoenixReadPassportTransport
             );
         }
 
+        WebPassportResponse<TResponse> result;
         try
         {
-            WebPassportResponse<TResponse> result = JsonAotSerializer.Deserialize<
-                WebPassportResponse<TResponse>
-            >(bytes) ?? throw new JsonException("The Web passport response was null.");
-            return result;
+            result = JsonAotSerializer.Deserialize<WebPassportResponse<TResponse>>(bytes)
+                ?? throw new JsonException("The Web passport response was null.");
         }
         catch (JsonException exception)
         {
@@ -343,6 +342,33 @@ internal sealed class PhoenixReadPassportTransport
                 exception
             );
         }
+
+        if (!string.Equals(result.Message, "success", StringComparison.OrdinalIgnoreCase))
+        {
+            IWebPassportErrorData? errorData = result.Data as IWebPassportErrorData;
+            int errorCode = errorData?.ErrorCode ?? -1;
+            string description = errorData?.Description ?? string.Empty;
+            string message = !string.IsNullOrWhiteSpace(description)
+                ? $"{description}（错误码 {errorCode}）"
+                : $"红果 Web 认证接口失败（错误码 {errorCode}）。";
+            throw new PhoenixReadApiAuthenticationException(
+                message,
+                path,
+                errorCode.ToString(CultureInfo.InvariantCulture)
+            );
+        }
+
+        if (result.Data is null)
+        {
+            throw new PhoenixReadApiProviderException(
+                "红果 Web 认证接口返回数据为空。",
+                path,
+                "EMPTY_DATA",
+                isTransient: false
+            );
+        }
+
+        return result;
     }
 
     internal async Task FollowRedirectAsync(string redirectUrl, CancellationToken cancellationToken)
@@ -357,13 +383,18 @@ internal sealed class PhoenixReadPassportTransport
         {
             if (
                 currentUri.Scheme != "https"
-                || !currentUri.Host.EndsWith(
+                || !string.Equals(
+                    currentUri.Host,
                     "hongguoduanju.com",
                     StringComparison.OrdinalIgnoreCase
                 )
             )
             {
-                break;
+                throw new PhoenixReadApiAuthenticationException(
+                    "登录确认跳转到不支持的站点。",
+                    "/passport/web/check_qrconnect/",
+                    "UNSUPPORTED_REDIRECT_HOST"
+                );
             }
 
             using HttpRequestMessage request = new(HttpMethod.Get, currentUri);
@@ -372,11 +403,11 @@ internal sealed class PhoenixReadPassportTransport
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
             );
             request.Headers.TryAddWithoutValidation("Referer", "https://hongguoduanju.com/");
-            _sessionStore.ApplySession(request);
+            _sessionStore.ApplyWebSession(request);
             using HttpResponseMessage response = await _http
                 .SendAsync(request, cancellationToken)
                 .ConfigureAwait(false);
-            _sessionStore.CaptureSession(response);
+            _sessionStore.CaptureWebSession(response);
 
             if (
                 (int)response.StatusCode is 301 or 302 or 303 or 307 or 308
@@ -386,8 +417,26 @@ internal sealed class PhoenixReadPassportTransport
                 currentUri = new Uri(currentUri, response.Headers.Location);
                 continue;
             }
-            break;
+
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new PhoenixReadApiHttpException(
+                    $"登录确认失败（HTTP {(int)response.StatusCode}）。",
+                    currentUri.AbsolutePath,
+                    (int)response.StatusCode,
+                    currentUri,
+                    isTransient: (int)response.StatusCode >= 500
+                );
+            }
+
+            return;
         }
+
+        throw new PhoenixReadApiAuthenticationException(
+            "登录确认跳转次数过多。",
+            "/passport/web/check_qrconnect/",
+            "TOO_MANY_REDIRECTS"
+        );
     }
 
     private static string Truncate(string value, int length) =>

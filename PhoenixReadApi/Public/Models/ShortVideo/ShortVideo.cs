@@ -18,8 +18,8 @@ public sealed class ShortVideo
     /// <summary>封面图片直链。</summary>
     public string CoverUrl { get; init; } = string.Empty;
 
-    /// <summary>视频时长（秒）。</summary>
-    public int DurationSeconds { get; init; }
+    /// <summary>视频时长。</summary>
+    public TimeSpan Duration { get; init; } = TimeSpan.Zero;
 
     /// <summary>发布者信息。</summary>
     public User Author { get; init; } = new();

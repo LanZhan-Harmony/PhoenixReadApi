@@ -157,7 +157,7 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(albumHit!.Id).IsEqualTo("7706480483017690137");
         await Assert.That(shortHit!.VideoId).IsEqualTo("7689008778074655806");
         await Assert.That(shortHit.CoverUrl).IsEqualTo("https://example.com/short-cover.jpg");
-        await Assert.That(shortHit.DurationSeconds).IsEqualTo(189);
+        await Assert.That(shortHit.Duration).IsEqualTo(TimeSpan.FromSeconds(189));
 
         VideoAlbumDetails albumDetails = await client.GetVideoAlbumDetailsAsync(albumHit.Id);
         await Assert.That(albumDetails.Album.Id).IsEqualTo("7706480483017690137");
@@ -1735,7 +1735,7 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(trailers[0].FavoriteCount).IsEqualTo(30);
         await Assert.That(trailers[0].PlayCount).IsEqualTo(5000);
         await Assert.That(trailers[0].IsAiGenerated).IsTrue();
-        await Assert.That(trailers[0].DurationSeconds).IsEqualTo(18);
+        await Assert.That(trailers[0].Duration).IsEqualTo(TimeSpan.FromSeconds(18));
         await Assert.That(trailers[0].VideoId).IsEqualTo("7600000000000000101");
         await Assert.That(trailers[1].Id).IsEqualTo("7600000000000000102");
         await Assert.That(trailers[1].VideoId).IsEqualTo("7600000000000000102");

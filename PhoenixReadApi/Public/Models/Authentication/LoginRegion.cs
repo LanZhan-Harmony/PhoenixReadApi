@@ -12,9 +12,6 @@ public sealed class LoginRegion
     /// <summary>ISO 3166 国家/地区代码（例如“CN”、“HK”）。</summary>
     public string Iso { get; init; } = string.Empty;
 
-    /// <summary>ISO 3166 国家/地区代码兼容别名（例如“CN”、“HK”）。</summary>
-    public string IsoCode => Iso;
-
     /// <summary>手机号最小位数。</summary>
     public int MinLength { get; init; }
 

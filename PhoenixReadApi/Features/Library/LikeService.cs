@@ -265,7 +265,7 @@ internal sealed class LikeService : LibraryServiceBase
                         vdi.Intro
                     ),
                     CoverUrl = DramaMapper.ResolveCover(vdi),
-                    DurationSeconds = Math.Max(0, vdi.DurationSeconds),
+                    Duration = TimeSpan.FromSeconds(Math.Max(0, vdi.DurationSeconds)),
                     Author = author,
                     CreatedAtUnixSeconds = createdAt,
                     LikeCount = Math.Max(0, vdi.DiggCount),

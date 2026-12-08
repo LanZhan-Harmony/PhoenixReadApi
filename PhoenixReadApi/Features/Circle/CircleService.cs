@@ -181,7 +181,7 @@ internal sealed class CircleService : PhoenixFeatureService
                 string.Empty
             ),
             CoverUrl = ValueNormalizer.First(container.CoverUrl, subDetail?.CoverUrl, string.Empty),
-            DurationSeconds = (int)Math.Max(0, container.DurationSeconds),
+            Duration = TimeSpan.FromSeconds(Math.Max(0, container.DurationSeconds)),
             PlayCount = Math.Max(0, Math.Max(container.PlayCount, subDetail?.PlayCount ?? 0)),
             LikeCount = Math.Max(0, container.LikeCount),
             CommentCount = Math.Max(0, container.FollowedCount),

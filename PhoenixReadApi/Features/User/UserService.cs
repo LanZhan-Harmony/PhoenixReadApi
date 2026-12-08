@@ -535,7 +535,7 @@ internal sealed class UserService : PhoenixFeatureService
                             Title = ValueNormalizer.First(common.Title, id),
                             Description = common.Introduction,
                             CoverUrl = common.CoverUrl,
-                            DurationSeconds = Math.Max(0, common.DurationSeconds),
+                            Duration = TimeSpan.FromSeconds(Math.Max(0, common.DurationSeconds)),
                             Author = CircleService.MapCommentUserInfo(common.UserInfo),
                             CreatedAtUnixSeconds = Math.Max(0, common.CreatedAt),
                             LikeCount = Math.Max(0, record.Video.Stat?.LikeCount ?? 0),

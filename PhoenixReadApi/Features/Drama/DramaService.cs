@@ -594,7 +594,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
                     Title = item.Title,
                     Description = item.Intro,
                     CoverUrl = item.Cover,
-                    DurationSeconds = item.Duration,
+                    Duration = TimeSpan.FromSeconds(Math.Max(0, item.Duration)),
                     IsAiGenerated =
                         item.AiUsageType > 0 || !string.IsNullOrWhiteSpace(item.AiLogoImageUrl),
                 }
@@ -1184,7 +1184,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
             Title = ValueNormalizer.First(dto.SeriesTitle, dto.Title, dto.SeriesName),
             Description = ValueNormalizer.First(dto.SeriesIntro, dto.VideoDescription, dto.Intro),
             CoverUrl = DramaMapper.ResolveCover(dto),
-            DurationSeconds = Math.Max(0, dto.DurationSeconds),
+            Duration = TimeSpan.FromSeconds(Math.Max(0, dto.DurationSeconds)),
             Author = author,
             Credits = DramaMapper.MapCredits(dto.Celebrities ?? []),
             CreatedAtUnixSeconds = Math.Max(0, createdAt),

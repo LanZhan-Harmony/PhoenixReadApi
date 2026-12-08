@@ -70,6 +70,7 @@ public sealed partial class PhoenixReadApiClient : IDisposable
             new SocketsHttpHandler
             {
                 AutomaticDecompression = DecompressionMethods.All,
+                AllowAutoRedirect = false,
                 PooledConnectionLifetime = TimeSpan.FromMinutes(15),
                 PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2),
                 EnableMultipleHttp2Connections = true,
@@ -85,6 +86,7 @@ public sealed partial class PhoenixReadApiClient : IDisposable
     /// <remarks>
     /// 客户端不会销毁调用方传入的 <see cref="HttpClient"/>。调用 <see cref="Dispose"/> 后，
     /// 该 API 客户端不应继续使用，但传入的 HTTP 客户端仍由调用方负责管理。
+    /// 若需使用网页扫码登录，建议在自定义处理器中关闭 <c>AllowAutoRedirect</c> 以便逐跳捕获重定向 Cookie。
     /// </remarks>
     public PhoenixReadApiClient(HttpClient httpClient, PhoenixReadApiOptions? options = null)
         : this(

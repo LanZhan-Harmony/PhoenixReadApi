@@ -436,7 +436,7 @@ internal sealed class DiscoverService : PhoenixFeatureService
                             dto.Intro
                         ),
                         CoverUrl = DramaMapper.ResolveCover(dto),
-                        DurationSeconds = Math.Max(0, dto.DurationSeconds),
+                        Duration = TimeSpan.FromSeconds(Math.Max(0, dto.DurationSeconds)),
                         Author = MapCreatorUser(dto.UgcUserInfo),
                         CreatedAtUnixSeconds = Math.Max(0, createdAt),
                         LikeCount = Math.Max(dto.DiggCount, dto.DiggedCount),

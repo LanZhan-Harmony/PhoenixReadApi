@@ -17,7 +17,6 @@ public sealed class NewInteractionsAndUserTests
         LoginRegion cn = regions.First(r => r.Code == "86");
         await Assert.That(cn.Name).IsEqualTo("中国大陆");
         await Assert.That(cn.Iso).IsEqualTo("CN");
-        await Assert.That(cn.IsoCode).IsEqualTo("CN");
         await Assert.That(cn.MinLength).IsEqualTo(11);
         await Assert.That(cn.MaxLength).IsEqualTo(11);
     }

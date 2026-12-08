@@ -25,6 +25,9 @@ internal sealed class PhoenixReadSessionStore
     private readonly ConcurrentDictionary<string, string> _cookies = new(
         StringComparer.OrdinalIgnoreCase
     );
+    private readonly ConcurrentDictionary<string, string> _webCookies = new(
+        StringComparer.OrdinalIgnoreCase
+    );
     private readonly ConcurrentDictionary<string, string> _authHeaders = new(
         StringComparer.OrdinalIgnoreCase
     );
@@ -70,8 +73,9 @@ internal sealed class PhoenixReadSessionStore
     }
 
     internal bool HasSession =>
-        _authHeaders.ContainsKey("x-tt-token")
-        && (_cookies.ContainsKey("sessionid") || _cookies.ContainsKey("sid_tt"));
+        _cookies.ContainsKey("sessionid")
+        || _cookies.ContainsKey("sessionid_ss")
+        || _cookies.ContainsKey("sid_tt");
 
     internal AuthenticatedUser RestoredUser =>
         new()
@@ -127,6 +131,7 @@ internal sealed class PhoenixReadSessionStore
     internal void ClearSession()
     {
         _cookies.Clear();
+        _webCookies.Clear();
         _authHeaders.Clear();
         _cachedCookieHeader = null;
         PassportCsrfToken = string.Empty;
@@ -158,11 +163,29 @@ internal sealed class PhoenixReadSessionStore
         }
     }
 
-    private string BuildCookieHeader()
+    internal void ApplyWebSession(HttpRequestMessage request)
+    {
+        if (!_webCookies.IsEmpty)
+        {
+            request.Headers.TryAddWithoutValidation("Cookie", BuildCookieHeader(_webCookies));
+        }
+
+        if (
+            _webCookies.TryGetValue("passport_csrf_token", out string? csrfToken)
+            && !string.IsNullOrWhiteSpace(csrfToken)
+        )
+        {
+            request.Headers.TryAddWithoutValidation("x-tt-passport-csrf-token", csrfToken);
+        }
+    }
+
+    private string BuildCookieHeader() => BuildCookieHeader(_cookies);
+
+    private static string BuildCookieHeader(ConcurrentDictionary<string, string> cookies)
     {
         System.Text.StringBuilder sb = new();
         bool first = true;
-        foreach (KeyValuePair<string, string> pair in _cookies)
+        foreach (KeyValuePair<string, string> pair in cookies)
         {
             if (!first)
             {
@@ -175,6 +198,69 @@ internal sealed class PhoenixReadSessionStore
         }
         return sb.ToString();
     }
+
+    internal void CaptureWebSession(HttpResponseMessage response)
+    {
+        if (!response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? values))
+        {
+            return;
+        }
+
+        bool appCookiesChanged = false;
+        ConcurrentDictionary<string, string>.AlternateLookup<ReadOnlySpan<char>> webLookup =
+            _webCookies.GetAlternateLookup<ReadOnlySpan<char>>();
+        ConcurrentDictionary<string, string>.AlternateLookup<ReadOnlySpan<char>> appLookup =
+            _cookies.GetAlternateLookup<ReadOnlySpan<char>>();
+
+        foreach (string value in values)
+        {
+            int semiIndex = value.IndexOf(';');
+            ReadOnlySpan<char> cookiePart =
+                semiIndex >= 0 ? value.AsSpan(0, semiIndex).Trim() : value.AsSpan().Trim();
+            int eqIndex = cookiePart.IndexOf('=');
+            if (eqIndex <= 0)
+            {
+                continue;
+            }
+
+            ReadOnlySpan<char> keySpan = cookiePart[..eqIndex];
+            ReadOnlySpan<char> valSpan = cookiePart[(eqIndex + 1)..];
+            if (valSpan.Length == 0)
+            {
+                webLookup.TryRemove(keySpan, out _);
+                if (!IsProtectedDeviceCookie(keySpan) && appLookup.TryRemove(keySpan, out _))
+                {
+                    appCookiesChanged = true;
+                }
+            }
+            else
+            {
+                string valString = valSpan.ToString();
+                _webCookies[keySpan.ToString()] = valString;
+                if (
+                    !IsProtectedDeviceCookie(keySpan)
+                    && (
+                        !appLookup.TryGetValue(keySpan, out string? existing)
+                        || !valSpan.Equals(existing.AsSpan(), StringComparison.Ordinal)
+                    )
+                )
+                {
+                    _cookies[keySpan.ToString()] = valString;
+                    appCookiesChanged = true;
+                }
+            }
+        }
+
+        if (appCookiesChanged)
+        {
+            _cachedCookieHeader = null;
+            SaveSessionSnapshot();
+        }
+    }
+
+    private static bool IsProtectedDeviceCookie(ReadOnlySpan<char> name) =>
+        name.Equals("ttreq", StringComparison.OrdinalIgnoreCase)
+        || name.Equals("install_id", StringComparison.OrdinalIgnoreCase);
 
     internal void CaptureSession(HttpResponseMessage response)
     {

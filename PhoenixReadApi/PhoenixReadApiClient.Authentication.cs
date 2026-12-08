@@ -6,8 +6,8 @@ public sealed partial class PhoenixReadApiClient
     /// <returns>包含地区名称、国际区号及 ISO 代码的地区列表。</returns>
     public IReadOnlyList<LoginRegion> GetLoginRegions() => _authentication.GetLoginRegions();
 
-    /// <summary>发送短信验证码。</summary>
-    /// <param name="phoneNumber">接收验证码的中国大陆手机号（11 位数字）。</param>
+    /// <summary>发送短信验证码（支持中国大陆 11 位手机号，或带 <c>+</c> 国际区号的各支持地区手机号）。</summary>
+    /// <param name="phoneNumber">接收验证码的手机号（例如 <c>13800138000</c>、<c>+852 91234567</c>、<c>+886 0912345678</c>）。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>包含重发等待时间及脱敏手机号的发送结果。</returns>
     public Task<VerificationCodeResult> SendVerificationCodeAsync(
@@ -15,7 +15,18 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _authentication.SendVerificationCodeAsync(phoneNumber, cancellationToken);
 
-    /// <summary>使用手机号和收到的短信验证码登录。</summary>
+    /// <summary>按指定地区发送短信验证码（支持输入本地号、前导 <c>0</c> 或同区号 <c>+</c> 前缀）。</summary>
+    /// <param name="phoneNumber">接收验证码的本地手机号或完整国际手机号。</param>
+    /// <param name="region">从 <see cref="GetLoginRegions"/> 中选择的登录地区。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>包含重发等待时间及脱敏手机号的发送结果。</returns>
+    public Task<VerificationCodeResult> SendVerificationCodeAsync(
+        string phoneNumber,
+        LoginRegion region,
+        CancellationToken cancellationToken = default
+    ) => _authentication.SendVerificationCodeAsync(phoneNumber, region, cancellationToken);
+
+    /// <summary>使用手机号和收到的短信验证码登录（支持中国大陆 11 位手机号，或带 <c>+</c> 国际区号的各支持地区手机号）。</summary>
     /// <param name="phoneNumber">已接收验证码的手机号。</param>
     /// <param name="code">收到的 4-6 位短信验证码。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
@@ -25,6 +36,19 @@ public sealed partial class PhoenixReadApiClient
         string code,
         CancellationToken cancellationToken = default
     ) => _authentication.LoginAsync(phoneNumber, code, cancellationToken);
+
+    /// <summary>按指定地区使用手机号和短信验证码登录。</summary>
+    /// <param name="phoneNumber">已接收验证码的本地手机号或完整国际手机号。</param>
+    /// <param name="code">收到的 4-6 位短信验证码。</param>
+    /// <param name="region">从 <see cref="GetLoginRegions"/> 中选择的登录地区。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>登录成功后的已认证用户信息。</returns>
+    public Task<AuthenticatedUser> LoginAsync(
+        string phoneNumber,
+        string code,
+        LoginRegion region,
+        CancellationToken cancellationToken = default
+    ) => _authentication.LoginAsync(phoneNumber, code, region, cancellationToken);
 
     /// <summary>读取当前客户端的登录状态。</summary>
     /// <returns>是否保存了登录会话以及最近一次登录返回的账号资料。</returns>

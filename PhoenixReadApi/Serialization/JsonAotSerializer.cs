@@ -290,8 +290,6 @@ namespace PhoenixReadApi.Internal.Serialization;
 // ============================================================================
 [JsonSerializable(typeof(WebCategoryPageDto))]
 [JsonSerializable(typeof(WebDetailsPageDto))]
-[JsonSerializable(typeof(WebPassportAccountInfoData))]
-[JsonSerializable(typeof(WebPassportResponse<WebPassportAccountInfoData>))]
 [JsonSerializable(typeof(WebPassportResponse<WebQrCodeData>))]
 [JsonSerializable(typeof(WebPassportResponse<WebQrStatusData>))]
 [JsonSerializable(typeof(WebPlayerPageDto))]
