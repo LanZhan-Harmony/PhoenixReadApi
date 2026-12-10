@@ -6,6 +6,8 @@ using PhoenixReadApi.Internal.Serialization;
 
 namespace PhoenixReadApi.Internal.Features.Catalog;
 
+using User = PhoenixReadApi.User;
+
 /// <summary>负责原著小说与书籍分类落地页服务。</summary>
 internal sealed class NovelCategoryService : PhoenixFeatureService
 {
@@ -66,7 +68,7 @@ internal sealed class NovelCategoryService : PhoenixFeatureService
                 {
                     Id = dto.BookId,
                     Title = dto.BookName,
-                    Author = dto.Author,
+                    Author = new User { Name = dto.Author },
                     Description = dto.Description,
                     CoverUrl = dto.Cover,
                     Status = status,

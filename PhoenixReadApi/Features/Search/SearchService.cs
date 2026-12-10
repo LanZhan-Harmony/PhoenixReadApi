@@ -1609,6 +1609,84 @@ internal sealed partial class SearchService : PhoenixFeatureService
                         );
                         if (vid.Length > 0 && seenShortVideos.Add(vid))
                         {
+                            DramaVideoDetailDto? detail = video.VideoDetail;
+                            DramaCreatorUserDto? ugcUser = video.UgcUserInfo ?? detail?.UgcUserInfo;
+                            User author = ugcUser is not null
+                                ? new User
+                                {
+                                    Id = ValueNormalizer.First(
+                                        ugcUser.UserId,
+                                        ugcUser.BaseInfo?.UserId
+                                    ),
+                                    Name = ugcUser.BaseInfo?.Name ?? string.Empty,
+                                    Introduction = ugcUser.BaseInfo?.Description ?? string.Empty,
+                                    AvatarUrl = ugcUser.BaseInfo?.AvatarUrl ?? string.Empty,
+                                }
+                                : new User();
+                            long createdAt = long.TryParse(
+                                video.CreateTime,
+                                NumberStyles.Integer,
+                                CultureInfo.InvariantCulture,
+                                out long parsedCreatedAt
+                            )
+                                ? parsedCreatedAt
+                                : 0;
+                            long likeCount = Math.Max(
+                                Math.Max(video.DiggCount, video.DiggedCount),
+                                Math.Max(detail?.DiggCount ?? 0, detail?.DiggedCount ?? 0)
+                            );
+                            long favoriteCount = Math.Max(
+                                video.FollowedCount,
+                                detail?.FollowedCount ?? 0
+                            );
+                            long playCount = Math.Max(
+                                ValueNormalizer.Heat(
+                                    ValueNormalizer.First(video.SeriesPlayCount, video.PlayCount)
+                                ),
+                                ValueNormalizer.Heat(
+                                    ValueNormalizer.First(
+                                        detail?.SeriesPlayCount,
+                                        detail?.PlayCount
+                                    )
+                                )
+                            );
+                            List<Drama> relatedDramas = [];
+                            foreach (DramaVideoDetailDto rel in detail?.VideoDetailList ?? [])
+                            {
+                                string relId = ValueNormalizer.First(rel.SeriesId, rel.SeriesIdStr);
+                                if (!ValueNormalizer.IsNumericId(relId))
+                                {
+                                    continue;
+                                }
+                                relatedDramas.Add(
+                                    new Drama
+                                    {
+                                        Id = relId,
+                                        Title = ValueNormalizer.First(
+                                            rel.SeriesTitle,
+                                            rel.Title,
+                                            rel.SeriesName,
+                                            rel.Name
+                                        ),
+                                        Description = ValueNormalizer.First(
+                                            rel.SeriesIntro,
+                                            rel.VideoDescription,
+                                            rel.Abstract
+                                        ),
+                                        CoverUrl = ValueNormalizer.First(
+                                            rel.SeriesCover,
+                                            rel.Cover,
+                                            rel.CoverUrl,
+                                            rel.ThumbUrl
+                                        ),
+                                        EpisodeCount = Math.Max(0, rel.EpisodeCount),
+                                        IsAiGenerated =
+                                            rel.AiUsageType > 0
+                                            || !string.IsNullOrWhiteSpace(rel.AiLogoImageUrl),
+                                    }
+                                );
+                            }
+
                             ShortVideo shortVideo = new()
                             {
                                 Id = vid,
@@ -1617,19 +1695,36 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                     video.SeriesTitle,
                                     video.Title,
                                     video.SeriesName,
+                                    detail?.SeriesTitle,
+                                    detail?.Title,
                                     string.Empty
                                 ),
                                 Description = ValueNormalizer.First(
                                     video.SeriesIntro,
                                     video.VideoDescription,
                                     video.Intro,
+                                    detail?.SeriesIntro,
+                                    detail?.VideoDescription,
                                     string.Empty
                                 ),
                                 CoverUrl = DramaMapper.ResolveCover(video),
                                 Duration = TimeSpan.FromSeconds(Math.Max(0, video.DurationSeconds)),
+                                Author = author,
+                                Credits = DramaMapper.MapCredits(
+                                    video.Celebrities.Count > 0
+                                        ? video.Celebrities
+                                        : detail?.Celebrities ?? []
+                                ),
+                                CreatedAtUnixSeconds = Math.Max(0, createdAt),
+                                LikeCount = Math.Max(0, likeCount),
+                                FavoriteCount = Math.Max(0, favoriteCount),
+                                PlayCount = Math.Max(0, playCount),
+                                RelatedDramas = relatedDramas,
                                 IsAiGenerated =
                                     video.AiUsageType > 0
-                                    || !string.IsNullOrWhiteSpace(video.AiLogoImageUrl),
+                                    || !string.IsNullOrWhiteSpace(video.AiLogoImageUrl)
+                                    || (detail?.AiUsageType ?? 0) > 0
+                                    || !string.IsNullOrWhiteSpace(detail?.AiLogoImageUrl),
                             };
                             result.ShortVideos.Add(shortVideo);
                             result.Videos.Add(shortVideo);
@@ -1703,7 +1798,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
                             {
                                 Id = book.BookId,
                                 Title = book.BookName,
-                                Author = book.Author,
+                                Author = new User { Name = book.Author },
                                 Description = book.Abstract,
                                 Category = book.Category,
                                 Status = status,
@@ -1758,11 +1853,13 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                 Id = book.BookId,
                                 Title = book.BookName,
                                 ShortTitle = book.BookShortName,
-                                Author = book.Author,
+                                Author = new User { Name = book.Author },
                                 Description = book.Abstract,
+                                Category = book.Category,
                                 Status = status,
                                 StatusText = statusText,
                                 CoverUrl = book.CoverUrl,
+                                Score = ValueNormalizer.Score(book.Score),
                                 SerialCount = book.SerialCount,
                                 ReadCount = book.ReadCount,
                                 Tags = tags,
@@ -1777,11 +1874,13 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                 Id = book.BookId,
                                 Title = book.BookName,
                                 ShortTitle = book.BookShortName,
-                                Author = book.Author,
+                                Author = new User { Name = book.Author },
                                 Description = book.Abstract,
+                                Category = book.Category,
                                 Status = status,
                                 StatusText = statusText,
                                 CoverUrl = book.CoverUrl,
+                                Score = ValueNormalizer.Score(book.Score),
                                 SerialCount = book.SerialCount,
                                 ReadCount = book.ReadCount,
                                 Tags = tags,

@@ -9,11 +9,14 @@ public sealed class Audiobook
     /// <summary>有声听书资源 ID（<c>listen_book_id</c>，历史记录等接口可能单独返回）。</summary>
     public string ListenBookId { get; init; } = string.Empty;
 
+    /// <summary>关联原著小说 ID（若由原著小说改编）。</summary>
+    public string RelatedNovelId { get; init; } = string.Empty;
+
     /// <summary>作品标题。</summary>
     public string Title { get; init; } = string.Empty;
 
     /// <summary>作者及主播署名信息。</summary>
-    public string Author { get; init; } = string.Empty;
+    public User Author { get; init; } = new();
 
     /// <summary>作品简介。</summary>
     public string Description { get; init; } = string.Empty;
@@ -38,6 +41,12 @@ public sealed class Audiobook
 
     /// <summary>总集数或章节数。</summary>
     public int SerialCount { get; init; }
+
+    /// <summary>关联文本总字数。</summary>
+    public long WordCount { get; init; }
+
+    /// <summary>有声总时长（秒）。</summary>
+    public int DurationSeconds { get; init; }
 
     /// <summary>作品标签列表。</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];

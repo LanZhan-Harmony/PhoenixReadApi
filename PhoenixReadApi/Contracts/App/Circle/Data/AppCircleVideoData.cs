@@ -19,6 +19,14 @@ internal sealed class AppCircleVideoItem
 
     [JsonPropertyName("expand")]
     public AppCircleVideoExpand Expand { get; init; } = new();
+
+    [JsonPropertyName("ai_usage_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int AiUsageType { get; init; }
+
+    [JsonPropertyName("ai_logo_image_url")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string AiLogoImageUrl { get; init; } = string.Empty;
 }
 
 internal sealed class AppCircleVideoCommon
@@ -114,6 +122,14 @@ internal sealed class AppCircleVideoDetailDataContainer
     [JsonPropertyName("ugc_user_info")]
     public AppCommentUserInfo UgcUserInfo { get; init; } = new();
 
+    [JsonPropertyName("ai_usage_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int AiUsageType { get; init; }
+
+    [JsonPropertyName("ai_logo_image_url")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string AiLogoImageUrl { get; init; } = string.Empty;
+
     [JsonPropertyName("video_detail_list")]
     public IReadOnlyList<AppCircleVideoSubDetail> VideoDetailList { get; init; } = [];
 }
@@ -146,6 +162,14 @@ internal sealed class AppCircleVideoSubDetail
 
     [JsonPropertyName("celebrities")]
     public IReadOnlyList<DramaCelebrityDto> Celebrities { get; init; } = [];
+
+    [JsonPropertyName("ai_usage_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int AiUsageType { get; init; }
+
+    [JsonPropertyName("ai_logo_image_url")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string AiLogoImageUrl { get; init; } = string.Empty;
 }
 
 internal sealed class AppCircleVideoListItem

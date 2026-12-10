@@ -1,5 +1,6 @@
 using System.Net;
 using PhoenixReadApi.Internal.Features.Authentication;
+using PhoenixReadApi.Internal.Features.Book;
 using PhoenixReadApi.Internal.Features.Catalog;
 using PhoenixReadApi.Internal.Features.Circle;
 using PhoenixReadApi.Internal.Features.Comment;
@@ -47,6 +48,7 @@ public sealed partial class PhoenixReadApiClient : IDisposable
     private readonly ShortDramaFilterService _shortDramaFilter;
     private readonly DailyReleaseService _dailyRelease;
     private readonly NovelCategoryService _novelCategory;
+    private readonly BookService _book;
 
     internal PhoenixReadClientRuntime Runtime { get; }
     private readonly NotificationService _notification;
@@ -121,6 +123,7 @@ public sealed partial class PhoenixReadApiClient : IDisposable
         _shortDramaFilter = new ShortDramaFilterService(Runtime);
         _dailyRelease = new DailyReleaseService(Runtime);
         _novelCategory = new NovelCategoryService(Runtime);
+        _book = new BookService(Runtime);
         _notification = new NotificationService(Runtime);
         _emoticon = new EmoticonService(Runtime);
         _interaction = new InteractionService(Runtime);

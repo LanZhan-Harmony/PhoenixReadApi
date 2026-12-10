@@ -2013,6 +2013,247 @@ public sealed class AlbumAndShortVideoTests
             .IsTrue();
     }
 
+    [Test]
+    public async Task TestSearchVideos_GetShortVideoDetails_AndBookDetails()
+    {
+        const string registerJson = """
+            {
+              "device_id": 1234567890,
+              "install_id": 9876543210,
+              "device_id_str": "1234567890",
+              "install_id_str": "9876543210"
+            }
+            """;
+
+        const string searchVideoJson = """
+            {
+              "code": 0,
+              "search_tabs": [
+                {
+                  "tab_type": 30,
+                  "data": [
+                    {
+                      "video_data": [
+                        {
+                          "series_id": "7694201062277794840",
+                          "vid": "7694201062277794840",
+                          "title": "预告短视频",
+                          "cover": "https://example.com/sv.jpg",
+                          "duration": 30,
+                          "content_type": 1001,
+                          "digged_count": 1489,
+                          "play_cnt": 621980,
+                          "video_detail": {
+                            "series_id": "7694201062277794840",
+                            "followed_cnt": 88,
+                            "ai_usage_type": 1,
+                            "ugc_user_info": {
+                              "user_id": "3287981413901433",
+                              "base_info": {
+                                "user_id": "3287981413901433",
+                                "user_name": "云梦动漫",
+                                "user_avatar": "https://example.com/u.jpg"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "has_more": false
+                }
+              ]
+            }
+            """;
+
+        const string shortVideoDetailJson = """
+            {
+              "code": 0,
+              "data": {
+                "video_data": {
+                  "series_id": "7694201062277794840",
+                  "series_title": "预告短视频",
+                  "series_cover": "https://example.com/sv.jpg",
+                  "duration": 30,
+                  "ai_usage_type": 1
+                }
+              }
+            }
+            """;
+
+        const string directoryJson = """
+            {
+              "code": 0,
+              "data": {
+                "book_info": {
+                  "book_id": "7414011485757639704",
+                  "book_name": "关于南朝贵公子是我冒充的这回事",
+                  "book_short_name": "南朝贵公子",
+                  "author": "东周公子南",
+                  "author_info": {
+                    "user_id": "92788781251552",
+                    "user_name": "东周公子南",
+                    "user_avatar": "https://example.com/author.jpg",
+                    "description": "历史作者"
+                  },
+                  "abstract": "简介",
+                  "category": "历史古代",
+                  "score": "9.7",
+                  "word_number": "1606313",
+                  "read_count": "425328",
+                  "serial_count": "521",
+                  "creation_status": "1",
+                  "thumb_url": "https://example.com/novel.jpg",
+                  "tags": "历史古代,魂穿"
+                },
+                "item_data_list": [
+                  {
+                    "item_id": "1001",
+                    "title": "第一章",
+                    "volume_name": "第一卷",
+                    "chapter_word_number": 3200,
+                    "first_pass_time": 1700000000
+                  }
+                ]
+              }
+            }
+            """;
+
+        const string comicDetailJson = """
+            {
+              "code": 0,
+              "data": {
+                "comic_data": {
+                  "book_id": "7125633571594701838",
+                  "book_name": "叛逆小厨娘",
+                  "author": "咪咕动漫",
+                  "score": "8.9",
+                  "read_count": "3177",
+                  "serial_count": "98",
+                  "creation_status": "0",
+                  "category": "古风",
+                  "tags": "古风,复仇"
+                }
+              }
+            }
+            """;
+
+        const string audioDetailJson = """
+            {
+              "code": 0,
+              "data": {
+                "book_id": "7545734017371343934",
+                "book_name": "有声测试",
+                "author": "主播甲",
+                "category": "悬疑",
+                "score": "9.1",
+                "listen_count": 50000,
+                "word_number": 800000,
+                "duration": 36000,
+                "serial_count": 2038,
+                "related_novel_bookid": "7414011485757639704",
+                "audio_thumb_url_hd": "https://example.com/audio_hd.jpg"
+              }
+            }
+            """;
+
+        const string multiDetailJson = """
+            {
+              "code": 0,
+              "data": [
+                {
+                  "book_id": "7414011485757639704",
+                  "book_name": "关于南朝贵公子是我冒充的这回事",
+                  "author": "东周公子南",
+                  "score": "9.7",
+                  "word_number": "1606313",
+                  "serial_count": "521",
+                  "category": "历史古代",
+                  "thumb_url": "https://example.com/novel.jpg"
+                }
+              ]
+            }
+            """;
+
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("device_register"))
+                    return registerJson;
+                if (path.Contains("/search/tab/v"))
+                    return searchVideoJson;
+                if (path.Contains("/novel/player/video_detail/v1"))
+                    return shortVideoDetailJson;
+                if (path.Contains("/directory/all_items/v"))
+                {
+                    string q = req.RequestUri?.Query ?? string.Empty;
+                    if (q.Contains("7125633571594701838"))
+                    {
+                        return """{"code":0,"data":{"book_info":{"book_id":"7125633571594701838","book_name":"叛逆小厨娘","author":"咪咕动漫"},"item_data_list":[{"item_id":"2001","title":"第1话"}]}}""";
+                    }
+                    if (q.Contains("7545734017371343934"))
+                    {
+                        return """{"code":0,"data":{"book_info":{"book_id":"7545734017371343934","book_name":"有声测试","author":"主播甲"},"item_data_list":[{"item_id":"3001","title":"第1集"}]}}""";
+                    }
+                    return directoryJson;
+                }
+                if (path.Contains("/comic_tab/comic_detail/v"))
+                    return comicDetailJson;
+                if (path.Contains("/audio/detail/"))
+                    return audioDetailJson;
+                if (path.Contains("/bookapi/multi-detail/v"))
+                    return multiDetailJson;
+                return "{}";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        SearchPage<VideoSearchItem> videos = await client.SearchVideosAsync("请君");
+        ShortVideo? sv = videos.Items[0].Value as ShortVideo;
+        await Assert.That(sv).IsNotNull();
+        await Assert.That(sv!.LikeCount).IsEqualTo(1489);
+        await Assert.That(sv.FavoriteCount).IsEqualTo(88);
+        await Assert.That(sv.PlayCount).IsEqualTo(621980);
+        await Assert.That(sv.Author.Id).IsEqualTo("3287981413901433");
+        await Assert.That(sv.Author.Name).IsEqualTo("云梦动漫");
+        await Assert.That(sv.IsAiGenerated).IsTrue();
+
+        ShortVideo svDetail = await client.GetShortVideoDetailsAsync("7694201062277794840");
+        await Assert.That(svDetail.IsAiGenerated).IsTrue();
+
+        NovelDetails novelDetails = await client.GetNovelDetailsAsync("7414011485757639704");
+        await Assert.That(novelDetails.Novel.Author.Id).IsEqualTo("92788781251552");
+        await Assert.That(novelDetails.Novel.Author.Name).IsEqualTo("东周公子南");
+        await Assert.That(novelDetails.Novel.Score).IsEqualTo(9.7);
+        await Assert.That(novelDetails.Novel.WordCount).IsEqualTo(1606313);
+        await Assert.That(novelDetails.Novel.Category).IsEqualTo("历史古代");
+        await Assert.That(novelDetails.Chapters.Count).IsEqualTo(1);
+        await Assert.That(novelDetails.Chapters[0].WordCount).IsEqualTo(3200);
+
+        ComicDetails comicDetails = await client.GetComicDetailsAsync("7125633571594701838");
+        await Assert.That(comicDetails.Comic.Author.Name).IsEqualTo("咪咕动漫");
+        await Assert.That(comicDetails.Comic.Score).IsEqualTo(8.9);
+        await Assert.That(comicDetails.Comic.Category).IsEqualTo("古风");
+        await Assert.That(comicDetails.Chapters.Count).IsEqualTo(1);
+
+        AudiobookDetails audioDetails = await client.GetAudiobookDetailsAsync(
+            "7545734017371343934"
+        );
+        await Assert.That(audioDetails.Audiobook.Author.Name).IsEqualTo("主播甲");
+        await Assert.That(audioDetails.Audiobook.DurationSeconds).IsEqualTo(36000);
+        await Assert.That(audioDetails.Audiobook.RelatedNovelId).IsEqualTo("7414011485757639704");
+        await Assert.That(audioDetails.Chapters.Count).IsEqualTo(1);
+
+        IReadOnlyList<Novel> batchNovels = await client.GetBatchNovelDetailsAsync([
+            "7414011485757639704",
+        ]);
+        await Assert.That(batchNovels.Count).IsEqualTo(1);
+        await Assert.That(batchNovels[0].Author.Name).IsEqualTo("东周公子南");
+    }
+
     private sealed class RedirectMockHandler(string redirectLocation) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(

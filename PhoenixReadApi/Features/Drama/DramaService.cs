@@ -1024,7 +1024,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
         {
             Id = book.BookId,
             Title = book.BookName,
-            Author = book.Author,
+            Author = new User { Name = book.Author },
             Description = book.Abstract,
             Status = status,
             CoverUrl = book.ThumbUrl,

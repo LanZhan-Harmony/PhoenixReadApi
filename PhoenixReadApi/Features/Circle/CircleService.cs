@@ -166,6 +166,9 @@ internal sealed class CircleService : PhoenixFeatureService
                         CoverUrl = subDetail.CoverUrl,
                         Description = subDetail.Introduction,
                         EpisodeCount = Math.Max(0, subDetail.EpisodeCount),
+                        IsAiGenerated =
+                            subDetail.AiUsageType > 0
+                            || !string.IsNullOrWhiteSpace(subDetail.AiLogoImageUrl),
                     },
                 ]
                 : [];
@@ -189,6 +192,11 @@ internal sealed class CircleService : PhoenixFeatureService
             Author = MapCommentUserInfo(container.UgcUserInfo),
             Credits = DramaMapper.MapCredits(subDetail?.Celebrities ?? []),
             RelatedDramas = relatedDramas,
+            IsAiGenerated =
+                container.AiUsageType > 0
+                || !string.IsNullOrWhiteSpace(container.AiLogoImageUrl)
+                || (subDetail?.AiUsageType ?? 0) > 0
+                || !string.IsNullOrWhiteSpace(subDetail?.AiLogoImageUrl),
         };
     }
 
@@ -211,6 +219,8 @@ internal sealed class CircleService : PhoenixFeatureService
             LikeCount = Math.Max(0, stat.DiggCount),
             CommentCount = Math.Max(0, stat.FollowedCount),
             PlayCount = Math.Max(0, stat.PlayCount),
+            IsAiGenerated =
+                video.AiUsageType > 0 || !string.IsNullOrWhiteSpace(video.AiLogoImageUrl),
             RelatedDramas =
                 relatedDrama is not null && relatedDrama.SeriesId.Length > 0
                     ?

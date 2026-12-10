@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using PhoenixReadApi.Internal.Contracts.App;
 using PhoenixReadApi.Internal.Contracts.App.Authentication;
+using PhoenixReadApi.Internal.Contracts.App.Book;
 using PhoenixReadApi.Internal.Contracts.App.Catalog;
 using PhoenixReadApi.Internal.Contracts.App.Circle;
 using PhoenixReadApi.Internal.Contracts.App.Comment;
@@ -282,6 +283,10 @@ namespace PhoenixReadApi.Internal.Serialization;
 [JsonSerializable(typeof(Dictionary<string, AppMultiPlaybackEntry>))]
 [JsonSerializable(typeof(AppResponse<Dictionary<string, AppMultiPlaybackEntry>>))]
 [JsonSerializable(typeof(AppResponse<Dictionary<string, AppPlayerSeriesEntry>>))]
+[JsonSerializable(typeof(AppResponse<AppBookDirectoryData>))]
+[JsonSerializable(typeof(AppResponse<AppComicDetailData>))]
+[JsonSerializable(typeof(AppResponse<AppBookDetailInfoDto>))]
+[JsonSerializable(typeof(AppResponse<IReadOnlyList<AppBookDetailInfoDto>>))]
 [JsonSerializable(typeof(AppResponse<IReadOnlyList<AppHotSearchPlanCellDto>>))]
 [JsonSerializable(typeof(AppResponse<IReadOnlyList<AppMultiDetailItem>>))]
 [JsonSerializable(typeof(AppResponse<List<AppHotSearchPlanCellDto>>))]
