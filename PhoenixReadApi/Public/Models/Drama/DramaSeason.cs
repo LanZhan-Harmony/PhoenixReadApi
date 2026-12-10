@@ -19,5 +19,5 @@ public sealed class DramaSeason
     public int EpisodeCount { get; init; }
 
     /// <summary>连载状态。</summary>
-    public DramaReleaseStatus Status { get; init; } = DramaReleaseStatus.Unknown;
+    public ReleaseStatus Status { get; init; } = ReleaseStatus.Unknown;
 }

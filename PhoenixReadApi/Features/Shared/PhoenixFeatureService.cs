@@ -259,7 +259,7 @@ internal abstract class PhoenixFeatureService(PhoenixReadClientRuntime runtime)
                     : second.CreatedAtUnixSeconds,
             EpisodeCount = Math.Max(first.EpisodeCount, second.EpisodeCount),
             ReleaseStatus =
-                first.ReleaseStatus != DramaReleaseStatus.Unknown
+                first.ReleaseStatus != ReleaseStatus.Unknown
                     ? first.ReleaseStatus
                     : second.ReleaseStatus,
             Tags =

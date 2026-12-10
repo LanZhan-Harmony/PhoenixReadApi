@@ -680,7 +680,7 @@ internal sealed class UserService : PhoenixFeatureService
                     Id = id,
                     Title = ValueNormalizer.First(sub.Name, id),
                     CoverUrl = sub.CoverUrl,
-                    ReleaseStatus = DramaReleaseStatus.Upcoming,
+                    ReleaseStatus = ReleaseStatus.Upcoming,
                     OnlineDate = onlineDate,
                     Remark = sub.SubInfo,
                     Tags = tags,

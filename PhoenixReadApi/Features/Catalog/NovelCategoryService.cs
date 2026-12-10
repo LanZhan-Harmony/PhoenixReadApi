@@ -59,7 +59,7 @@ internal sealed class NovelCategoryService : PhoenixFeatureService
                     ),
                 ];
 
-            (NovelCreationStatus status, string statusText) = ValueNormalizer.NovelStatus(
+            (ReleaseStatus status, string statusText) = ValueNormalizer.NovelStatus(
                 dto.CreationStatus
             );
 

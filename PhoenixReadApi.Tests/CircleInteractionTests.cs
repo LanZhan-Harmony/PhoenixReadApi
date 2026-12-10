@@ -27,7 +27,7 @@ public sealed class CircleInteractionTests
                 dramaCount++;
                 await Assert.That(drama.Id).IsNotNull();
                 await Assert.That(drama.Title).IsNotNull();
-                await Assert.That(drama.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Upcoming);
+                await Assert.That(drama.ReleaseStatus).IsEqualTo(ReleaseStatus.Upcoming);
                 await Assert.That(drama.OnlineDate).IsNotNull();
             }
         }

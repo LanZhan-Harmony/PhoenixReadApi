@@ -687,7 +687,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
                             Status =
                                 sid == dramaId
                                     ? details.Drama.ReleaseStatus
-                                    : DramaReleaseStatus.Unknown,
+                                    : ReleaseStatus.Unknown,
                         }
                     );
                 }
@@ -730,8 +730,8 @@ internal sealed partial class DramaService : PhoenixFeatureService
                             EpisodeCount = item.EpisodeCount,
                             Status =
                                 item.EffectiveSeriesStatus == 1
-                                    ? DramaReleaseStatus.Finished
-                                    : DramaReleaseStatus.Ongoing,
+                                    ? ReleaseStatus.Completed
+                                    : ReleaseStatus.Ongoing,
                         }
                     );
                 }
@@ -1006,11 +1006,11 @@ internal sealed partial class DramaService : PhoenixFeatureService
 
     private static Novel MapPlanBook(AppPlanBookDto book)
     {
-        NovelCreationStatus status = book.CreationStatus switch
+        ReleaseStatus status = book.CreationStatus switch
         {
-            "1" => NovelCreationStatus.Ongoing,
-            "2" => NovelCreationStatus.Completed,
-            _ => NovelCreationStatus.Unknown,
+            "1" => ReleaseStatus.Ongoing,
+            "2" => ReleaseStatus.Completed,
+            _ => ReleaseStatus.Unknown,
         };
 
         IReadOnlyList<string> tags = string.IsNullOrWhiteSpace(book.Tags)
@@ -1042,11 +1042,11 @@ internal sealed partial class DramaService : PhoenixFeatureService
             return null;
         }
 
-        NovelCreationStatus status = info.CreationStatus switch
+        ReleaseStatus status = info.CreationStatus switch
         {
-            "1" => NovelCreationStatus.Ongoing,
-            "2" => NovelCreationStatus.Completed,
-            _ => NovelCreationStatus.Unknown,
+            "1" => ReleaseStatus.Ongoing,
+            "2" => ReleaseStatus.Completed,
+            _ => ReleaseStatus.Unknown,
         };
 
         IReadOnlyList<string> tags = string.IsNullOrWhiteSpace(info.Tags)

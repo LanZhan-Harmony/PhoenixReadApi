@@ -534,7 +534,7 @@ internal sealed class DiscoverService : PhoenixFeatureService
             }
         }
 
-        (NovelCreationStatus status, string statusText) = ValueNormalizer.NovelStatus(
+        (ReleaseStatus status, string statusText) = ValueNormalizer.NovelStatus(
             book.CreationStatus
         );
 

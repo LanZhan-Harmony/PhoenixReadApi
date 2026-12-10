@@ -159,14 +159,12 @@ internal static class ValueNormalizer
         return count.ToString(CultureInfo.InvariantCulture);
     }
 
-    internal static (NovelCreationStatus Status, string StatusText) NovelStatus(
-        string? rawStatus
-    ) =>
+    internal static (ReleaseStatus Status, string StatusText) NovelStatus(string? rawStatus) =>
         rawStatus?.Trim() switch
         {
-            "1" or "连载中" => (NovelCreationStatus.Ongoing, "连载中"),
-            "0" or "2" or "已完结" or "完结" => (NovelCreationStatus.Completed, "已完结"),
-            _ => (NovelCreationStatus.Unknown, string.Empty),
+            "1" or "连载中" => (ReleaseStatus.Ongoing, "连载中"),
+            "0" or "2" or "已完结" or "完结" => (ReleaseStatus.Completed, "已完结"),
+            _ => (ReleaseStatus.Unknown, string.Empty),
         };
 
     internal static double Score(string? raw)

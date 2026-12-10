@@ -157,7 +157,7 @@ public sealed class DiscoverTests
         await Assert.That(first.PlayCount).IsEqualTo(1381055);
         await Assert.That(first.FavoriteCount).IsEqualTo(577833);
         await Assert.That(first.Heat).IsEqualTo(13_450_000);
-        await Assert.That(first.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Finished);
+        await Assert.That(first.ReleaseStatus).IsEqualTo(ReleaseStatus.Completed);
 
         Drama second = (page.Items[1].Value as Drama)!;
         await SharedScenario.AssertValidDrama(second);
@@ -313,7 +313,7 @@ public sealed class DiscoverTests
         await Assert.That(page2.Items.Count).IsEqualTo(1);
         Drama page2Drama = (page2.Items[0].Value as Drama)!;
         await Assert.That(page2Drama.Id).IsEqualTo("7668301750553545752");
-        await Assert.That(page2Drama.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Upcoming);
+        await Assert.That(page2Drama.ReleaseStatus).IsEqualTo(ReleaseStatus.Upcoming);
     }
 
     [Test]
@@ -402,7 +402,7 @@ public sealed class DiscoverTests
         Novel novel = (page.Items[0].Value as Novel)!;
         await Assert.That(novel.Id).IsEqualTo("7297873858458029107");
         await Assert.That(novel.ShortTitle).IsEqualTo("测小");
-        await Assert.That(novel.Status).IsEqualTo(NovelCreationStatus.Completed);
+        await Assert.That(novel.Status).IsEqualTo(ReleaseStatus.Completed);
         await Assert.That(novel.StatusText).IsEqualTo("已完结");
         await Assert.That(novel.Tags.Contains("宫斗宅斗")).IsTrue();
         await Assert.That(novel.Tags.Contains("古代言情")).IsTrue();

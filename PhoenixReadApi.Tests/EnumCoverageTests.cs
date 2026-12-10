@@ -60,51 +60,49 @@ public sealed class EnumCoverageTests
     }
 
     [Test]
-    public async Task TestDramaReleaseStatusParsing()
+    public async Task TestReleaseStatusParsing()
     {
         // 1. 服务端数字与英文标识解析
         await Assert
             .That(DramaMapper.ReleaseStatusFromValue("1"))
-            .IsEqualTo(DramaReleaseStatus.Finished);
+            .IsEqualTo(ReleaseStatus.Completed);
         await Assert
             .That(DramaMapper.ReleaseStatusFromValue("finished"))
-            .IsEqualTo(DramaReleaseStatus.Finished);
-        await Assert
-            .That(DramaMapper.ReleaseStatusFromValue("0"))
-            .IsEqualTo(DramaReleaseStatus.Ongoing);
+            .IsEqualTo(ReleaseStatus.Completed);
+        await Assert.That(DramaMapper.ReleaseStatusFromValue("0")).IsEqualTo(ReleaseStatus.Ongoing);
         await Assert
             .That(DramaMapper.ReleaseStatusFromValue("updating"))
-            .IsEqualTo(DramaReleaseStatus.Ongoing);
+            .IsEqualTo(ReleaseStatus.Ongoing);
 
         // 2. 启发式副标题解析（支持“全80集”、“已完结”、“更新至第12集”等真实格式）
         await Assert
             .That(DramaMapper.ReleaseStatusFromValue("", "全80集"))
-            .IsEqualTo(DramaReleaseStatus.Finished);
+            .IsEqualTo(ReleaseStatus.Completed);
         await Assert
             .That(DramaMapper.ReleaseStatusFromValue("", "完结"))
-            .IsEqualTo(DramaReleaseStatus.Finished);
+            .IsEqualTo(ReleaseStatus.Completed);
         await Assert
             .That(DramaMapper.ReleaseStatusFromValue("", "已完结全集"))
-            .IsEqualTo(DramaReleaseStatus.Finished);
+            .IsEqualTo(ReleaseStatus.Completed);
         await Assert
             .That(DramaMapper.ReleaseStatusFromValue("", "更新至第25集"))
-            .IsEqualTo(DramaReleaseStatus.Ongoing);
+            .IsEqualTo(ReleaseStatus.Ongoing);
         await Assert
             .That(DramaMapper.ReleaseStatusFromValue("", "连载中"))
-            .IsEqualTo(DramaReleaseStatus.Ongoing);
+            .IsEqualTo(ReleaseStatus.Ongoing);
 
         // 3. 标签解析
         await Assert
             .That(DramaMapper.ReleaseStatusFromValue("", "", ["都市", "已完结"]))
-            .IsEqualTo(DramaReleaseStatus.Finished);
+            .IsEqualTo(ReleaseStatus.Completed);
         await Assert
             .That(DramaMapper.ReleaseStatusFromValue("", "", ["热血", "连载"]))
-            .IsEqualTo(DramaReleaseStatus.Ongoing);
+            .IsEqualTo(ReleaseStatus.Ongoing);
 
         // 4. 无有效标识回退 Unknown
         await Assert
             .That(DramaMapper.ReleaseStatusFromValue("", ""))
-            .IsEqualTo(DramaReleaseStatus.Unknown);
+            .IsEqualTo(ReleaseStatus.Unknown);
     }
 
     [Test, NotInParallel("phoenix-read-api")]

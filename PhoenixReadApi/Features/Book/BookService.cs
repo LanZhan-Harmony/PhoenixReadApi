@@ -313,7 +313,7 @@ internal sealed class BookService : PhoenixFeatureService
 
     private static Novel MapNovel(AppBookDetailInfoDto info, string fallbackId)
     {
-        (NovelCreationStatus status, string statusText) = ValueNormalizer.NovelStatus(
+        (ReleaseStatus status, string statusText) = ValueNormalizer.NovelStatus(
             info.CreationStatus
         );
         return new Novel
@@ -342,7 +342,7 @@ internal sealed class BookService : PhoenixFeatureService
     )
     {
         string creation = ValueNormalizer.First(primary?.CreationStatus, fallback?.CreationStatus);
-        (NovelCreationStatus status, string statusText) = ValueNormalizer.NovelStatus(creation);
+        (ReleaseStatus status, string statusText) = ValueNormalizer.NovelStatus(creation);
         return new Comic
         {
             Id = ValueNormalizer.First(primary?.BookId, fallback?.BookId, fallbackId),
@@ -395,7 +395,7 @@ internal sealed class BookService : PhoenixFeatureService
     )
     {
         string creation = ValueNormalizer.First(primary?.CreationStatus, fallback?.CreationStatus);
-        (NovelCreationStatus status, string statusText) = ValueNormalizer.NovelStatus(creation);
+        (ReleaseStatus status, string statusText) = ValueNormalizer.NovelStatus(creation);
         string id = ValueNormalizer.First(primary?.BookId, fallback?.BookId, fallbackId);
         return new Audiobook
         {

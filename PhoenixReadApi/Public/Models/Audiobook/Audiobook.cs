@@ -15,29 +15,26 @@ public sealed class Audiobook
     /// <summary>作品标题。</summary>
     public string Title { get; init; } = string.Empty;
 
-    /// <summary>作者及主播署名信息。</summary>
-    public User Author { get; init; } = new();
-
     /// <summary>作品简介。</summary>
     public string Description { get; init; } = string.Empty;
-
-    /// <summary>所属分类名称。</summary>
-    public string Category { get; init; } = string.Empty;
-
-    /// <summary>作品连载状态枚举。</summary>
-    public NovelCreationStatus Status { get; init; } = NovelCreationStatus.Unknown;
-
-    /// <summary>连载状态描述文本。</summary>
-    public string StatusText { get; init; } = string.Empty;
 
     /// <summary>封面图片 URL（含方形有声封面优先兜底）。</summary>
     public string CoverUrl { get; init; } = string.Empty;
 
-    /// <summary>收听或阅读热度数值。</summary>
-    public long ListenCount { get; init; }
+    /// <summary>作者及主播署名信息。</summary>
+    public User Author { get; init; } = new();
 
-    /// <summary>作品评分（无评分时为 0）。</summary>
-    public double Score { get; init; }
+    /// <summary>所属分类名称。</summary>
+    public string Category { get; init; } = string.Empty;
+
+    /// <summary>作品标签列表。</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
+    /// <summary>作品连载状态枚举。</summary>
+    public ReleaseStatus Status { get; init; } = ReleaseStatus.Unknown;
+
+    /// <summary>连载状态描述文本。</summary>
+    public string StatusText { get; init; } = string.Empty;
 
     /// <summary>总集数或章节数。</summary>
     public int SerialCount { get; init; }
@@ -48,6 +45,9 @@ public sealed class Audiobook
     /// <summary>有声总时长（秒）。</summary>
     public int DurationSeconds { get; init; }
 
-    /// <summary>作品标签列表。</summary>
-    public IReadOnlyList<string> Tags { get; init; } = [];
+    /// <summary>作品评分（无评分时为 0）。</summary>
+    public double Score { get; init; }
+
+    /// <summary>收听或阅读热度数值。</summary>
+    public long ListenCount { get; init; }
 }

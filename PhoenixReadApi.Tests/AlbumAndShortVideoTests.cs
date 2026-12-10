@@ -263,7 +263,7 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(books.Items.Count).IsEqualTo(1);
         await Assert.That(books.Items[0].Id).IsEqualTo("7102740776311852039");
         await Assert.That(books.Items[0].CoverUrl).IsEqualTo("https://example.com/audio.jpg");
-        await Assert.That(books.Items[0].Status).IsEqualTo(NovelCreationStatus.Completed);
+        await Assert.That(books.Items[0].Status).IsEqualTo(ReleaseStatus.Completed);
     }
 
     [Test]
@@ -1210,17 +1210,15 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That((books.Items[0].Value as Novel)?.Id).IsEqualTo("7181811308424072249");
         await Assert
             .That((books.Items[0].Value as Novel)?.Status)
-            .IsEqualTo(NovelCreationStatus.Completed);
+            .IsEqualTo(ReleaseStatus.Completed);
         await Assert.That((books.Items[0].Value as Novel)?.StatusText).IsEqualTo("已完结");
         await Assert.That((books.Items[1].Value as Comic)?.Id).IsEqualTo("7680864609909083198");
-        await Assert
-            .That((books.Items[1].Value as Comic)?.Status)
-            .IsEqualTo(NovelCreationStatus.Ongoing);
+        await Assert.That((books.Items[1].Value as Comic)?.Status).IsEqualTo(ReleaseStatus.Ongoing);
         await Assert.That((books.Items[1].Value as Comic)?.StatusText).IsEqualTo("连载中");
         await Assert.That((books.Items[2].Value as Audiobook)?.Id).IsEqualTo("7259706204455373885");
         await Assert
             .That((books.Items[2].Value as Audiobook)?.Status)
-            .IsEqualTo(NovelCreationStatus.Completed);
+            .IsEqualTo(ReleaseStatus.Completed);
         await Assert.That((books.Items[2].Value as Audiobook)?.StatusText).IsEqualTo("已完结");
 
         IReadOnlyList<Novel> novelFavs = await client.GetNovelFavoritesAsync();
@@ -1454,7 +1452,7 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(related.Count).IsEqualTo(1);
         await Assert
             .That((related[0].Value as Drama)?.ReleaseStatus)
-            .IsEqualTo(DramaReleaseStatus.Upcoming);
+            .IsEqualTo(ReleaseStatus.Upcoming);
     }
 
     [Test]
@@ -1527,7 +1525,7 @@ public sealed class AlbumAndShortVideoTests
         SearchPage<Drama> dramas = await client.SearchDramasAsync("持械入宋：第十二季");
         await Assert.That(dramas.Items.Count).IsEqualTo(3);
         await Assert.That(dramas.Items[0].Id).IsEqualTo("7708627749404953624");
-        await Assert.That(dramas.Items[0].ReleaseStatus).IsEqualTo(DramaReleaseStatus.Upcoming);
+        await Assert.That(dramas.Items[0].ReleaseStatus).IsEqualTo(ReleaseStatus.Upcoming);
         await Assert.That(dramas.Items[0].CreatedAtUnixSeconds).IsEqualTo(1797523200);
         await Assert.That(dramas.Items[0].Remark).IsEqualTo("预计12月18日上线");
         await Assert.That(dramas.Items[1].Id).IsEqualTo("7704532495357725721");
@@ -1540,7 +1538,7 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That((comp.Items[0].Value as Drama)?.Id).IsEqualTo("7708627749404953624");
         await Assert
             .That((comp.Items[0].Value as Drama)?.ReleaseStatus)
-            .IsEqualTo(DramaReleaseStatus.Upcoming);
+            .IsEqualTo(ReleaseStatus.Upcoming);
     }
 
     [Test]
@@ -1620,7 +1618,7 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(album.Heat).IsEqualTo(41_060_000);
         await Assert.That(album.LikeCount).IsEqualTo(8448);
         await Assert.That(album.FavoriteCount).IsEqualTo(129697);
-        await Assert.That(album.ReleaseStatus).IsEqualTo(DramaReleaseStatus.Ongoing);
+        await Assert.That(album.ReleaseStatus).IsEqualTo(ReleaseStatus.Ongoing);
         await Assert.That(album.Remark).IsEqualTo("更新至76集");
         await Assert.That(album.CreatedAtUnixSeconds).IsEqualTo(1794304811);
         await Assert.That(album.IsAiGenerated).IsTrue();

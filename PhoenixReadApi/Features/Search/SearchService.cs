@@ -1792,8 +1792,9 @@ internal sealed partial class SearchService : PhoenixFeatureService
                         bool addedBook = seenNovels is not null && seenNovels.Add(book.BookId);
                         if (addedAudio || addedBook)
                         {
-                            (NovelCreationStatus status, string statusText) =
-                                ValueNormalizer.NovelStatus(book.CreationStatus);
+                            (ReleaseStatus status, string statusText) = ValueNormalizer.NovelStatus(
+                                book.CreationStatus
+                            );
                             Audiobook audiobook = new()
                             {
                                 Id = book.BookId,
@@ -1844,8 +1845,9 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                 .Where(static s => !string.IsNullOrWhiteSpace(s)),
                         ];
 
-                        (NovelCreationStatus status, string statusText) =
-                            ValueNormalizer.NovelStatus(book.CreationStatus);
+                        (ReleaseStatus status, string statusText) = ValueNormalizer.NovelStatus(
+                            book.CreationStatus
+                        );
                         if (isComic)
                         {
                             Comic comic = new()
@@ -2066,7 +2068,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
             Category = item.CategorySchema.FirstOrDefault() ?? "短剧",
             Remark = ValueNormalizer.First(item.SubInfo, item.TagInfo?.Text),
             Tags = item.CategorySchema,
-            ReleaseStatus = DramaReleaseStatus.Upcoming,
+            ReleaseStatus = ReleaseStatus.Upcoming,
             OnlineDate = onlineDate,
             CreatedAtUnixSeconds = Math.Max(0, item.SchedulePublishTime),
             TrailerVideoIds = ValueNormalizer.ExtractTrailerVideoIds(item.Schema),

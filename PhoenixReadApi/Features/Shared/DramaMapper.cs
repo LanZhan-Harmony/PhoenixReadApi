@@ -245,7 +245,7 @@ internal static class DramaMapper
         IReadOnlyList<string> tags
     ) => FromShelf(seriesId, title, description, coverUrl, episodeCount, status, tags);
 
-    internal static DramaReleaseStatus ReleaseStatusFromValue(
+    internal static ReleaseStatus ReleaseStatusFromValue(
         string value,
         string remark = "",
         IReadOnlyList<string>? tags = null,
@@ -255,21 +255,21 @@ internal static class DramaMapper
         value = (value ?? string.Empty).Trim().ToLowerInvariant();
         if (value is "1" or "finished" or "complete" or "completed" or "end")
         {
-            return DramaReleaseStatus.Finished;
+            return ReleaseStatus.Completed;
         }
         if (value is "0" or "ongoing" or "serializing" or "updating")
         {
-            return DramaReleaseStatus.Ongoing;
+            return ReleaseStatus.Ongoing;
         }
         if (value is "upcoming" or "subscribe" or "reservation")
         {
-            return DramaReleaseStatus.Upcoming;
+            return ReleaseStatus.Upcoming;
         }
 
         if (!string.IsNullOrWhiteSpace(remark))
         {
-            DramaReleaseStatus fromRemark = StatusFromText(remark);
-            if (fromRemark != DramaReleaseStatus.Unknown)
+            ReleaseStatus fromRemark = StatusFromText(remark);
+            if (fromRemark != ReleaseStatus.Unknown)
             {
                 return fromRemark;
             }
@@ -279,8 +279,8 @@ internal static class DramaMapper
         {
             foreach (string tag in tags)
             {
-                DramaReleaseStatus fromTag = StatusFromText(tag);
-                if (fromTag != DramaReleaseStatus.Unknown)
+                ReleaseStatus fromTag = StatusFromText(tag);
+                if (fromTag != ReleaseStatus.Unknown)
                 {
                     return fromTag;
                 }
@@ -296,11 +296,11 @@ internal static class DramaMapper
                 || cleanTagInfo.Contains("预约", StringComparison.OrdinalIgnoreCase)
             )
             {
-                return DramaReleaseStatus.Upcoming;
+                return ReleaseStatus.Upcoming;
             }
         }
 
-        return DramaReleaseStatus.Unknown;
+        return ReleaseStatus.Unknown;
     }
 
     private static bool IsUpcomingHint(DramaDto value, int episodeCount)
@@ -335,11 +335,11 @@ internal static class DramaMapper
         return false;
     }
 
-    private static DramaReleaseStatus StatusFromText(string? raw)
+    private static ReleaseStatus StatusFromText(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
         {
-            return DramaReleaseStatus.Unknown;
+            return ReleaseStatus.Unknown;
         }
 
         string text = raw.Trim();
@@ -349,7 +349,7 @@ internal static class DramaMapper
             || (text.StartsWith('全') && text.EndsWith('集'))
         )
         {
-            return DramaReleaseStatus.Finished;
+            return ReleaseStatus.Completed;
         }
 
         if (
@@ -357,7 +357,7 @@ internal static class DramaMapper
             || text.Contains("连载", StringComparison.OrdinalIgnoreCase)
         )
         {
-            return DramaReleaseStatus.Ongoing;
+            return ReleaseStatus.Ongoing;
         }
 
         if (
@@ -366,10 +366,10 @@ internal static class DramaMapper
             || text.Contains("预约", StringComparison.OrdinalIgnoreCase)
         )
         {
-            return DramaReleaseStatus.Upcoming;
+            return ReleaseStatus.Upcoming;
         }
 
-        return DramaReleaseStatus.Unknown;
+        return ReleaseStatus.Unknown;
     }
 
     internal static List<DramaCredit> MapCredits(IReadOnlyList<DramaCelebrityDto> celebrities) =>
