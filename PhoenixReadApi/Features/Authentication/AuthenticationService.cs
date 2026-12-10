@@ -286,11 +286,13 @@ internal sealed class AuthenticationService : PhoenixFeatureService
             .GetAsync<AppCurrentUserInfoData>("/reading/user/info/v1/", [], cancellationToken)
             .ConfigureAwait(false);
         AppCurrentUserInfoData data = response.Data ?? new();
-        string bizUserId = (data.BizUserId ?? string.Empty).Trim();
+        string reqId = (data.ReqId ?? string.Empty).Trim();
         string rawUserId = (data.UserId ?? string.Empty).Trim();
+        string bizUserId = (data.BizUserId ?? string.Empty).Trim();
         string userId =
-            bizUserId != "0" && ValueNormalizer.IsNumericId(bizUserId) ? bizUserId
+            reqId != "0" && ValueNormalizer.IsNumericId(reqId) ? reqId
             : rawUserId != "0" && ValueNormalizer.IsNumericId(rawUserId) ? rawUserId
+            : bizUserId != "0" && ValueNormalizer.IsNumericId(bizUserId) ? bizUserId
             : string.Empty;
         AuthenticatedUser info = new()
         {

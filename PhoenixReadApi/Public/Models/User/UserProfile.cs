@@ -25,10 +25,10 @@ public sealed class UserProfile
     public IReadOnlyList<UserHonor> Honors { get; init; } = [];
 
     /// <summary>粉丝总数。</summary>
-    public long FansCount { get; init; }
+    public long FollowerCount { get; init; }
 
     /// <summary>关注总数。</summary>
-    public long FollowCount { get; init; }
+    public long FollowingCount { get; init; }
 
     /// <summary>获赞总数。</summary>
     public long LikeCount { get; init; }

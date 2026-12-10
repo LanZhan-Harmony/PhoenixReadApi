@@ -1313,7 +1313,7 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(profile.HongguoId).IsEqualTo("129972723716");
         await Assert.That(profile.IsVerified).IsFalse();
         await Assert.That(profile.CanFollow).IsTrue();
-        await Assert.That(profile.FansCount).IsEqualTo(2);
+        await Assert.That(profile.FollowerCount).IsEqualTo(2);
     }
 
     [Test]
@@ -2502,7 +2502,7 @@ public sealed class AlbumAndShortVideoTests
                 if (path.Contains("/reading/user/info/v1/"))
                 {
                     return (
-                        """{"code":0,"message":"success","data":{"user_id":"2996637849889472","biz_user_id":"2996637849889472","user_name":"当前用户"}}""",
+                        """{"code":0,"message":"success","data":{"req_id":2996637849889472,"user_id":"#c1967_encoded","biz_user_id":"219644527709","user_name":"当前用户"}}""",
                         null
                     );
                 }
@@ -2533,6 +2533,9 @@ public sealed class AlbumAndShortVideoTests
         using PhoenixReadApiClient authClient = new(authHttp);
         await authClient.SendVerificationCodeAsync("13800138000");
         await authClient.LoginAsync("13800138000", "123456");
+
+        AuthenticatedUser currentUser = await authClient.GetCurrentUserInfoAsync();
+        await Assert.That(currentUser.Id).IsEqualTo("2996637849889472");
 
         UserRelationPage followers = await authClient.GetFollowersAsync();
         await Assert.That(lastPath).Contains("/novel/commentapi/relation/list/2996637849889472/v1");

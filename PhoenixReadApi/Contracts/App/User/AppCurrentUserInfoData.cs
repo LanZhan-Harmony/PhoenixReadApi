@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using PhoenixReadApi.Internal.Serialization;
 
 namespace PhoenixReadApi.Internal.Contracts.App.User;
 
@@ -13,10 +14,16 @@ internal sealed class AppVipInfoDto
 
 internal sealed class AppCurrentUserInfoData
 {
+    [JsonPropertyName("req_id")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string ReqId { get; init; } = string.Empty;
+
     [JsonPropertyName("user_id")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
     public string UserId { get; init; } = string.Empty;
 
     [JsonPropertyName("biz_user_id")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
     public string BizUserId { get; init; } = string.Empty;
 
     [JsonPropertyName("user_name")]

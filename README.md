@@ -626,7 +626,7 @@ Console.WriteLine($"昵称: {profile.User.Name}");
 Console.WriteLine($"主创角色: {string.Join(" | ", profile.CreatorRoles)}"); // 如 "男演员 | 导演"
 Console.WriteLine($"红果号: {profile.HongguoId}");
 Console.WriteLine($"蓝V认证: {profile.IsVerified}");
-Console.WriteLine($"粉丝数: {profile.FansCount}, 获赞数: {profile.LikeCount}");
+Console.WriteLine($"粉丝数: {profile.FollowerCount}, 获赞数: {profile.LikeCount}");
 Console.WriteLine($"主页背景图: {profile.BackgroundCoverUrl}");
 
 // 演职人员专属作品列表（首屏已自动拉取）

@@ -446,7 +446,7 @@ internal static partial class SampleSteps
                 $"  演职人员主页: {actorProfile.User.Name} ({string.Join(" | ", actorProfile.CreatorRoles)})"
             );
             Console.WriteLine(
-                $"    红果号: {actorProfile.HongguoId}, 蓝V: {actorProfile.IsVerified}, 粉丝: {actorProfile.FansCount}, 获赞: {actorProfile.LikeCount}"
+                $"    红果号: {actorProfile.HongguoId}, 蓝V: {actorProfile.IsVerified}, 粉丝: {actorProfile.FollowerCount}, 获赞: {actorProfile.LikeCount}"
             );
             Console.WriteLine($"    首屏作品数: {actorProfile.Works.Count}");
         }
