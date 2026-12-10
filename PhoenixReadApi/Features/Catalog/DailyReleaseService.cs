@@ -142,7 +142,7 @@ internal sealed class DailyReleaseService : PhoenixFeatureService
                 EpisodeCount = epCount,
                 Remark = item.SubInfo,
                 Tags = item.Categories,
-                ReleaseStatus = item.IsOnline ? ReleaseStatus.Completed : ReleaseStatus.Ongoing,
+                Status = item.IsOnline ? ReleaseStatus.Completed : ReleaseStatus.Ongoing,
                 TrailerVideoIds = ValueNormalizer.ExtractTrailerVideoIds(item.Schema),
             };
 

@@ -135,8 +135,38 @@ internal sealed class AppUserAlbum
     [JsonConverter(typeof(FlexibleIntConverter))]
     public int VideoCount { get; init; }
 
+    [JsonPropertyName("publish_time")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long PublishTime { get; init; }
+
+    [JsonPropertyName("series_status")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string SeriesStatus { get; init; } = string.Empty;
+
+    [JsonPropertyName("consumer_info")]
+    public AppUserAlbumConsumerInfo? ConsumerInfo { get; init; }
+
     [JsonPropertyName("album_video_list")]
     public IReadOnlyList<AppUserVideo> Videos { get; init; } = [];
+}
+
+internal sealed class AppUserAlbumConsumerInfo
+{
+    [JsonPropertyName("play_num")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long PlayCount { get; init; }
+
+    [JsonPropertyName("hot_score")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string HotScore { get; init; } = string.Empty;
+
+    [JsonPropertyName("digg_count")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long DiggCount { get; init; }
+
+    [JsonPropertyName("followed_cnt")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long FollowedCount { get; init; }
 }
 
 internal sealed class AppUserSubscribeItem

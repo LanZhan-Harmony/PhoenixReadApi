@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using PhoenixReadApi.Internal.Contracts.Shared.Drama;
 using PhoenixReadApi.Internal.Serialization;
 
 namespace PhoenixReadApi.Internal.Contracts.App.Drama;
@@ -84,6 +85,9 @@ internal sealed class AppAlbumModel
     [JsonPropertyName("ai_logo_image_url")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string AiLogoImageUrl { get; init; } = string.Empty;
+
+    [JsonPropertyName("ugc_user_info")]
+    public DramaCreatorUserDto? UgcUserInfo { get; init; }
 
     [JsonPropertyName("series_list")]
     public IReadOnlyList<AppAlbumSeasonItemDto> SeriesList { get; init; } = [];

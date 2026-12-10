@@ -32,7 +32,7 @@ public sealed class Drama
     public string Remark { get; init; } = string.Empty;
 
     /// <summary>更新状态。</summary>
-    public ReleaseStatus ReleaseStatus { get; init; } = ReleaseStatus.Unknown;
+    public ReleaseStatus Status { get; init; } = ReleaseStatus.Unknown;
 
     /// <summary>分集数量。</summary>
     public int EpisodeCount { get; init; }

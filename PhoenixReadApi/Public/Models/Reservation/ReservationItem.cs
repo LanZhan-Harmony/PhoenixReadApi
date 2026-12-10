@@ -18,6 +18,12 @@ public sealed class ReservationItem
     /// <summary>封面 URL。</summary>
     public string CoverUrl { get; init; } = string.Empty;
 
+    /// <summary>剧集分类。</summary>
+    public string Category { get; init; } = string.Empty;
+
+    /// <summary>标签列表。</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
     /// <summary>预约时间（Unix 秒）。</summary>
     public long ReservedAtUnixSeconds { get; init; }
 

@@ -50,6 +50,13 @@ internal sealed class AppReservationItem
     [JsonPropertyName("is_online")]
     public bool IsOnline { get; init; }
 
+    [JsonPropertyName("category")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Category { get; init; } = string.Empty;
+
+    [JsonPropertyName("categories")]
+    public IReadOnlyList<string> Categories { get; init; } = [];
+
     [JsonPropertyName("schema")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string Schema { get; init; } = string.Empty;

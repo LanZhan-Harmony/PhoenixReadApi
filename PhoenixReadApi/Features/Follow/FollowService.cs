@@ -70,6 +70,83 @@ internal sealed class FollowService : PhoenixFeatureService
         CancellationToken cancellationToken
     ) => LoadRelationListAsync(userId, 1507, cursor, count, cancellationToken);
 
+    internal async Task<UserRelationPage> GetCurrentUserFollowersAsync(
+        string cursor,
+        int count,
+        CancellationToken cancellationToken
+    )
+    {
+        ValidateCount(count);
+        cursor = NormalizeCursor(cursor);
+        string userId = await ResolveCurrentUserIdAsync(cancellationToken).ConfigureAwait(false);
+        return await LoadRelationListAsync(userId, 1508, cursor, count, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    internal async Task<UserRelationPage> GetCurrentUserFollowingsAsync(
+        string cursor,
+        int count,
+        CancellationToken cancellationToken
+    )
+    {
+        ValidateCount(count);
+        cursor = NormalizeCursor(cursor);
+        string userId = await ResolveCurrentUserIdAsync(cancellationToken).ConfigureAwait(false);
+        return await LoadRelationListAsync(userId, 1507, cursor, count, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task<string> ResolveCurrentUserIdAsync(CancellationToken cancellationToken)
+    {
+        if (!_appTransport.IsAuthenticated)
+        {
+            throw new PhoenixReadApiAuthenticationException(
+                "当前客户端尚未登录，无法获取当前账号的粉丝或关注列表。"
+            );
+        }
+
+        string cachedId = (_appTransport.RestoredUser.Id ?? string.Empty).Trim();
+        if (cachedId != "0" && ValueNormalizer.IsNumericId(cachedId))
+        {
+            return cachedId;
+        }
+
+        AppResponse<AppCurrentUserInfoData> response = await _appTransport
+            .GetAsync<AppCurrentUserInfoData>("/reading/user/info/v1/", [], cancellationToken)
+            .ConfigureAwait(false);
+        AppCurrentUserInfoData data = response.Data ?? new();
+        string bizUserId = (data.BizUserId ?? string.Empty).Trim();
+        string rawUserId = (data.UserId ?? string.Empty).Trim();
+        string userId =
+            bizUserId != "0" && ValueNormalizer.IsNumericId(bizUserId) ? bizUserId
+            : rawUserId != "0" && ValueNormalizer.IsNumericId(rawUserId) ? rawUserId
+            : string.Empty;
+
+        if (userId.Length == 0)
+        {
+            throw new PhoenixReadApiAuthenticationException(
+                "未能获取当前登录账号 ID，请重新登录后重试。",
+                "/reading/user/info/v1/"
+            );
+        }
+
+        AuthenticatedUser current = _appTransport.RestoredUser;
+        _appTransport.SaveAuthenticatedUser(
+            new AuthenticatedUser
+            {
+                Id = userId,
+                Name = ValueNormalizer.First(data.UserName, current.Name),
+                AvatarUrl = ValueNormalizer.First(data.AvatarUrl, current.AvatarUrl),
+                Description = ValueNormalizer.First(data.Description, current.Description),
+                MaskedPhone = current.MaskedPhone,
+                Gender = data.Gender != 0 ? data.Gender : current.Gender,
+                IsVip = data.VipInfo.IsVip == "1" || current.IsVip,
+            }
+        );
+
+        return userId;
+    }
+
     private async Task<UserRelationPage> LoadRelationListAsync(
         string userId,
         int commentSource,

@@ -215,6 +215,7 @@ namespace PhoenixReadApi.Internal.Serialization;
 [JsonSerializable(typeof(AppUgcUserTitleInfo))]
 [JsonSerializable(typeof(AppUploadPictureData))]
 [JsonSerializable(typeof(AppUserAlbum))]
+[JsonSerializable(typeof(AppUserAlbumConsumerInfo))]
 [JsonSerializable(typeof(AppUserListInfo))]
 [JsonSerializable(typeof(AppUserProfileData))]
 [JsonSerializable(typeof(AppUserProfileGetResponse))]

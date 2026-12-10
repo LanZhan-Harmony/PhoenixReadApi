@@ -139,7 +139,7 @@ public static class SharedScenario
         await Assert.That(drama.PlayCount >= 0).IsTrue();
         await Assert.That(drama.OnlineDate).IsNotNull();
         await Assert.That(drama.EpisodeCount >= 0).IsTrue();
-        await Assert.That(Enum.IsDefined(typeof(ReleaseStatus), drama.ReleaseStatus)).IsTrue();
+        await Assert.That(Enum.IsDefined(typeof(ReleaseStatus), drama.Status)).IsTrue();
         await Assert.That(drama.Tags).IsNotNull();
         await Assert.That(drama.Credits).IsNotNull();
 

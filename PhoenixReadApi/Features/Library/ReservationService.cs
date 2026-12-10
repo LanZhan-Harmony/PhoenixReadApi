@@ -200,17 +200,28 @@ internal sealed class ReservationService : LibraryServiceBase
         };
     }
 
-    private static ReservationItem MapReservation(AppReservationItem item) =>
-        new()
+    private static ReservationItem MapReservation(AppReservationItem item)
+    {
+        List<string> tags =
+        [
+            .. item
+                .Categories.Where(static tag => !string.IsNullOrWhiteSpace(tag))
+                .Select(static tag => tag.Trim())
+                .Distinct(StringComparer.Ordinal),
+        ];
+        return new ReservationItem
         {
             Id = ValueNormalizer.First(item.Id, item.ItemId),
             DramaId = ValueNormalizer.First(item.SeriesId, item.ItemId),
             VideoId = item.VideoId ?? string.Empty,
             Title = ValueNormalizer.First(item.Title, item.Name),
             CoverUrl = item.CoverUrl ?? string.Empty,
+            Category = ValueNormalizer.First(item.Category, tags.FirstOrDefault() ?? string.Empty),
+            Tags = tags,
             ReservedAtUnixSeconds = Math.Max(0, item.ReservedAt),
             ReleaseAtUnixSeconds = Math.Max(item.ReleaseAt, item.ExpectedPublishAt),
             IsAvailable = item.IsOnline || item.ReleaseAt > 0,
             TrailerVideoIds = ValueNormalizer.ExtractTrailerVideoIds(item.Schema),
         };
+    }
 }

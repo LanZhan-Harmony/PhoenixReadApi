@@ -390,7 +390,7 @@ internal sealed class DiscoverService : PhoenixFeatureService
                         Heat = Math.Max(0, heat),
                         LikeCount = Math.Max(dto.DiggCount, dto.AlbumInfo.DiggCount),
                         FavoriteCount = Math.Max(0, dto.AlbumInfo.FollowedCount),
-                        ReleaseStatus = DramaMapper.ReleaseStatusFromValue(
+                        Status = DramaMapper.ReleaseStatusFromValue(
                             dto.AlbumInfo.SeriesStatus,
                             remark
                         ),

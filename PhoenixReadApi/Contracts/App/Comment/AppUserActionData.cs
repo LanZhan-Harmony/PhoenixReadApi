@@ -130,6 +130,10 @@ internal sealed class AppUserActionSeriesDetail
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string Status { get; init; } = string.Empty;
 
+    [JsonPropertyName("series_play_cnt")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long SeriesPlayCount { get; init; }
+
     [JsonPropertyName("category_schema")]
     [JsonConverter(typeof(CategorySchemaConverter))]
     public IReadOnlyList<string> Tags { get; init; } = [];

@@ -1450,9 +1450,7 @@ public sealed class AlbumAndShortVideoTests
             "7710882919933283352"
         );
         await Assert.That(related.Count).IsEqualTo(1);
-        await Assert
-            .That((related[0].Value as Drama)?.ReleaseStatus)
-            .IsEqualTo(ReleaseStatus.Upcoming);
+        await Assert.That((related[0].Value as Drama)?.Status).IsEqualTo(ReleaseStatus.Upcoming);
     }
 
     [Test]
@@ -1525,7 +1523,7 @@ public sealed class AlbumAndShortVideoTests
         SearchPage<Drama> dramas = await client.SearchDramasAsync("持械入宋：第十二季");
         await Assert.That(dramas.Items.Count).IsEqualTo(3);
         await Assert.That(dramas.Items[0].Id).IsEqualTo("7708627749404953624");
-        await Assert.That(dramas.Items[0].ReleaseStatus).IsEqualTo(ReleaseStatus.Upcoming);
+        await Assert.That(dramas.Items[0].Status).IsEqualTo(ReleaseStatus.Upcoming);
         await Assert.That(dramas.Items[0].CreatedAtUnixSeconds).IsEqualTo(1797523200);
         await Assert.That(dramas.Items[0].Remark).IsEqualTo("预计12月18日上线");
         await Assert.That(dramas.Items[1].Id).IsEqualTo("7704532495357725721");
@@ -1536,9 +1534,7 @@ public sealed class AlbumAndShortVideoTests
         );
         await Assert.That(comp.Items.Count).IsEqualTo(3);
         await Assert.That((comp.Items[0].Value as Drama)?.Id).IsEqualTo("7708627749404953624");
-        await Assert
-            .That((comp.Items[0].Value as Drama)?.ReleaseStatus)
-            .IsEqualTo(ReleaseStatus.Upcoming);
+        await Assert.That((comp.Items[0].Value as Drama)?.Status).IsEqualTo(ReleaseStatus.Upcoming);
     }
 
     [Test]
@@ -1618,7 +1614,7 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(album.Heat).IsEqualTo(41_060_000);
         await Assert.That(album.LikeCount).IsEqualTo(8448);
         await Assert.That(album.FavoriteCount).IsEqualTo(129697);
-        await Assert.That(album.ReleaseStatus).IsEqualTo(ReleaseStatus.Ongoing);
+        await Assert.That(album.Status).IsEqualTo(ReleaseStatus.Ongoing);
         await Assert.That(album.Remark).IsEqualTo("更新至76集");
         await Assert.That(album.CreatedAtUnixSeconds).IsEqualTo(1794304811);
         await Assert.That(album.IsAiGenerated).IsTrue();
@@ -2250,6 +2246,357 @@ public sealed class AlbumAndShortVideoTests
         ]);
         await Assert.That(batchNovels.Count).IsEqualTo(1);
         await Assert.That(batchNovels[0].Author.Name).IsEqualTo("东周公子南");
+    }
+
+    [Test]
+    public async Task TestSupplementedFieldMappingsAsync()
+    {
+        const string multiDetailJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "data": [
+                {
+                  "book_id": "7655989434612993086",
+                  "book_name": "测试短剧",
+                  "abstract": "简介",
+                  "thumb_url": "https://example.com/drama.jpg",
+                  "category": "古装",
+                  "drama_chapter_number": "108",
+                  "score": "8.1",
+                  "read_count": "2003047",
+                  "tags": "快穿,喜剧"
+                }
+              ]
+            }
+            """;
+
+        const string albumDetailJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "data": {
+                "album_data": {
+                  "album_id_str": "7684155831792700441",
+                  "title": "测试合集",
+                  "intro": "合集简介",
+                  "cover": "https://example.com/album.jpg",
+                  "episode_cnt": 74,
+                  "play_cnt": 12345,
+                  "followed_cnt": 62492,
+                  "series_status": 1,
+                  "create_time": 1794304808,
+                  "ugc_user_info": {
+                    "user_id": "3629935939560651",
+                    "base_info": {
+                      "user_id": "3629935939560651",
+                      "user_name": "邻家讲故事",
+                      "user_avatar": "https://example.com/avatar.jpg"
+                    }
+                  },
+                  "video_detail_list": []
+                }
+              }
+            }
+            """;
+
+        const string likeListJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "data": {
+                "count": 2,
+                "has_more": false,
+                "next_offset": 2,
+                "mixed_data_list": [
+                  {
+                    "data_type": 1,
+                    "video_category_type": "pugc_album_video",
+                    "video_detail_info": {
+                      "video_detail_info": {
+                        "series_id_str": "7706480472527752216",
+                        "related_album_id": 7706480483017690137,
+                        "series_title": "点赞合集",
+                        "series_cover": "https://example.com/liked-album.jpg",
+                        "episode_cnt": 10,
+                        "digg_cnt": 10249
+                      }
+                    }
+                  },
+                  {
+                    "data_type": 2,
+                    "video_data": {
+                      "vid": "7655989434612993999",
+                      "series_id": "7655989434612993086",
+                      "episode": 1,
+                      "video_detail": {
+                        "series_id": "7655989434612993086",
+                        "series_title": "点赞短剧",
+                        "series_cover": "https://example.com/liked-drama.jpg",
+                        "episode_cnt": 108,
+                        "series_status": "1",
+                        "series_play_cnt": 2003047
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+            """;
+
+        const string subscribeListJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "data": {
+                "has_more": false,
+                "next_offset": 1,
+                "subscribe_items": [
+                  {
+                    "item_id": "7625163433746385944",
+                    "name": "一品布衣5:入蜀篇",
+                    "cover": "https://example.com/res.jpg",
+                    "is_online": false,
+                    "category": "历史古代",
+                    "categories": ["历史古代", "古风权谋"]
+                  }
+                ]
+              }
+            }
+            """;
+
+        const string userProfileJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "data": {
+                "common_list_info": { "cursor": "", "has_more": false },
+                "data_list": [
+                  {
+                    "data_type": 1,
+                    "album": {
+                      "album_id": "7706480483017690137",
+                      "album_name": "娇女诡爱畸恋",
+                      "desc": "合集描述",
+                      "thumb_url": "https://example.com/user-album.jpg",
+                      "video_count": 12,
+                      "publish_time": 1794304808,
+                      "series_status": 1,
+                      "consumer_info": {
+                        "play_num": "36301369",
+                        "hot_score": "4244万热度",
+                        "digg_count": "88",
+                        "followed_cnt": "99"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+            """;
+
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("/reading/bookapi/multi-detail/v1"))
+                {
+                    return multiDetailJson;
+                }
+                if (path.Contains("/novel/player/album_detail/v1"))
+                {
+                    return albumDetailJson;
+                }
+                if (path.Contains("/reading/ugc/action/mget/v"))
+                {
+                    return likeListJson;
+                }
+                if (path.Contains("/reading/user/subscribe/list/"))
+                {
+                    return subscribeListJson;
+                }
+                if (path.Contains("/novel/commentapi/user/profile/"))
+                {
+                    return userProfileJson;
+                }
+                return "{}";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        IReadOnlyList<Drama> dramas = await client.GetBatchDramaDetailsAsync([
+            "7655989434612993086",
+        ]);
+        await Assert.That(dramas.Count).IsEqualTo(1);
+        await Assert.That(dramas[0].PlayCount).IsEqualTo(2003047);
+
+        VideoAlbumDetails albumDetails = await client.GetVideoAlbumDetailsAsync(
+            "7684155831792700441"
+        );
+        await Assert.That(albumDetails.Album.Author.Id).IsEqualTo("3629935939560651");
+        await Assert.That(albumDetails.Album.Author.Name).IsEqualTo("邻家讲故事");
+
+        LikePage likes = await client.GetLikesAsync();
+        await Assert.That(likes.Items.Count).IsEqualTo(2);
+        VideoAlbum? likedAlbum = likes.Items[0].Target.Value as VideoAlbum;
+        Drama? likedDrama = likes.Items[1].Target.Value as Drama;
+        await Assert.That(likedAlbum).IsNotNull();
+        await Assert.That(likedAlbum!.LikeCount).IsEqualTo(10249);
+        await Assert.That(likedDrama).IsNotNull();
+        await Assert.That(likedDrama!.PlayCount).IsEqualTo(2003047);
+
+        ReservationPage reservations = await client.GetUpcomingReservationsAsync();
+        await Assert.That(reservations.Items.Count).IsEqualTo(1);
+        await Assert.That(reservations.Items[0].Category).IsEqualTo("历史古代");
+        await Assert.That(reservations.Items[0].Tags.Count).IsEqualTo(2);
+        await Assert.That(reservations.Items[0].Tags[0]).IsEqualTo("历史古代");
+        await Assert.That(reservations.Items[0].Tags[1]).IsEqualTo("古风权谋");
+
+        UserWorkPage works = await client.GetUserWorksAsync(
+            "4320455320409872",
+            new UserWorksQuery { Count = 20 }
+        );
+        await Assert.That(works.Items.Count).IsEqualTo(1);
+        VideoAlbum? userAlbum = works.Items[0].Value as VideoAlbum;
+        await Assert.That(userAlbum).IsNotNull();
+        await Assert.That(userAlbum!.PlayCount).IsEqualTo(36301369);
+        await Assert.That(userAlbum.Heat).IsEqualTo(42440000);
+        await Assert.That(userAlbum.LikeCount).IsEqualTo(88);
+        await Assert.That(userAlbum.FavoriteCount).IsEqualTo(99);
+        await Assert.That(userAlbum.Status).IsEqualTo(ReleaseStatus.Completed);
+        await Assert.That(userAlbum.CreatedAtUnixSeconds).IsEqualTo(1794304808);
+    }
+
+    [Test]
+    public async Task TestGetFollowersAndFollowingsAsync()
+    {
+        using HttpClient anonHttp = new(new MockHandler((_, _) => "{}"));
+        using PhoenixReadApiClient anonClient = new(anonHttp);
+        await Assert
+            .That(async () => await anonClient.GetFollowersAsync())
+            .Throws<PhoenixReadApiAuthenticationException>();
+        await Assert
+            .That(async () => await anonClient.GetFollowingsAsync())
+            .Throws<PhoenixReadApiAuthenticationException>();
+
+        int? lastCommentSource = null;
+        string lastPath = string.Empty;
+        using AuthFollowMockHandler handler = new(
+            (req, body) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                lastPath = path;
+                if (path.Contains("/passport/mobile/send_code/v1"))
+                {
+                    return ("""{"message":"success","data":{"retry_time":60}}""", null);
+                }
+                if (path.Contains("/passport/mobile/sms_login/"))
+                {
+                    return (
+                        """{"message":"success","data":{"user_id":"2996637849889472","user_id_str":"2996637849889472","session_key":"sess_1"}}""",
+                        "tok_1"
+                    );
+                }
+                if (path.Contains("/reading/user/info/v1/"))
+                {
+                    return (
+                        """{"code":0,"message":"success","data":{"user_id":"2996637849889472","biz_user_id":"2996637849889472","user_name":"当前用户"}}""",
+                        null
+                    );
+                }
+                if (path.Contains("/novel/commentapi/relation/list/2996637849889472/v1"))
+                {
+                    if (body?.Contains("1508", StringComparison.Ordinal) == true)
+                    {
+                        lastCommentSource = 1508;
+                        return (
+                            """{"code":0,"message":"请求成功","data":{"common_list_info":{"cursor":"0","has_more":false},"is_privacy_on":true,"ugc_user_list":[]}}""",
+                            null
+                        );
+                    }
+                    if (body?.Contains("1507", StringComparison.Ordinal) == true)
+                    {
+                        lastCommentSource = 1507;
+                        return (
+                            """{"code":0,"message":"请求成功","data":{"common_list_info":{"cursor":"20","has_more":true},"is_privacy_on":false,"ugc_user_list":[{"user_id":"2830573464456548","base_info":{"user_id":"2830573464456548","user_name":"雕狸.狮狒","user_avatar":"https://example.com/a.jpg"},"user_relation":{"can_follow":true,"relation_type":2},"user_tag":{"is_author":false}}]}}""",
+                            null
+                        );
+                    }
+                }
+                return ("{}", null);
+            }
+        );
+
+        using HttpClient authHttp = new(handler);
+        using PhoenixReadApiClient authClient = new(authHttp);
+        await authClient.SendVerificationCodeAsync("13800138000");
+        await authClient.LoginAsync("13800138000", "123456");
+
+        UserRelationPage followers = await authClient.GetFollowersAsync();
+        await Assert.That(lastPath).Contains("/novel/commentapi/relation/list/2996637849889472/v1");
+        await Assert.That(lastCommentSource).IsEqualTo(1508);
+        await Assert.That(followers.IsPrivacyProtected).IsTrue();
+        await Assert.That(followers.Items.Count).IsEqualTo(0);
+
+        UserRelationPage followings = await authClient.GetFollowingsAsync();
+        await Assert.That(lastPath).Contains("/novel/commentapi/relation/list/2996637849889472/v1");
+        await Assert.That(lastCommentSource).IsEqualTo(1507);
+        await Assert.That(followings.IsPrivacyProtected).IsFalse();
+        await Assert.That(followings.HasMore).IsTrue();
+        await Assert.That(followings.Cursor).IsEqualTo("20");
+        await Assert.That(followings.Items.Count).IsEqualTo(1);
+        await Assert.That(followings.Items[0].User.Id).IsEqualTo("2830573464456548");
+        await Assert.That(followings.Items[0].User.Name).IsEqualTo("雕狸.狮狒");
+        await Assert.That(followings.Items[0].IsFollowing).IsTrue();
+    }
+
+    private sealed class AuthFollowMockHandler(
+        Func<HttpRequestMessage, string?, (string Json, string? Token)> responder
+    ) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            string? body = null;
+            if (request.Content is not null)
+            {
+                if (request.Content.Headers.ContentEncoding.Contains("gzip"))
+                {
+                    byte[] compressed = await request
+                        .Content.ReadAsByteArrayAsync(cancellationToken)
+                        .ConfigureAwait(false);
+                    using MemoryStream input = new(compressed);
+                    using System.IO.Compression.GZipStream gzip = new(
+                        input,
+                        System.IO.Compression.CompressionMode.Decompress
+                    );
+                    using StreamReader reader = new(gzip, Encoding.UTF8);
+                    body = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    body = await request
+                        .Content.ReadAsStringAsync(cancellationToken)
+                        .ConfigureAwait(false);
+                }
+            }
+
+            (string json, string? token) = responder(request, body);
+            HttpResponseMessage response = new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json"),
+            };
+            if (!string.IsNullOrEmpty(token))
+            {
+                response.Headers.TryAddWithoutValidation("x-tt-token", token);
+                response.Headers.TryAddWithoutValidation("Set-Cookie", "sessionid=sess_1; Path=/");
+            }
+            return response;
+        }
     }
 
     private sealed class RedirectMockHandler(string redirectLocation) : HttpMessageHandler

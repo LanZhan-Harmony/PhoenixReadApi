@@ -160,7 +160,7 @@ internal static class DramaMapper
             Remark = remark,
             EpisodeCount = Math.Max(0, episodeCount),
             Tags = tags,
-            ReleaseStatus = ReleaseStatusFromValue(status, remark, tags, tagInfoText),
+            Status = ReleaseStatusFromValue(status, remark, tags, tagInfoText),
             Score = ValueNormalizer.Score(score),
             Heat = ValueNormalizer.Heat(DtoHeat(value)),
             OnlineDate = DtoOnlineDate(value, now ?? DateTimeOffset.Now),
@@ -231,7 +231,7 @@ internal static class DramaMapper
             Description = description,
             CoverUrl = coverUrl,
             EpisodeCount = Math.Max(0, episodeCount),
-            ReleaseStatus = ReleaseStatusFromValue(status, tags: tags),
+            Status = ReleaseStatusFromValue(status, tags: tags),
             Tags = tags ?? [],
         };
 
@@ -242,8 +242,42 @@ internal static class DramaMapper
         string coverUrl,
         int episodeCount,
         string status,
-        IReadOnlyList<string> tags
-    ) => FromShelf(seriesId, title, description, coverUrl, episodeCount, status, tags);
+        IReadOnlyList<string> tags,
+        long playCount = 0
+    ) =>
+        new()
+        {
+            Id = seriesId,
+            Title = ValueNormalizer.First(title, seriesId),
+            Description = description,
+            CoverUrl = coverUrl,
+            EpisodeCount = Math.Max(0, episodeCount),
+            Status = ReleaseStatusFromValue(status, tags: tags),
+            Tags = tags ?? [],
+            PlayCount = Math.Max(0, playCount),
+        };
+
+    internal static User MapUgcUser(DramaCreatorUserDto? ugcUser)
+    {
+        if (ugcUser is null)
+        {
+            return new User();
+        }
+
+        string userId = ValueNormalizer.First(ugcUser.UserId, ugcUser.BaseInfo?.UserId);
+        if (!ValueNormalizer.IsNumericId(userId))
+        {
+            userId = string.Empty;
+        }
+
+        return new User
+        {
+            Id = userId,
+            Name = ugcUser.BaseInfo?.Name ?? string.Empty,
+            Introduction = ugcUser.BaseInfo?.Description ?? string.Empty,
+            AvatarUrl = ugcUser.BaseInfo?.AvatarUrl ?? string.Empty,
+        };
+    }
 
     internal static ReleaseStatus ReleaseStatusFromValue(
         string value,

@@ -706,7 +706,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
                     OnlineDate = drama.OnlineDate,
                     CreatedAtUnixSeconds = drama.CreatedAtUnixSeconds,
                     EpisodeCount = drama.EpisodeCount,
-                    ReleaseStatus = drama.ReleaseStatus,
+                    Status = drama.Status,
                     Tags = drama.Tags,
                     IsAiGenerated = drama.IsAiGenerated,
                 };
@@ -1571,7 +1571,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                 Heat = Math.Max(0, albumHeat),
                                 LikeCount = Math.Max(0, albumLikeCount),
                                 FavoriteCount = Math.Max(0, video.AlbumInfo.FollowedCount),
-                                ReleaseStatus = DramaMapper.ReleaseStatusFromValue(
+                                Status = DramaMapper.ReleaseStatusFromValue(
                                     video.AlbumInfo.SeriesStatus,
                                     albumRemark
                                 ),
@@ -2068,7 +2068,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
             Category = item.CategorySchema.FirstOrDefault() ?? "短剧",
             Remark = ValueNormalizer.First(item.SubInfo, item.TagInfo?.Text),
             Tags = item.CategorySchema,
-            ReleaseStatus = ReleaseStatus.Upcoming,
+            Status = ReleaseStatus.Upcoming,
             OnlineDate = onlineDate,
             CreatedAtUnixSeconds = Math.Max(0, item.SchedulePublishTime),
             TrailerVideoIds = ValueNormalizer.ExtractTrailerVideoIds(item.Schema),

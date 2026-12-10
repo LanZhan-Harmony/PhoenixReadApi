@@ -234,6 +234,7 @@ internal sealed class LikeService : LibraryServiceBase
                         ),
                         CoverUrl = DramaMapper.ResolveCover(vdi),
                         VideoCount = Math.Max(0, vdi.EpisodeCount),
+                        LikeCount = Math.Max(0, vdi.DiggCount),
                         IsAiGenerated =
                             vdi.AiUsageType > 0 || !string.IsNullOrWhiteSpace(vdi.AiLogoImageUrl),
                         Author = author,
@@ -298,7 +299,8 @@ internal sealed class LikeService : LibraryServiceBase
             ValueNormalizer.First(dramaDto.CoverUrl, video.CoverUrl),
             Math.Max(dramaDto.EpisodeCount, video.EpisodeCount),
             dramaDto.Status,
-            dramaDto.Tags
+            dramaDto.Tags,
+            dramaDto.SeriesPlayCount
         );
         return new LikeItem
         {
@@ -309,25 +311,6 @@ internal sealed class LikeService : LibraryServiceBase
         };
     }
 
-    private static User MapActionUser(DramaCreatorUserDto? ugcUser)
-    {
-        if (ugcUser is null)
-        {
-            return new User();
-        }
-
-        string userId = ValueNormalizer.First(ugcUser.UserId, ugcUser.BaseInfo?.UserId);
-        if (!ValueNormalizer.IsNumericId(userId))
-        {
-            userId = string.Empty;
-        }
-
-        return new User
-        {
-            Id = userId,
-            Name = ugcUser.BaseInfo?.Name ?? string.Empty,
-            Introduction = ugcUser.BaseInfo?.Description ?? string.Empty,
-            AvatarUrl = ugcUser.BaseInfo?.AvatarUrl ?? string.Empty,
-        };
-    }
+    private static User MapActionUser(DramaCreatorUserDto? ugcUser) =>
+        DramaMapper.MapUgcUser(ugcUser);
 }

@@ -468,7 +468,7 @@ internal static partial class SampleSteps
                 if (work is Drama drama)
                 {
                     Console.WriteLine(
-                        $"    待播剧: 《{drama.Title}》上线={drama.OnlineDate} 状态={drama.ReleaseStatus} 预约人数={drama.FavoriteCount} 标签=[{string.Join(",", drama.Tags)}]"
+                        $"    待播剧: 《{drama.Title}》上线={drama.OnlineDate} 状态={drama.Status} 预约人数={drama.FavoriteCount} 标签=[{string.Join(",", drama.Tags)}]"
                     );
                 }
             }

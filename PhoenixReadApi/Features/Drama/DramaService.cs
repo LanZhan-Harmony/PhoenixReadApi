@@ -563,6 +563,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
             Remark = item.SubInfo.Trim(),
             Score = ValueNormalizer.Score(score),
             EpisodeCount = Math.Max(0, episodeCount),
+            PlayCount = Math.Max(0, item.ReadCount),
             Tags = [.. tags.Distinct(StringComparer.Ordinal)],
             IsAiGenerated = item.AiUsageType > 0 || !string.IsNullOrWhiteSpace(item.AiLogoImageUrl),
         };
@@ -622,7 +623,8 @@ internal sealed partial class DramaService : PhoenixFeatureService
                 Heat = ValueNormalizer.Heat(model.HotScoreText),
                 LikeCount = Math.Max(0, model.DiggCount),
                 FavoriteCount = Math.Max(0, model.FollowedCount),
-                ReleaseStatus = DramaMapper.ReleaseStatusFromValue(model.SeriesStatus),
+                Author = DramaMapper.MapUgcUser(model.UgcUserInfo),
+                Status = DramaMapper.ReleaseStatusFromValue(model.SeriesStatus),
                 CreatedAtUnixSeconds = Math.Max(0, model.CreateTime),
                 IsAiGenerated =
                     model.AiUsageType > 0
@@ -684,10 +686,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
                             Index = item.SeasonIndex > 0 ? item.SeasonIndex : seasons.Count + 1,
                             CoverUrl = ValueNormalizer.First(item.Cover, item.SeriesCover),
                             EpisodeCount = item.EpisodeCount,
-                            Status =
-                                sid == dramaId
-                                    ? details.Drama.ReleaseStatus
-                                    : ReleaseStatus.Unknown,
+                            Status = sid == dramaId ? details.Drama.Status : ReleaseStatus.Unknown,
                         }
                     );
                 }
@@ -758,7 +757,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
                 Index = details.SeasonIndex > 0 ? details.SeasonIndex : 1,
                 CoverUrl = details.Drama.CoverUrl,
                 EpisodeCount = details.Episodes.Count,
-                Status = details.Drama.ReleaseStatus,
+                Status = details.Drama.Status,
             },
         ];
     }

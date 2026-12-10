@@ -22,7 +22,7 @@ public sealed class VideoAlbum
     public string Remark { get; init; } = string.Empty;
 
     /// <summary>更新状态。</summary>
-    public ReleaseStatus ReleaseStatus { get; init; } = ReleaseStatus.Unknown;
+    public ReleaseStatus Status { get; init; } = ReleaseStatus.Unknown;
 
     /// <summary>合集收录的视频数量。</summary>
     public int VideoCount { get; init; }

@@ -59,6 +59,10 @@ internal sealed class AppMultiDetailItem
     [JsonPropertyName("tags")]
     public string Tags { get; init; } = string.Empty;
 
+    [JsonPropertyName("read_count")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long ReadCount { get; init; }
+
     [JsonPropertyName("ai_usage_type")]
     [JsonConverter(typeof(FlexibleIntConverter))]
     public int AiUsageType { get; init; }

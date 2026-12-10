@@ -488,6 +488,14 @@ internal sealed class UserService : PhoenixFeatureService
                             record.Album.VideoCount,
                             record.Album.Videos?.Count ?? 0
                         ),
+                        PlayCount = Math.Max(0, record.Album.ConsumerInfo?.PlayCount ?? 0),
+                        Heat = ValueNormalizer.Heat(
+                            record.Album.ConsumerInfo?.HotScore ?? string.Empty
+                        ),
+                        LikeCount = Math.Max(0, record.Album.ConsumerInfo?.DiggCount ?? 0),
+                        FavoriteCount = Math.Max(0, record.Album.ConsumerInfo?.FollowedCount ?? 0),
+                        Status = DramaMapper.ReleaseStatusFromValue(record.Album.SeriesStatus),
+                        CreatedAtUnixSeconds = Math.Max(0, record.Album.PublishTime),
                     }
                 );
                 continue;
@@ -680,7 +688,7 @@ internal sealed class UserService : PhoenixFeatureService
                     Id = id,
                     Title = ValueNormalizer.First(sub.Name, id),
                     CoverUrl = sub.CoverUrl,
-                    ReleaseStatus = ReleaseStatus.Upcoming,
+                    Status = ReleaseStatus.Upcoming,
                     OnlineDate = onlineDate,
                     Remark = sub.SubInfo,
                     Tags = tags,

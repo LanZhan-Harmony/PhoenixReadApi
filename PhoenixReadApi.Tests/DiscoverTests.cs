@@ -157,7 +157,7 @@ public sealed class DiscoverTests
         await Assert.That(first.PlayCount).IsEqualTo(1381055);
         await Assert.That(first.FavoriteCount).IsEqualTo(577833);
         await Assert.That(first.Heat).IsEqualTo(13_450_000);
-        await Assert.That(first.ReleaseStatus).IsEqualTo(ReleaseStatus.Completed);
+        await Assert.That(first.Status).IsEqualTo(ReleaseStatus.Completed);
 
         Drama second = (page.Items[1].Value as Drama)!;
         await SharedScenario.AssertValidDrama(second);
@@ -313,7 +313,7 @@ public sealed class DiscoverTests
         await Assert.That(page2.Items.Count).IsEqualTo(1);
         Drama page2Drama = (page2.Items[0].Value as Drama)!;
         await Assert.That(page2Drama.Id).IsEqualTo("7668301750553545752");
-        await Assert.That(page2Drama.ReleaseStatus).IsEqualTo(ReleaseStatus.Upcoming);
+        await Assert.That(page2Drama.Status).IsEqualTo(ReleaseStatus.Upcoming);
     }
 
     [Test]
