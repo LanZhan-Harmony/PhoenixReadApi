@@ -153,7 +153,7 @@ if (drama is not null)
 ```csharp
 // 浏览真人短剧剧库
 IReadOnlyList<Drama> shortDramas = await client.GetCatalogAsync(
-    PhoenixReadApiCategory.LiveDrama,
+    CatalogCategory.LiveDrama,
     cancellationToken: cts.Token
 );
 
@@ -171,7 +171,7 @@ foreach (TagCategoryGroup group in tagGroups)
 // 根据标签 ID 分页检索短剧（例如筛选“都市日常”）
 TagDramaPage page = await client.GetTagDramaPageAsync(
     tagItemId: "cate_261",
-    sort: TagDramaSortOrder.Hot, // 排序方式：最热 TagDramaSortOrder.Hot，最新 TagDramaSortOrder.Latest
+    sort: SortOrder.Hot, // 排序方式：最热 SortOrder.Hot，最新 SortOrder.Latest
     offset: 0,
     count: 12,
     cancellationToken: cts.Token
@@ -461,7 +461,7 @@ foreach (DanmakuItem item in danmaku.Items.Take(5))
 DramaReviewPage reviews = await client.GetDramaReviewsAsync(
     dramaId,
     count: 10,
-    sort: CommentSortOrder.Hot,
+    sort: SortOrder.Hot,
     cancellationToken: cts.Token
 );
 
@@ -470,7 +470,7 @@ CommentTarget episodeTarget = CommentTarget.FromEpisode(dramaId, videoId);
 CommentPage episodeComments = await client.GetCommentsAsync(
     episodeTarget,
     count: 10,
-    sort: CommentSortOrder.Hot,
+    sort: SortOrder.Hot,
     cancellationToken: cts.Token
 );
 
@@ -641,7 +641,7 @@ UserWorkPage worksPage = await client.GetUserWorksAsync(
     new UserWorksQuery
     {
         SubTab = UserWorkSubTab.All,
-        Sort = UserWorkSort.Hot,
+        Sort = SortOrder.Hot,
         Count = 20
     },
     cts.Token

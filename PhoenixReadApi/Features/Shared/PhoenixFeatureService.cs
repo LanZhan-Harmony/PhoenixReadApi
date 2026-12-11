@@ -41,13 +41,13 @@ internal abstract class PhoenixFeatureService(PhoenixReadClientRuntime runtime)
     ) => Runtime.GetTextAsync(endpoint, refererBase, logicalEndpoint, cancellationToken, maxBytes);
 
     protected static (string Genre, string Scene, string Category) CategoryInfo(
-        PhoenixReadApiCategory category
+        CatalogCategory category
     ) =>
         category switch
         {
-            PhoenixReadApiCategory.LiveDrama => CategoryInfo(DramaType.LiveDrama),
-            PhoenixReadApiCategory.MotionComic => CategoryInfo(DramaType.MotionComic),
-            PhoenixReadApiCategory.AiDrama => CategoryInfo(DramaType.AiDrama),
+            CatalogCategory.LiveDrama => CategoryInfo(DramaType.LiveDrama),
+            CatalogCategory.MotionComic => CategoryInfo(DramaType.MotionComic),
+            CatalogCategory.AiDrama => CategoryInfo(DramaType.AiDrama),
             _ => throw new ArgumentException("该分类不支持 App 推荐接口。", nameof(category)),
         };
 
@@ -60,7 +60,7 @@ internal abstract class PhoenixFeatureService(PhoenixReadClientRuntime runtime)
             _ => throw new ArgumentException("短剧内容大类无效。", nameof(type)),
         };
 
-    protected static void ValidateCategory(PhoenixReadApiCategory category)
+    protected static void ValidateCategory(CatalogCategory category)
     {
         if (!Enum.IsDefined(category))
         {

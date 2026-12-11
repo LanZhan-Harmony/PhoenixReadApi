@@ -4,6 +4,7 @@ using PhoenixReadApi.Internal.Contracts.App.Comment;
 using PhoenixReadApi.Internal.Contracts.App.User;
 using PhoenixReadApi.Internal.Features.Circle;
 using PhoenixReadApi.Internal.Features.Library;
+using PhoenixReadApi.Internal.Features.Post;
 using PhoenixReadApi.Internal.Features.Shared;
 using PhoenixReadApi.Internal.Infrastructure.Runtime;
 using PhoenixReadApi.Internal.Serialization;
@@ -11,7 +12,9 @@ using PhoenixReadApi.Internal.Serialization;
 namespace PhoenixReadApi.Internal.Features.User;
 
 using Drama = PhoenixReadApi.Drama;
+using ShortVideo = PhoenixReadApi.ShortVideo;
 using User = PhoenixReadApi.User;
+using VideoAlbum = PhoenixReadApi.VideoAlbum;
 
 /// <summary>加载任意公开账号的主页及其公开内容。</summary>
 internal sealed class UserService : PhoenixFeatureService
@@ -59,7 +62,7 @@ internal sealed class UserService : PhoenixFeatureService
         ArgumentNullException.ThrowIfNull(query);
         ValidateCount(query.Count);
         string cursor = NormalizeCursor(query.Cursor);
-        string sort = query.Sort == UserWorkSort.Hot ? "hot" : "time_desc";
+        string sort = query.Sort == SortOrder.Hot ? "hot" : "time_desc";
         int? subTab = query.SubTab == UserWorkSubTab.All ? null : (int)query.SubTab;
 
         AppUserProfilePayload payload = new()
@@ -442,7 +445,7 @@ internal sealed class UserService : PhoenixFeatureService
                 "/reading/ugc/action/mget/v",
                 [
                     new("count", count.ToString(CultureInfo.InvariantCulture)),
-                    new("object_type_list", "6,15,10"),
+                    new("object_type_list", "6,15,10,16"),
                     new("target_user_id", userId),
                     new("offset", offset.ToString(CultureInfo.InvariantCulture)),
                     new("action_type", "3"),
@@ -509,7 +512,7 @@ internal sealed class UserService : PhoenixFeatureService
                     continue;
                 }
 
-                result.Add(CircleService.MapCirclePost(record.Post));
+                result.Add(PostService.MapPost(record.Post));
                 continue;
             }
 

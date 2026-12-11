@@ -83,7 +83,7 @@ public static class SharedScenario
         if (selected is null)
         {
             IReadOnlyList<Drama> catalog = await Client.GetCatalogAsync(
-                PhoenixReadApiCategory.AiDrama,
+                CatalogCategory.AiDrama,
                 timeout.Token
             );
             selected = catalog.FirstOrDefault(IsValidDramaItem);

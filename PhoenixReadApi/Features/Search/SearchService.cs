@@ -15,7 +15,10 @@ using PhoenixReadApi.Internal.Serialization;
 namespace PhoenixReadApi.Internal.Features.Search;
 
 using Drama = PhoenixReadApi.Drama;
+using Post = PhoenixReadApi.Post;
+using ShortVideo = PhoenixReadApi.ShortVideo;
 using User = PhoenixReadApi.User;
+using VideoAlbum = PhoenixReadApi.VideoAlbum;
 
 /// <summary>负责搜索、联想、季数补齐和推荐分页。</summary>
 internal sealed partial class SearchService : PhoenixFeatureService

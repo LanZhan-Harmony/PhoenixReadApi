@@ -112,7 +112,7 @@ public sealed class EnumCoverageTests
 
         // 校验按 Hot（最热）排序
         TagDramaPage hotPage = await SharedScenario.Client.GetTagDramaPageAsync(
-            sort: TagDramaSortOrder.Hot,
+            sort: SortOrder.Hot,
             count: 3,
             cancellationToken: timeout.Token
         );
@@ -121,7 +121,7 @@ public sealed class EnumCoverageTests
 
         // 校验按 Latest（最新）排序
         TagDramaPage latestPage = await SharedScenario.Client.GetTagDramaPageAsync(
-            sort: TagDramaSortOrder.Latest,
+            sort: SortOrder.Latest,
             count: 3,
             cancellationToken: timeout.Token
         );

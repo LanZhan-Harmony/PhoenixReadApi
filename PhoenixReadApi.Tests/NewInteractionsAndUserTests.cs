@@ -146,7 +146,7 @@ public sealed class NewInteractionsAndUserTests
             new UserWorksQuery
             {
                 SubTab = UserWorkSubTab.All,
-                Sort = UserWorkSort.Hot,
+                Sort = SortOrder.Hot,
                 Count = 10,
             },
             timeout.Token

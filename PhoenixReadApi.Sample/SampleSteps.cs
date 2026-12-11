@@ -80,7 +80,7 @@ internal static partial class SampleSteps
         CancellationToken cancellationToken = context.CancellationToken;
 
         context.Catalog = await TryAsync("GetCatalogAsync", () =>
-            client.GetCatalogAsync(PhoenixReadApiCategory.All, cancellationToken)
+            client.GetCatalogAsync(CatalogCategory.All, cancellationToken)
         );
         PrintCount("  剧库", context.Catalog?.Count);
 

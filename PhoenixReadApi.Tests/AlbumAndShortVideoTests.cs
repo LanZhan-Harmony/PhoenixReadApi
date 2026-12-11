@@ -1056,7 +1056,7 @@ public sealed class AlbumAndShortVideoTests
                 await client.ReportProgressAsync(
                     new ProgressUpdate
                     {
-                        ContentType = HistoryContentType.Post,
+                        ContentType = PhoenixContentType.Post,
                         TargetId = "7712163266184757785",
                     }
                 );
@@ -1235,9 +1235,9 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(capturedProgressGetBody).Contains("\"0\":[7414011485757639704]");
         await Assert.That(capturedProgressGetBody).Contains("\"3\":[7706480483017690137]");
         await Assert.That(records.Count).IsEqualTo(2);
-        await Assert.That(records[0].ContentType).IsEqualTo(HistoryContentType.Novel);
+        await Assert.That(records[0].ContentType).IsEqualTo(PhoenixContentType.Book);
         await Assert.That(records[0].Position?.StartContainerIndex).IsEqualTo(44);
-        await Assert.That(records[1].ContentType).IsEqualTo(HistoryContentType.VideoAlbum);
+        await Assert.That(records[1].ContentType).IsEqualTo(PhoenixContentType.VideoAlbum);
         await Assert.That(records[1].CumulativeTotalDurationMs).IsEqualTo(710597);
     }
 
@@ -2553,6 +2553,172 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(followings.Items[0].User.Id).IsEqualTo("2830573464456548");
         await Assert.That(followings.Items[0].User.Name).IsEqualTo("雕狸.狮狒");
         await Assert.That(followings.Items[0].IsFollowing).IsTrue();
+    }
+
+    [Test]
+    public async Task TestGetBatchShortVideoDetailsAsync()
+    {
+        const string multiVideoDetailJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "data": {
+                "7687184554406202430": {
+                  "video_data": {
+                    "series_id_str": "7687184554406202430",
+                    "series_title": "批量短视频1",
+                    "series_intro": "简介1",
+                    "series_cover": "https://example.com/v1.jpg",
+                    "duration": 120,
+                    "digg_cnt": 500,
+                    "followed_cnt": 80,
+                    "series_play_cnt": "123456",
+                    "ai_usage_type": 1,
+                    "ugc_user_info": {
+                      "user_id": "10001",
+                      "base_info": {
+                        "user_id": "10001",
+                        "user_name": "创作者甲"
+                      }
+                    },
+                    "video_list": [
+                      { "vid": "7687184554406202430" }
+                    ]
+                  }
+                },
+                "7688134549586316313": {
+                  "video_data": {
+                    "series_id_str": "7688134549586316313",
+                    "series_title": "批量短视频2",
+                    "series_cover": "https://example.com/v2.jpg",
+                    "duration": 65,
+                    "digg_cnt": 42
+                  }
+                }
+              }
+            }
+            """;
+
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("/novel/player/multi_video_detail/player/v1"))
+                {
+                    return multiVideoDetailJson;
+                }
+                return "{}";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        await Assert
+            .That(async () => await client.GetBatchShortVideoDetailsAsync(null!))
+            .Throws<ArgumentNullException>();
+        await Assert
+            .That(async () => await client.GetBatchShortVideoDetailsAsync(["abc"]))
+            .Throws<ArgumentException>();
+
+        IReadOnlyList<ShortVideo> empty = await client.GetBatchShortVideoDetailsAsync([]);
+        await Assert.That(empty.Count).IsEqualTo(0);
+
+        IReadOnlyList<ShortVideo> items = await client.GetBatchShortVideoDetailsAsync([
+            "7687184554406202430",
+            "7687184554406202430",
+            "7688134549586316313",
+        ]);
+        await Assert.That(items.Count).IsEqualTo(2);
+        await Assert.That(items[0].Id).IsEqualTo("7687184554406202430");
+        await Assert.That(items[0].Title).IsEqualTo("批量短视频1");
+        await Assert.That(items[0].Author.Name).IsEqualTo("创作者甲");
+        await Assert.That(items[0].LikeCount).IsEqualTo(500);
+        await Assert.That(items[0].FavoriteCount).IsEqualTo(80);
+        await Assert.That(items[0].PlayCount).IsEqualTo(123456);
+        await Assert.That(items[0].IsAiGenerated).IsTrue();
+        await Assert.That(items[1].Id).IsEqualTo("7688134549586316313");
+        await Assert.That(items[1].LikeCount).IsEqualTo(42);
+    }
+
+    [Test]
+    public async Task TestGetBatchVideoAlbumDetailsAsync()
+    {
+        const string multiVideoDetailJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "data": {
+                "7638877994391456793": {
+                  "video_data": {
+                    "series_id_str": "7638877994391456793",
+                    "series_title": "萌宝渺渺救反派 ",
+                    "series_intro": "反派们，我云渺渺来拯救你们啦！",
+                    "series_cover": "https://example.com/album1.jpg",
+                    "followed_cnt": 68515,
+                    "hot_score": 12174651,
+                    "series_status": 1,
+                    "create_time": 1778564880,
+                    "ai_usage_type": 3
+                  }
+                },
+                "7708763803575405630": {
+                  "video_data": {
+                    "series_id_str": "7708763803575405630",
+                    "series_title": "历史科普故事",
+                    "series_cover": "https://example.com/album2.jpg",
+                    "followed_cnt": 30737,
+                    "hot_score": 39955588,
+                    "series_status": 0,
+                    "create_time": 1794836438,
+                    "ai_usage_type": 0
+                  }
+                }
+              }
+            }
+            """;
+
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("/novel/player/multi_video_detail/player/v1"))
+                {
+                    return multiVideoDetailJson;
+                }
+                return "{}";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        await Assert
+            .That(async () => await client.GetBatchVideoAlbumDetailsAsync(null!))
+            .Throws<ArgumentNullException>();
+        await Assert
+            .That(async () => await client.GetBatchVideoAlbumDetailsAsync(["invalid"]))
+            .Throws<ArgumentException>();
+
+        IReadOnlyList<VideoAlbum> empty = await client.GetBatchVideoAlbumDetailsAsync([]);
+        await Assert.That(empty.Count).IsEqualTo(0);
+
+        IReadOnlyList<VideoAlbum> albums = await client.GetBatchVideoAlbumDetailsAsync([
+            "7638877994391456793",
+            "7638877994391456793",
+            "7708763803575405630",
+        ]);
+        await Assert.That(albums.Count).IsEqualTo(2);
+        await Assert.That(albums[0].Id).IsEqualTo("7638877994391456793");
+        await Assert.That(albums[0].Title).IsEqualTo("萌宝渺渺救反派");
+        await Assert.That(albums[0].FavoriteCount).IsEqualTo(68515);
+        await Assert.That(albums[0].Heat).IsEqualTo(12174651);
+        await Assert.That(albums[0].Status).IsEqualTo(ReleaseStatus.Completed);
+        await Assert.That(albums[0].CreatedAtUnixSeconds).IsEqualTo(1778564880);
+        await Assert.That(albums[0].IsAiGenerated).IsTrue();
+        await Assert.That(albums[1].Id).IsEqualTo("7708763803575405630");
+        await Assert.That(albums[1].Status).IsEqualTo(ReleaseStatus.Ongoing);
+        await Assert.That(albums[1].IsAiGenerated).IsFalse();
     }
 
     private sealed class AuthFollowMockHandler(

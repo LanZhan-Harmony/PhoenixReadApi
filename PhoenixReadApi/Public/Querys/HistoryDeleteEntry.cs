@@ -4,7 +4,7 @@ namespace PhoenixReadApi;
 public sealed class HistoryDeleteEntry
 {
     /// <summary>历史记录类型。</summary>
-    public required HistoryContentType ContentType { get; init; }
+    public required PhoenixContentType ContentType { get; init; }
 
     /// <summary>目标内容 ID（小说/有声书/短剧/合集/短视频/图文 ID）。</summary>
     public required string TargetId { get; init; }
@@ -26,7 +26,7 @@ public sealed class HistoryDeleteEntry
     ) =>
         new()
         {
-            ContentType = HistoryContentType.Drama,
+            ContentType = PhoenixContentType.Drama,
             TargetId = dramaId,
             VideoId = videoId,
             EpisodeNumber = episodeNumber > 0 ? episodeNumber : 1,
@@ -40,7 +40,7 @@ public sealed class HistoryDeleteEntry
     ) =>
         new()
         {
-            ContentType = HistoryContentType.VideoAlbum,
+            ContentType = PhoenixContentType.VideoAlbum,
             TargetId = albumId,
             VideoId = videoId,
             EpisodeNumber = episodeNumber > 0 ? episodeNumber : 1,
@@ -50,7 +50,7 @@ public sealed class HistoryDeleteEntry
     public static HistoryDeleteEntry FromShortVideo(string videoId) =>
         new()
         {
-            ContentType = HistoryContentType.ShortVideo,
+            ContentType = PhoenixContentType.ShortVideo,
             TargetId = videoId,
             VideoId = videoId,
             EpisodeNumber = 1,
@@ -58,21 +58,21 @@ public sealed class HistoryDeleteEntry
 
     /// <summary>构造删除图文帖子历史的条目。</summary>
     public static HistoryDeleteEntry FromPost(string postId) =>
-        new() { ContentType = HistoryContentType.Post, TargetId = postId };
+        new() { ContentType = PhoenixContentType.Post, TargetId = postId };
 
     /// <summary>构造删除小说历史的条目。</summary>
     public static HistoryDeleteEntry FromNovel(string bookId) =>
-        new() { ContentType = HistoryContentType.Novel, TargetId = bookId };
+        new() { ContentType = PhoenixContentType.Book, TargetId = bookId };
 
     /// <summary>构造删除漫画历史的条目。</summary>
     public static HistoryDeleteEntry FromComic(string comicId) =>
-        new() { ContentType = HistoryContentType.Novel, TargetId = comicId };
+        new() { ContentType = PhoenixContentType.Book, TargetId = comicId };
 
     /// <summary>构造删除有声听书历史的条目。</summary>
     public static HistoryDeleteEntry FromAudiobook(string bookId, string listenBookId = "") =>
         new()
         {
-            ContentType = HistoryContentType.Audiobook,
+            ContentType = PhoenixContentType.Audiobook,
             TargetId = bookId,
             ListenBookId = listenBookId,
         };

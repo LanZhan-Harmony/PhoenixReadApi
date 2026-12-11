@@ -6,8 +6,8 @@ public enum UserWorkSubTab
     /// <summary>全部作品。</summary>
     All = 0,
 
-    /// <summary>短剧合集（服务端类型 13）。</summary>
-    Collection = 13,
+    /// <summary>视频合集（服务端类型 13）。</summary>
+    VideoAlbum = 13,
 
     /// <summary>预约剧集（服务端类型 20）。</summary>
     Reservation = 20,

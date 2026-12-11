@@ -9,5 +9,14 @@ public sealed partial class PhoenixReadApiClient
     public Task<ShortVideo> GetShortVideoDetailsAsync(
         string videoId,
         CancellationToken cancellationToken = default
-    ) => _circle.GetCircleVideoAsync(videoId, cancellationToken);
+    ) => _shortVideo.GetDetailsAsync(videoId, cancellationToken);
+
+    /// <summary>批量获取多个短视频的元数据、作者信息与统计数据。</summary>
+    /// <param name="videoIds">要获取的短视频 ID 列表。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>按请求顺序返回的成功匹配的短视频列表。</returns>
+    public Task<IReadOnlyList<ShortVideo>> GetBatchShortVideoDetailsAsync(
+        IEnumerable<string> videoIds,
+        CancellationToken cancellationToken = default
+    ) => _shortVideo.GetBatchDetailsAsync(videoIds, cancellationToken);
 }

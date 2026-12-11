@@ -4,7 +4,7 @@ using PhoenixReadApi.Internal.Contracts.App.Circle;
 using PhoenixReadApi.Internal.Contracts.App.Comment;
 using PhoenixReadApi.Internal.Contracts.App.Library;
 using PhoenixReadApi.Internal.Contracts.Shared.Drama;
-using PhoenixReadApi.Internal.Features.Circle;
+using PhoenixReadApi.Internal.Features.Post;
 using PhoenixReadApi.Internal.Features.Shared;
 using PhoenixReadApi.Internal.Infrastructure.Http;
 using PhoenixReadApi.Internal.Infrastructure.Runtime;
@@ -13,7 +13,10 @@ using PhoenixReadApi.Internal.Serialization;
 namespace PhoenixReadApi.Internal.Features.Library;
 
 using Drama = PhoenixReadApi.Drama;
+using Post = PhoenixReadApi.Post;
+using ShortVideo = PhoenixReadApi.ShortVideo;
 using User = PhoenixReadApi.User;
+using VideoAlbum = PhoenixReadApi.VideoAlbum;
 
 /// <summary>剧集点赞列表以及分集点赞操作。</summary>
 internal sealed class LikeService : LibraryServiceBase
@@ -137,7 +140,7 @@ internal sealed class LikeService : LibraryServiceBase
                 "/reading/ugc/action/mget/v",
                 [
                     new("count", count.ToString(CultureInfo.InvariantCulture)),
-                    new("object_type_list", "6,15,10"),
+                    new("object_type_list", "6,15,10,16"),
                     new("offset", offset.ToString(CultureInfo.InvariantCulture)),
                     new("action_type", "3"),
                 ],
@@ -198,7 +201,7 @@ internal sealed class LikeService : LibraryServiceBase
         AppCirclePostItem? postItem = item.PostData ?? item.Post;
         if (postItem is not null && ValueNormalizer.IsNumericId(postItem.PostId))
         {
-            Post post = CircleService.MapCirclePost(postItem);
+            Post post = PostService.MapPost(postItem);
             if (post.Id.Length > 0)
             {
                 return new LikeItem { Target = post };

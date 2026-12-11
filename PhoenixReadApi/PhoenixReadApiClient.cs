@@ -11,9 +11,12 @@ using PhoenixReadApi.Internal.Features.Interaction;
 using PhoenixReadApi.Internal.Features.Library;
 using PhoenixReadApi.Internal.Features.Notification;
 using PhoenixReadApi.Internal.Features.Playback;
+using PhoenixReadApi.Internal.Features.Post;
 using PhoenixReadApi.Internal.Features.Search;
 using PhoenixReadApi.Internal.Features.Share;
+using PhoenixReadApi.Internal.Features.ShortVideo;
 using PhoenixReadApi.Internal.Features.User;
+using PhoenixReadApi.Internal.Features.VideoAlbum;
 using PhoenixReadApi.Internal.Infrastructure.Runtime;
 
 namespace PhoenixReadApi;
@@ -54,6 +57,9 @@ public sealed partial class PhoenixReadApiClient : IDisposable
     private readonly NotificationService _notification;
     private readonly EmoticonService _emoticon;
     private readonly InteractionService _interaction;
+    private readonly ShortVideoService _shortVideo;
+    private readonly PostService _post;
+    private readonly VideoAlbumService _videoAlbum;
 
     /// <summary>创建并拥有一个 API 客户端。</summary>
     /// <param name="options">
@@ -127,6 +133,9 @@ public sealed partial class PhoenixReadApiClient : IDisposable
         _notification = new NotificationService(Runtime);
         _emoticon = new EmoticonService(Runtime);
         _interaction = new InteractionService(Runtime);
+        _shortVideo = new ShortVideoService(Runtime);
+        _post = new PostService(Runtime);
+        _videoAlbum = new VideoAlbumService(Runtime);
     }
 
     /// <summary>释放 API 客户端使用的资源。</summary>

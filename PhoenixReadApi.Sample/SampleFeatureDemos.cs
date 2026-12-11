@@ -49,7 +49,7 @@ internal static partial class SampleSteps
             TagDramaPage? tagPage = await TryAsync("GetTagDramaPageAsync", () =>
                 client.GetTagDramaPageAsync(
                     selectedTag.Id,
-                    sort: TagDramaSortOrder.Hot,
+                    sort: SortOrder.Hot,
                     offset: 0,
                     count: 5,
                     cancellationToken: cancellationToken

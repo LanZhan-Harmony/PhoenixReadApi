@@ -50,7 +50,7 @@ public sealed class CommentsAndDanmakuTests
         DramaReviewPage reviews = await SharedScenario.Client.GetDramaReviewsAsync(
             scenario.DramaId,
             count: 5,
-            sort: CommentSortOrder.Hot,
+            sort: SortOrder.Hot,
             cancellationToken: timeout.Token
         );
 
@@ -72,7 +72,7 @@ public sealed class CommentsAndDanmakuTests
                 scenario.DramaId,
                 count: 5,
                 cursor: reviews.Cursor,
-                sort: CommentSortOrder.Hot,
+                sort: SortOrder.Hot,
                 cancellationToken: timeout.Token
             );
             await Assert.That(nextPage).IsNotNull();
@@ -90,7 +90,7 @@ public sealed class CommentsAndDanmakuTests
         DramaReviewPage reviews = await SharedScenario.Client.GetDramaReviewsAsync(
             scenario.DramaId,
             count: 5,
-            sort: CommentSortOrder.Latest,
+            sort: SortOrder.Latest,
             cancellationToken: timeout.Token
         );
 
@@ -114,7 +114,7 @@ public sealed class CommentsAndDanmakuTests
         CommentPage comments = await SharedScenario.Client.GetCommentsAsync(
             CommentTarget.FromEpisode(scenario.DramaId, scenario.Episode.VideoId),
             count: 5,
-            sort: CommentSortOrder.Hot,
+            sort: SortOrder.Hot,
             cancellationToken: timeout.Token
         );
 
@@ -136,7 +136,7 @@ public sealed class CommentsAndDanmakuTests
                 CommentTarget.FromEpisode(scenario.DramaId, scenario.Episode.VideoId),
                 count: 5,
                 cursor: comments.Cursor,
-                sort: CommentSortOrder.Hot,
+                sort: SortOrder.Hot,
                 cancellationToken: timeout.Token
             );
             await Assert.That(nextPage).IsNotNull();
@@ -154,7 +154,7 @@ public sealed class CommentsAndDanmakuTests
         CommentPage comments = await SharedScenario.Client.GetCommentsAsync(
             CommentTarget.FromEpisode(scenario.DramaId, scenario.Episode.VideoId),
             count: 5,
-            sort: CommentSortOrder.Latest,
+            sort: SortOrder.Latest,
             cancellationToken: timeout.Token
         );
 
@@ -410,11 +410,11 @@ public sealed class CommentsAndDanmakuTests
         );
         string videoId = details.Episodes[0].VideoId;
 
-        // 1. 测试按时间最新排序 (CommentSortOrder.Latest)
+        // 1. 测试按时间最新排序 (SortOrder.Latest)
         CommentPage latestPage = await SharedScenario.Client.GetCommentsAsync(
             CommentTarget.FromEpisode(drama.Id, videoId),
             count: 30,
-            sort: CommentSortOrder.Latest,
+            sort: SortOrder.Latest,
             cancellationToken: timeout.Token
         );
 
@@ -441,7 +441,7 @@ public sealed class CommentsAndDanmakuTests
             CommentPage hotPage = await SharedScenario.Client.GetCommentsAsync(
                 CommentTarget.FromEpisode(drama.Id, videoId),
                 count: 90,
-                sort: CommentSortOrder.Hot,
+                sort: SortOrder.Hot,
                 cancellationToken: timeout.Token
             );
             targetComment = hotPage.Items.FirstOrDefault(c => c.Images.Count > 0)

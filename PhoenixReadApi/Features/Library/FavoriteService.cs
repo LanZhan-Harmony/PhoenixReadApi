@@ -10,6 +10,9 @@ using PhoenixReadApi.Internal.Serialization;
 namespace PhoenixReadApi.Internal.Features.Library;
 
 using Drama = PhoenixReadApi.Drama;
+using Post = PhoenixReadApi.Post;
+using ShortVideo = PhoenixReadApi.ShortVideo;
+using VideoAlbum = PhoenixReadApi.VideoAlbum;
 
 /// <summary>剧集收藏列表以及收藏和取消收藏操作。</summary>
 internal sealed class FavoriteService : LibraryServiceBase
@@ -26,36 +29,36 @@ internal sealed class FavoriteService : LibraryServiceBase
         ArgumentNullException.ThrowIfNull(target);
         return target.ContentType switch
         {
-            HistoryContentType.Drama => SetDramaFavoriteAsync(
+            PhoenixContentType.Drama => SetDramaFavoriteAsync(
                 target.TargetId,
                 target.VideoId,
                 active,
                 cancellationToken
             ),
-            HistoryContentType.VideoAlbum => SetVideoBookFavoriteAsync(
+            PhoenixContentType.VideoAlbum => SetVideoBookFavoriteAsync(
                 target.TargetId,
                 bookType: 3,
                 active,
                 cancellationToken
             ),
-            HistoryContentType.ShortVideo => SetVideoBookFavoriteAsync(
+            PhoenixContentType.ShortVideo => SetVideoBookFavoriteAsync(
                 target.TargetId,
                 bookType: 4,
                 active,
                 cancellationToken
             ),
-            HistoryContentType.Post => SetPostFavoriteAsync(
+            PhoenixContentType.Post => SetPostFavoriteAsync(
                 target.TargetId,
                 active,
                 cancellationToken
             ),
-            HistoryContentType.Novel => SetBookShelfFavoriteAsync(
+            PhoenixContentType.Book => SetBookShelfFavoriteAsync(
                 target.TargetId,
                 bookType: 0,
                 active,
                 cancellationToken
             ),
-            HistoryContentType.Audiobook => SetBookShelfFavoriteAsync(
+            PhoenixContentType.Audiobook => SetBookShelfFavoriteAsync(
                 target.TargetId,
                 bookType: 1,
                 active,

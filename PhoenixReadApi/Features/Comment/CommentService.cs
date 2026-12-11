@@ -22,7 +22,7 @@ internal sealed class CommentService : PhoenixFeatureService
         CommentTarget target,
         string cursor,
         int count,
-        CommentSortOrder sort,
+        SortOrder sort,
         CancellationToken cancellationToken
     )
     {
@@ -322,7 +322,7 @@ internal sealed class CommentService : PhoenixFeatureService
         string cursor,
         int count,
         CancellationToken cancellationToken,
-        CommentSortOrder sort = CommentSortOrder.Hot
+        SortOrder sort = SortOrder.Hot
     )
     {
         string normalizedDramaId = NormalizeDramaId(dramaId);
@@ -341,7 +341,7 @@ internal sealed class CommentService : PhoenixFeatureService
         int count,
         string cursor,
         CancellationToken cancellationToken,
-        CommentSortOrder sort = CommentSortOrder.Hot
+        SortOrder sort = SortOrder.Hot
     )
     {
         string normalizedDramaId = NormalizeDramaId(dramaId);
@@ -1139,7 +1139,7 @@ internal sealed class CommentService : PhoenixFeatureService
         int count,
         string cursor,
         CancellationToken cancellationToken,
-        CommentSortOrder sort = CommentSortOrder.Hot
+        SortOrder sort = SortOrder.Hot
     )
     {
         postId = NormalizeCommentId(postId);
@@ -1163,7 +1163,7 @@ internal sealed class CommentService : PhoenixFeatureService
         int count,
         string cursor,
         CancellationToken cancellationToken,
-        CommentSortOrder sort = CommentSortOrder.Hot
+        SortOrder sort = SortOrder.Hot
     )
     {
         videoId = NormalizeDramaOrVideoId(videoId);
@@ -1187,7 +1187,7 @@ internal sealed class CommentService : PhoenixFeatureService
         int count,
         string cursor,
         CancellationToken cancellationToken,
-        CommentSortOrder sort = CommentSortOrder.Hot
+        SortOrder sort = SortOrder.Hot
     )
     {
         if (count is < 1 or > MaxPageSize)
@@ -1213,7 +1213,7 @@ internal sealed class CommentService : PhoenixFeatureService
             CommentType = 2,
             Count = count,
             Cursor = cursor,
-            Sort = (int)sort,
+            Sort = sort == SortOrder.Hot ? 1 : 0,
             BusinessParameter = new AppCommentListBusinessParameter
             {
                 BookId = dramaId,
@@ -1297,7 +1297,7 @@ internal sealed class CommentService : PhoenixFeatureService
             );
         }
 
-        if (sort == CommentSortOrder.Latest && items.Count > 1)
+        if (sort == SortOrder.Latest && items.Count > 1)
         {
             items.Sort(static (a, b) => b.CreatedAtUnixSeconds.CompareTo(a.CreatedAtUnixSeconds));
         }
@@ -1356,7 +1356,7 @@ internal sealed class CommentService : PhoenixFeatureService
         int count,
         string cursor,
         CancellationToken cancellationToken,
-        CommentSortOrder sort = CommentSortOrder.Hot
+        SortOrder sort = SortOrder.Hot
     ) =>
         LoadCommentsInternalAsync(
             bookId: dramaId,
@@ -1382,7 +1382,7 @@ internal sealed class CommentService : PhoenixFeatureService
         int count,
         string cursor,
         CancellationToken cancellationToken,
-        CommentSortOrder sort = CommentSortOrder.Hot,
+        SortOrder sort = SortOrder.Hot,
         bool isEpisode = false
     )
     {
@@ -1409,7 +1409,7 @@ internal sealed class CommentService : PhoenixFeatureService
             CommentType = commentType,
             Count = count,
             Cursor = cursor,
-            Sort = (int)sort,
+            Sort = sort == SortOrder.Hot ? 1 : 0,
             BusinessParameter = new AppCommentListBusinessParameter
             {
                 BookId = bookId,
@@ -1488,7 +1488,7 @@ internal sealed class CommentService : PhoenixFeatureService
             );
         }
 
-        if (sort == CommentSortOrder.Latest && items.Count > 1)
+        if (sort == SortOrder.Latest && items.Count > 1)
         {
             items.Sort(static (a, b) => b.CreatedAtUnixSeconds.CompareTo(a.CreatedAtUnixSeconds));
         }

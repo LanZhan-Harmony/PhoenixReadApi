@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using PhoenixReadApi.Internal.Contracts.App;
@@ -10,6 +9,7 @@ using PhoenixReadApi.Internal.Contracts.Shared.Drama;
 using PhoenixReadApi.Internal.Contracts.Web.Drama;
 using PhoenixReadApi.Internal.Features.Search;
 using PhoenixReadApi.Internal.Features.Shared;
+using PhoenixReadApi.Internal.Features.VideoAlbum;
 using PhoenixReadApi.Internal.Infrastructure.Runtime;
 using PhoenixReadApi.Internal.Infrastructure.Web;
 using PhoenixReadApi.Internal.Serialization;
@@ -17,6 +17,7 @@ using PhoenixReadApi.Internal.Serialization;
 namespace PhoenixReadApi.Internal.Features.Drama;
 
 using Drama = PhoenixReadApi.Drama;
+using Post = PhoenixReadApi.Post;
 using User = PhoenixReadApi.User;
 
 /// <summary>加载详情、校验分集归属，并缓存已完成的结果。</summary>
@@ -569,72 +570,6 @@ internal sealed partial class DramaService : PhoenixFeatureService
         };
     }
 
-    internal async Task<VideoAlbumDetails> GetVideoAlbumDetailsAsync(
-        string albumId,
-        CancellationToken cancellationToken
-    )
-    {
-        AppAlbumModel model = await FetchAlbumModelAsync(albumId, cancellationToken)
-            .ConfigureAwait(false);
-
-        List<ShortVideo> videos = [];
-        foreach (AppAlbumSeasonItemDto item in model.EffectiveItems)
-        {
-            string sid = item.EffectiveSeriesId;
-            if (string.IsNullOrWhiteSpace(sid))
-            {
-                continue;
-            }
-
-            string videoId = !string.IsNullOrWhiteSpace(item.VideoId) ? item.VideoId : sid;
-            videos.Add(
-                new ShortVideo
-                {
-                    Id = sid,
-                    VideoId = videoId,
-                    Title = item.Title,
-                    Description = item.Intro,
-                    CoverUrl = item.Cover,
-                    Duration = TimeSpan.FromSeconds(Math.Max(0, item.Duration)),
-                    IsAiGenerated =
-                        item.AiUsageType > 0 || !string.IsNullOrWhiteSpace(item.AiLogoImageUrl),
-                }
-            );
-        }
-
-        string resolvedId = !string.IsNullOrWhiteSpace(model.EffectiveId)
-            ? model.EffectiveId
-            : albumId.Trim();
-        int count =
-            model.EpisodeCount > 0 ? model.EpisodeCount
-            : model.SeasonCount > 0 ? model.SeasonCount
-            : videos.Count;
-
-        return new VideoAlbumDetails
-        {
-            Album = new VideoAlbum
-            {
-                Id = resolvedId,
-                Title = model.EffectiveTitle,
-                Description = model.EffectiveIntro,
-                CoverUrl = model.EffectiveCover,
-                VideoCount = count,
-                PlayCount = Math.Max(0, model.PlayCount),
-                Heat = ValueNormalizer.Heat(model.HotScoreText),
-                LikeCount = Math.Max(0, model.DiggCount),
-                FavoriteCount = Math.Max(0, model.FollowedCount),
-                Author = DramaMapper.MapUgcUser(model.UgcUserInfo),
-                Status = DramaMapper.ReleaseStatusFromValue(model.SeriesStatus),
-                CreatedAtUnixSeconds = Math.Max(0, model.CreateTime),
-                IsAiGenerated =
-                    model.AiUsageType > 0
-                    || !string.IsNullOrWhiteSpace(model.AiLogoImageUrl)
-                    || videos.Any(static v => v.IsAiGenerated),
-            },
-            Videos = videos,
-        };
-    }
-
     internal async Task<IReadOnlyList<DramaSeason>> GetDramaSeasonsAsync(
         string dramaId,
         CancellationToken cancellationToken
@@ -708,7 +643,8 @@ internal sealed partial class DramaService : PhoenixFeatureService
         {
             try
             {
-                AppAlbumModel model = await FetchAlbumModelAsync(details.AlbumId, cancellationToken)
+                AppAlbumModel model = await VideoAlbumService
+                    .FetchAlbumModelAsync(_appTransport, details.AlbumId, cancellationToken)
                     .ConfigureAwait(false);
                 List<DramaSeason> seasons = [];
                 foreach (AppAlbumSeasonItemDto item in model.EffectiveItems)
@@ -760,40 +696,6 @@ internal sealed partial class DramaService : PhoenixFeatureService
                 Status = details.Drama.Status,
             },
         ];
-    }
-
-    private async Task<AppAlbumModel> FetchAlbumModelAsync(
-        string albumId,
-        CancellationToken cancellationToken
-    )
-    {
-        albumId = (albumId ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(albumId))
-        {
-            throw new ArgumentException("合集 ID 不能为空。", nameof(albumId));
-        }
-
-        AppAlbumPayload payload = new() { AlbumId = albumId, NeedVideoDetailInfo = true };
-
-        AppResponse<AppAlbumData> response = await _appTransport
-            .PostAsync<AppAlbumPayload, AppAlbumData>(
-                "/novel/player/album_detail/v1/",
-                payload,
-                commentRequest: false,
-                cancellationToken
-            )
-            .ConfigureAwait(false);
-
-        AppAlbumModel? model = response.Data?.AlbumData;
-        if (
-            model is null
-            || (string.IsNullOrWhiteSpace(model.EffectiveId) && model.EffectiveItems.Count == 0)
-        )
-        {
-            throw new PhoenixReadApiResponseException("合集信息不存在或暂不可用。", "album");
-        }
-
-        return model;
     }
 
     internal async Task<IReadOnlyList<RelatedWorkItem>> GetDramaRelatedWorksAsync(
@@ -1064,133 +966,6 @@ internal sealed partial class DramaService : PhoenixFeatureService
             CoverUrl = info.ThumbUrl,
             ReadCount = info.ReadCount,
             Tags = tags,
-        };
-    }
-
-    internal async Task<IReadOnlyList<ShortVideo>> GetTrailersAsync(
-        IEnumerable<string> trailerVideoIds,
-        CancellationToken cancellationToken
-    )
-    {
-        ArgumentNullException.ThrowIfNull(trailerVideoIds);
-
-        List<string> normalizedIds = [];
-        HashSet<string> seen = [with(StringComparer.Ordinal)];
-        foreach (string? raw in trailerVideoIds)
-        {
-            if (string.IsNullOrWhiteSpace(raw))
-            {
-                continue;
-            }
-
-            string id = raw.Trim();
-            if (!ValueNormalizer.IsNumericId(id))
-            {
-                throw new ArgumentException(
-                    $"预告视频 ID '{raw}' 必须是数字。",
-                    nameof(trailerVideoIds)
-                );
-            }
-
-            if (seen.Add(id))
-            {
-                normalizedIds.Add(id);
-            }
-        }
-
-        if (normalizedIds.Count == 0)
-        {
-            return [];
-        }
-
-        const int batchSize = 10;
-        List<ShortVideo> results = new(normalizedIds.Count);
-        for (int i = 0; i < normalizedIds.Count; i += batchSize)
-        {
-            int take = Math.Min(batchSize, normalizedIds.Count - i);
-            string seriesIds = string.Join(
-                ',',
-                CollectionsMarshal.AsSpan(normalizedIds).Slice(i, take)
-            );
-
-            AppResponse<Dictionary<string, AppMultiVideoDetailEntry>> response = await _appTransport
-                .PostAsync<
-                    AppMultiVideoDetailPayload,
-                    Dictionary<string, AppMultiVideoDetailEntry>
-                >(
-                    "/novel/player/multi_video_detail/player/v1",
-                    new AppMultiVideoDetailPayload { SeriesId = seriesIds },
-                    commentRequest: false,
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
-
-            Dictionary<string, AppMultiVideoDetailEntry> map = response.Data ?? [];
-            for (int j = 0; j < take; j++)
-            {
-                string id = normalizedIds[i + j];
-                if (
-                    !map.TryGetValue(id, out AppMultiVideoDetailEntry? entry)
-                    || entry?.VideoData is null
-                )
-                {
-                    continue;
-                }
-
-                results.Add(MapTrailerShortVideo(id, entry.VideoData));
-            }
-        }
-
-        return results;
-    }
-
-    private static ShortVideo MapTrailerShortVideo(string fallbackId, DramaDto dto)
-    {
-        string id = ValueNormalizer.First(dto.SeriesId, dto.SeriesIdNumber, fallbackId);
-        string videoId = ValueNormalizer.First(
-            dto.VideoId,
-            dto.VideoList.Count > 0 ? dto.VideoList[0]?.VideoId : null,
-            id
-        );
-        long createdAt = long.TryParse(
-            dto.CreateTime,
-            NumberStyles.Integer,
-            CultureInfo.InvariantCulture,
-            out long parsedCreatedAt
-        )
-            ? parsedCreatedAt
-            : 0;
-        long playCount = ValueNormalizer.Heat(
-            ValueNormalizer.First(dto.SeriesPlayCount, dto.PlayCount)
-        );
-        User author = dto.UgcUserInfo is not null
-            ? new User
-            {
-                Id = ValueNormalizer.First(
-                    dto.UgcUserInfo.UserId,
-                    dto.UgcUserInfo.BaseInfo?.UserId
-                ),
-                Name = dto.UgcUserInfo.BaseInfo?.Name ?? string.Empty,
-                Introduction = dto.UgcUserInfo.BaseInfo?.Description ?? string.Empty,
-                AvatarUrl = dto.UgcUserInfo.BaseInfo?.AvatarUrl ?? string.Empty,
-            }
-            : new User();
-
-        return new ShortVideo
-        {
-            Id = id,
-            VideoId = videoId,
-            Title = ValueNormalizer.First(dto.SeriesTitle, dto.Title, dto.SeriesName),
-            Description = ValueNormalizer.First(dto.SeriesIntro, dto.VideoDescription, dto.Intro),
-            CoverUrl = DramaMapper.ResolveCover(dto),
-            Duration = TimeSpan.FromSeconds(Math.Max(0, dto.DurationSeconds)),
-            Author = author,
-            Credits = DramaMapper.MapCredits(dto.Celebrities ?? []),
-            CreatedAtUnixSeconds = Math.Max(0, createdAt),
-            LikeCount = Math.Max(0, dto.DiggCount),
-            FavoriteCount = Math.Max(0, dto.FollowedCount),
-            PlayCount = Math.Max(0, playCount),
-            IsAiGenerated = dto.AiUsageType > 0 || !string.IsNullOrWhiteSpace(dto.AiLogoImageUrl),
         };
     }
 

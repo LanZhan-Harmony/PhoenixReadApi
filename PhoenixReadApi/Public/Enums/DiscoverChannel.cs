@@ -23,7 +23,4 @@ public enum DiscoverChannel
 
     /// <summary>漫画频道。</summary>
     Comic = 9,
-
-    /// <summary>旧版推荐频道（兼容保留，推荐使用 <see cref="Comprehensive"/>）。</summary>
-    Recommend = 16,
 }

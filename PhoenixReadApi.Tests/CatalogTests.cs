@@ -12,7 +12,7 @@ public sealed class CatalogTests
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
         IReadOnlyList<Drama> catalog = await SharedScenario.Client.GetCatalogAsync(
-            PhoenixReadApiCategory.All,
+            CatalogCategory.All,
             timeout.Token
         );
 
@@ -29,7 +29,7 @@ public sealed class CatalogTests
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
         IReadOnlyList<Drama> catalog = await SharedScenario.Client.GetCatalogAsync(
-            PhoenixReadApiCategory.LiveDrama,
+            CatalogCategory.LiveDrama,
             timeout.Token
         );
 
@@ -46,7 +46,7 @@ public sealed class CatalogTests
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
         IReadOnlyList<Drama> catalog = await SharedScenario.Client.GetCatalogAsync(
-            PhoenixReadApiCategory.MotionComic,
+            CatalogCategory.MotionComic,
             timeout.Token
         );
 
@@ -63,7 +63,7 @@ public sealed class CatalogTests
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
         IReadOnlyList<Drama> catalog = await SharedScenario.Client.GetCatalogAsync(
-            PhoenixReadApiCategory.AiDrama,
+            CatalogCategory.AiDrama,
             timeout.Token
         );
 
@@ -80,7 +80,7 @@ public sealed class CatalogTests
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
         IReadOnlyList<Drama> catalog = await SharedScenario.Client.GetCatalogAsync(
-            PhoenixReadApiCategory.Comic,
+            CatalogCategory.Comic,
             timeout.Token
         );
 
@@ -116,7 +116,7 @@ public sealed class CatalogTests
         // 1. 测试默认与空 tag
         TagDramaPage defaultPage = await SharedScenario.Client.GetTagDramaPageAsync(
             tagItemId: "",
-            sort: TagDramaSortOrder.Hot,
+            sort: SortOrder.Hot,
             offset: 0,
             count: 10,
             cancellationToken: timeout.Token
@@ -127,7 +127,7 @@ public sealed class CatalogTests
         // 2. 测试不同排序方式（最新排序）
         TagDramaPage latestPage = await SharedScenario.Client.GetTagDramaPageAsync(
             tagItemId: "",
-            sort: TagDramaSortOrder.Latest,
+            sort: SortOrder.Latest,
             offset: 0,
             count: 10,
             cancellationToken: timeout.Token
@@ -143,7 +143,7 @@ public sealed class CatalogTests
         {
             TagDramaPage filteredPage = await SharedScenario.Client.GetTagDramaPageAsync(
                 tagItemId: firstItem.Id,
-                sort: TagDramaSortOrder.Hot,
+                sort: SortOrder.Hot,
                 offset: 0,
                 count: 8,
                 cancellationToken: timeout.Token
@@ -154,7 +154,7 @@ public sealed class CatalogTests
             {
                 TagDramaPage nextPage = await SharedScenario.Client.GetTagDramaPageAsync(
                     tagItemId: firstItem.Id,
-                    sort: TagDramaSortOrder.Hot,
+                    sort: SortOrder.Hot,
                     offset: filteredPage.NextOffset,
                     count: 8,
                     cancellationToken: timeout.Token

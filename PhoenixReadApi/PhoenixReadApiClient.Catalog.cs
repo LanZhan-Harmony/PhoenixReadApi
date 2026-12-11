@@ -4,7 +4,7 @@ public sealed partial class PhoenixReadApiClient
 {
     /// <summary>获取指定分类的一组剧集。</summary>
     /// <param name="category">
-    /// 要获取的分类。使用 <see cref="PhoenixReadApiCategory.All"/> 获取全部分类，或使用真人剧、漫剧、
+    /// 要获取的分类。使用 <see cref="CatalogCategory.All"/> 获取全部分类，或使用真人剧、漫剧、
     /// AI 剧对应的枚举值获取单一分类。
     /// </param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
@@ -14,7 +14,7 @@ public sealed partial class PhoenixReadApiClient
     /// 不代表服务端全部剧集总数。
     /// </remarks>
     public Task<IReadOnlyList<Drama>> GetCatalogAsync(
-        PhoenixReadApiCategory category = PhoenixReadApiCategory.All,
+        CatalogCategory category = CatalogCategory.All,
         CancellationToken cancellationToken = default
     ) => _catalog.GetAsync(category, cancellationToken);
 
@@ -27,14 +27,14 @@ public sealed partial class PhoenixReadApiClient
 
     /// <summary>按题材标签分页获取短剧列表。</summary>
     /// <param name="tagItemId">标签项标识（例如 "cate_261" 表示都市日常），可从 <see cref="GetTagCategoriesAsync"/> 获取，传空时获取全部。</param>
-    /// <param name="sort">排序方式枚举，默认 <see cref="TagDramaSortOrder.Hot"/>（最热）。</param>
+    /// <param name="sort">排序方式枚举，默认 <see cref="SortOrder.Hot"/>（最热）。</param>
     /// <param name="offset">分页偏移量，初次获取传 0。</param>
     /// <param name="count">每页条数，范围 1 到 30，默认 12。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>当前页短剧列表及分页游标状态。</returns>
     public Task<TagDramaPage> GetTagDramaPageAsync(
         string tagItemId = "",
-        TagDramaSortOrder sort = TagDramaSortOrder.Hot,
+        SortOrder sort = SortOrder.Hot,
         int offset = 0,
         int count = 12,
         CancellationToken cancellationToken = default
@@ -42,14 +42,14 @@ public sealed partial class PhoenixReadApiClient
 
     /// <summary>流式遍历题材标签下的短剧，并在跨页时自动进行剧集 ID 去重。</summary>
     /// <param name="tagItemId">题材标签项标识（如 "cate_261"），可从 <see cref="GetTagCategoriesAsync"/> 获取，传空表示全部。</param>
-    /// <param name="sort">排序方式，默认 <see cref="TagDramaSortOrder.Hot"/>（最热）。</param>
+    /// <param name="sort">排序方式，默认 <see cref="SortOrder.Hot"/>（最热）。</param>
     /// <param name="pageSize">每页条数，范围 1 到 30，默认 12。</param>
     /// <param name="maxPages">最多拉取的页数上限，默认 10 页。</param>
     /// <param name="cancellationToken">用于取消流式遍历的令牌。</param>
     /// <returns>去重后的短剧异步流。</returns>
     public IAsyncEnumerable<Drama> EnumerateTagDramasAsync(
         string tagItemId = "",
-        TagDramaSortOrder sort = TagDramaSortOrder.Hot,
+        SortOrder sort = SortOrder.Hot,
         int pageSize = 12,
         int maxPages = 10,
         CancellationToken cancellationToken = default

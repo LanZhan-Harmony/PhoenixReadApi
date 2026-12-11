@@ -63,7 +63,7 @@ public sealed partial class PhoenixReadApiClient
     )
     {
         ArgumentNullException.ThrowIfNull(drama);
-        return _drama.GetTrailersAsync(drama.TrailerVideoIds, cancellationToken);
+        return _shortVideo.GetBatchDetailsAsync(drama.TrailerVideoIds, cancellationToken);
     }
 
     /// <summary>获取预约记录关联的预告短视频详情列表（拿到后可用 <see cref="ResolveShortVideoMediaAsync(ShortVideo, CancellationToken)"/> 解析播放地址）。</summary>
@@ -76,7 +76,7 @@ public sealed partial class PhoenixReadApiClient
     )
     {
         ArgumentNullException.ThrowIfNull(reservation);
-        return _drama.GetTrailersAsync(reservation.TrailerVideoIds, cancellationToken);
+        return _shortVideo.GetBatchDetailsAsync(reservation.TrailerVideoIds, cancellationToken);
     }
 
     /// <summary>根据预告短视频 ID 列表批量获取预告短视频详情（拿到后可用 <see cref="ResolveShortVideoMediaAsync(ShortVideo, CancellationToken)"/> 解析播放地址）。</summary>
@@ -86,7 +86,7 @@ public sealed partial class PhoenixReadApiClient
     public Task<IReadOnlyList<ShortVideo>> GetDramaTrailersAsync(
         IEnumerable<string> trailerVideoIds,
         CancellationToken cancellationToken = default
-    ) => _drama.GetTrailersAsync(trailerVideoIds, cancellationToken);
+    ) => _shortVideo.GetBatchDetailsAsync(trailerVideoIds, cancellationToken);
 
     /// <summary>获取指定短剧详情页的“猜你喜欢”推荐信息流（支持首页拉取与后续翻页）。</summary>
     /// <param name="dramaId">当前短剧 ID。</param>

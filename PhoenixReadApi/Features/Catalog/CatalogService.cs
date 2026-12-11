@@ -30,30 +30,24 @@ internal sealed class CatalogService : PhoenixFeatureService
         : base(runtime) { }
 
     internal async Task<IReadOnlyList<Drama>> GetAsync(
-        PhoenixReadApiCategory category,
+        CatalogCategory category,
         CancellationToken cancellationToken
     )
     {
         ValidateCategory(category);
         List<string> warnings = [];
         List<Drama> items = [];
-        bool usedWebFallback = category == PhoenixReadApiCategory.Comic;
-        if (category != PhoenixReadApiCategory.Comic)
+        bool usedWebFallback = category == CatalogCategory.Comic;
+        if (category != CatalogCategory.Comic)
         {
             try
             {
-                if (category == PhoenixReadApiCategory.All)
+                if (category == CatalogCategory.All)
                 {
                     List<Drama>[] results = await Task.WhenAll(
-                            FetchAppCategoryAsync(
-                                PhoenixReadApiCategory.LiveDrama,
-                                cancellationToken
-                            ),
-                            FetchAppCategoryAsync(
-                                PhoenixReadApiCategory.MotionComic,
-                                cancellationToken
-                            ),
-                            FetchAppCategoryAsync(PhoenixReadApiCategory.AiDrama, cancellationToken)
+                            FetchAppCategoryAsync(CatalogCategory.LiveDrama, cancellationToken),
+                            FetchAppCategoryAsync(CatalogCategory.MotionComic, cancellationToken),
+                            FetchAppCategoryAsync(CatalogCategory.AiDrama, cancellationToken)
                         )
                         .ConfigureAwait(false);
                     foreach (List<Drama> catItems in results)
@@ -84,10 +78,10 @@ internal sealed class CatalogService : PhoenixFeatureService
         {
             (string, string)[] routes = category switch
             {
-                PhoenixReadApiCategory.LiveDrama => [("real-drama", "真人剧")],
-                PhoenixReadApiCategory.MotionComic => [("comic-drama", "漫剧")],
-                PhoenixReadApiCategory.AiDrama => [("ai-drama", "AI剧")],
-                PhoenixReadApiCategory.Comic => [("comic", "动漫")],
+                CatalogCategory.LiveDrama => [("real-drama", "真人剧")],
+                CatalogCategory.MotionComic => [("comic-drama", "漫剧")],
+                CatalogCategory.AiDrama => [("ai-drama", "AI剧")],
+                CatalogCategory.Comic => [("comic", "动漫")],
                 _ =>
                 [
                     ("real-drama", "真人剧"),
@@ -138,7 +132,7 @@ internal sealed class CatalogService : PhoenixFeatureService
     }
 
     private async Task<List<Drama>> FetchAppCategoryAsync(
-        PhoenixReadApiCategory category,
+        CatalogCategory category,
         CancellationToken cancellationToken
     )
     {
@@ -420,7 +414,7 @@ internal sealed class CatalogService : PhoenixFeatureService
 
     internal Task<TagDramaPage> GetTagDramaPageAsync(
         string tagItemId,
-        TagDramaSortOrder sort,
+        SortOrder sort,
         int offset,
         int count,
         CancellationToken cancellationToken
@@ -757,7 +751,7 @@ internal sealed class CatalogService : PhoenixFeatureService
 
     internal async IAsyncEnumerable<Drama> EnumerateTagDramasAsync(
         string tagItemId = "",
-        TagDramaSortOrder sort = TagDramaSortOrder.Hot,
+        SortOrder sort = SortOrder.Hot,
         int pageSize = 12,
         int maxPages = 10,
         [EnumeratorCancellation] CancellationToken cancellationToken = default
@@ -1030,10 +1024,10 @@ internal sealed class CatalogService : PhoenixFeatureService
         return !string.IsNullOrWhiteSpace(subTitle) ? $"{mainTitle}·{subTitle}" : mainTitle;
     }
 
-    private static string MapTagSortOrder(TagDramaSortOrder sort) =>
+    private static string MapTagSortOrder(SortOrder sort) =>
         sort switch
         {
-            TagDramaSortOrder.Latest => "new_sort_latest",
+            SortOrder.Latest => "new_sort_latest",
             _ => "new_sort_hot",
         };
 

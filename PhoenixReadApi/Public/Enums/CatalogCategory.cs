@@ -1,7 +1,7 @@
 namespace PhoenixReadApi;
 
-/// <summary>短剧目录服务提供的分类。</summary>
-public enum PhoenixReadApiCategory
+/// <summary>目录接口支持的分类。</summary>
+public enum CatalogCategory
 {
     /// <summary>服务支持的全部分类。</summary>
     All,

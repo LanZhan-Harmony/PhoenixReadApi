@@ -4,7 +4,7 @@ namespace PhoenixReadApi;
 public sealed class ProgressUpdate
 {
     /// <summary>内容类型。</summary>
-    public required HistoryContentType ContentType { get; init; }
+    public required PhoenixContentType ContentType { get; init; }
 
     /// <summary>目标内容 ID（小说/短剧/合集/短视频 ID，或有声书的 <c>listen_book_id</c>）。</summary>
     public required string TargetId { get; init; }
@@ -89,7 +89,7 @@ public sealed class ProgressUpdate
     ) =>
         new()
         {
-            ContentType = HistoryContentType.Novel,
+            ContentType = PhoenixContentType.Book,
             TargetId = bookId,
             ItemId = chapterId,
             PageIndex = Math.Max(0, pageIndex),
@@ -173,7 +173,7 @@ public sealed class ProgressUpdate
     ) =>
         new()
         {
-            ContentType = HistoryContentType.Audiobook,
+            ContentType = PhoenixContentType.Audiobook,
             TargetId = listenBookId,
             ItemId = chapterId,
             CurrentPlayTimeMs = Math.Max(0, currentPlayTimeMs),
@@ -210,7 +210,7 @@ public sealed class ProgressUpdate
     ) =>
         new()
         {
-            ContentType = HistoryContentType.Drama,
+            ContentType = PhoenixContentType.Drama,
             TargetId = dramaId,
             ItemId = videoId,
             CurrentPlayTimeMs = Math.Max(0, currentPlayTimeMs),
@@ -237,7 +237,7 @@ public sealed class ProgressUpdate
     ) =>
         new()
         {
-            ContentType = HistoryContentType.VideoAlbum,
+            ContentType = PhoenixContentType.VideoAlbum,
             TargetId = albumId,
             ItemId = videoId,
             CurrentPlayTimeMs = Math.Max(0, currentPlayTimeMs),
@@ -262,7 +262,7 @@ public sealed class ProgressUpdate
     ) =>
         new()
         {
-            ContentType = HistoryContentType.ShortVideo,
+            ContentType = PhoenixContentType.ShortVideo,
             TargetId = videoId,
             ItemId = videoId,
             CurrentPlayTimeMs = Math.Max(0, currentPlayTimeMs),

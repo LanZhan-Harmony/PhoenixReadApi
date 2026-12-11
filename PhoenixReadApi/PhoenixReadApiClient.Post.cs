@@ -9,5 +9,5 @@ public sealed partial class PhoenixReadApiClient
     public Task<Post> GetPostDetailsAsync(
         string postId,
         CancellationToken cancellationToken = default
-    ) => _circle.GetCirclePostAsync(postId, cancellationToken);
+    ) => _post.GetDetailsAsync(postId, cancellationToken);
 }

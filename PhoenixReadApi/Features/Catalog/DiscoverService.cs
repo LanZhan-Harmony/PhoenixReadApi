@@ -11,7 +11,10 @@ using PhoenixReadApi.Internal.Serialization;
 namespace PhoenixReadApi.Internal.Features.Catalog;
 
 using Drama = PhoenixReadApi.Drama;
+using Post = PhoenixReadApi.Post;
+using ShortVideo = PhoenixReadApi.ShortVideo;
 using User = PhoenixReadApi.User;
+using VideoAlbum = PhoenixReadApi.VideoAlbum;
 
 /// <summary>负责 App 首页频道流式瀑布流发现能力。</summary>
 internal sealed class DiscoverService : PhoenixFeatureService
@@ -711,7 +714,6 @@ internal sealed class DiscoverService : PhoenixFeatureService
             DiscoverChannel.Audiobook => ("5", "0", 5),
             DiscoverChannel.Novel => ("2", "0", 2),
             DiscoverChannel.Comic => ("9", "0", 9),
-            DiscoverChannel.Recommend => ("-1", "7", 16),
             _ => ("8", "0", 8),
         };
 

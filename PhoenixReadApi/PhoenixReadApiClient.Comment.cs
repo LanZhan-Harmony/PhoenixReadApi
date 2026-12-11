@@ -6,14 +6,14 @@ public sealed partial class PhoenixReadApiClient
     /// <param name="dramaId">剧集 ID。</param>
     /// <param name="cursor">上一页返回的 Cursor；首次请求传空字符串。</param>
     /// <param name="count">本页最多返回的评论数，范围为 1 到 90。</param>
-    /// <param name="sort">排序方式：默认为 <see cref="CommentSortOrder.Hot"/>（最热）。</param>
+    /// <param name="sort">排序方式：默认为 <see cref="SortOrder.Hot"/>（最热）。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>包含剧评列表、全剧公信评分、打分人数、AI综评、总数、下一页游标和 HasMore 状态的 <see cref="DramaReviewPage"/>。</returns>
     public Task<DramaReviewPage> GetDramaReviewsAsync(
         string dramaId,
         string cursor = "",
         int count = 10,
-        CommentSortOrder sort = CommentSortOrder.Hot,
+        SortOrder sort = SortOrder.Hot,
         CancellationToken cancellationToken = default
     ) => _comment.GetDramaReviewsAsync(dramaId, cursor, count, cancellationToken, sort);
 
@@ -35,14 +35,14 @@ public sealed partial class PhoenixReadApiClient
     /// <param name="target">评论目标（可通过 <see cref="CommentTarget"/> 工厂方法构造）。</param>
     /// <param name="cursor">上一页返回的 Cursor；首次请求传空字符串。</param>
     /// <param name="count">本页最多返回的评论数，范围为 1 到 90。</param>
-    /// <param name="sort">排序方式：默认为 <see cref="CommentSortOrder.Hot"/>（最热）。</param>
+    /// <param name="sort">排序方式：默认为 <see cref="SortOrder.Hot"/>（最热）。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>包含评论、作者、总数、下一页游标和 HasMore 状态的 <see cref="CommentPage"/>。</returns>
     public Task<CommentPage> GetCommentsAsync(
         CommentTarget target,
         string cursor = "",
         int count = 20,
-        CommentSortOrder sort = CommentSortOrder.Hot,
+        SortOrder sort = SortOrder.Hot,
         CancellationToken cancellationToken = default
     ) => _comment.GetCommentsAsync(target, cursor, count, sort, cancellationToken);
 

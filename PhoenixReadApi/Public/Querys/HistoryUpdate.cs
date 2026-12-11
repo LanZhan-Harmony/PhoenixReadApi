@@ -4,7 +4,7 @@ namespace PhoenixReadApi;
 public sealed class HistoryUpdate
 {
     /// <summary>历史记录类型。</summary>
-    public required HistoryContentType ContentType { get; init; }
+    public required PhoenixContentType ContentType { get; init; }
 
     /// <summary>目标内容 ID（小说/有声书/短剧/合集/短视频/图文 ID）。</summary>
     public required string TargetId { get; init; }
@@ -48,7 +48,7 @@ public sealed class HistoryUpdate
     ) =>
         new()
         {
-            ContentType = HistoryContentType.Drama,
+            ContentType = PhoenixContentType.Drama,
             TargetId = dramaId,
             VideoId = videoId,
             EpisodeNumber = episodeNumber > 0 ? episodeNumber : 1,
@@ -75,7 +75,7 @@ public sealed class HistoryUpdate
     ) =>
         new()
         {
-            ContentType = HistoryContentType.VideoAlbum,
+            ContentType = PhoenixContentType.VideoAlbum,
             TargetId = albumId,
             VideoId = videoId,
             EpisodeNumber = videoIndex > 0 ? videoIndex : 1,
@@ -98,7 +98,7 @@ public sealed class HistoryUpdate
     ) =>
         new()
         {
-            ContentType = HistoryContentType.ShortVideo,
+            ContentType = PhoenixContentType.ShortVideo,
             TargetId = videoId,
             VideoId = videoId,
             EpisodeNumber = 1,
@@ -114,7 +114,7 @@ public sealed class HistoryUpdate
     public static HistoryUpdate FromPost(string postId, long updatedAtUnixMilliseconds = 0) =>
         new()
         {
-            ContentType = HistoryContentType.Post,
+            ContentType = PhoenixContentType.Post,
             TargetId = postId,
             UpdatedAtUnixMilliseconds = Math.Max(0, updatedAtUnixMilliseconds),
         };
@@ -131,7 +131,7 @@ public sealed class HistoryUpdate
     ) =>
         new()
         {
-            ContentType = HistoryContentType.Novel,
+            ContentType = PhoenixContentType.Book,
             TargetId = bookId,
             ChapterIndex = Math.Max(0, chapterIndex),
             UpdatedAtUnixMilliseconds = Math.Max(0, updatedAtUnixMilliseconds),
@@ -162,7 +162,7 @@ public sealed class HistoryUpdate
     ) =>
         new()
         {
-            ContentType = HistoryContentType.Audiobook,
+            ContentType = PhoenixContentType.Audiobook,
             TargetId = bookId,
             ListenBookId = listenBookId,
             ChapterIndex = Math.Max(0, chapterIndex),

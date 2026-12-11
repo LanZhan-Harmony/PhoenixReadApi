@@ -1,10 +1,10 @@
 namespace PhoenixReadApi;
 
-/// <summary>阅读或观看历史记录的内容类型（对应服务端 book_type）。</summary>
-public enum HistoryContentType
+/// <summary>红果内容类型（对应服务端 book_type）。</summary>
+public enum PhoenixContentType
 {
     /// <summary>小说或漫画（book_type = 0）。</summary>
-    Novel = 0,
+    Book = 0,
 
     /// <summary>有声听书（book_type = 1）。</summary>
     Audiobook = 1,

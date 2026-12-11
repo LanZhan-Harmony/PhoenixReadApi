@@ -8,7 +8,10 @@ using PhoenixReadApi.Internal.Serialization;
 namespace PhoenixReadApi.Internal.Features.Library;
 
 using Drama = PhoenixReadApi.Drama;
+using Post = PhoenixReadApi.Post;
+using ShortVideo = PhoenixReadApi.ShortVideo;
 using User = PhoenixReadApi.User;
+using VideoAlbum = PhoenixReadApi.VideoAlbum;
 
 /// <summary>阅读历史及播放进度上报服务。</summary>
 internal sealed class HistoryService : LibraryServiceBase
@@ -431,9 +434,9 @@ internal sealed class HistoryService : LibraryServiceBase
             records.Add(
                 new ProgressRecord
                 {
-                    ContentType = Enum.IsDefined((HistoryContentType)item.BookType)
-                        ? (HistoryContentType)item.BookType
-                        : HistoryContentType.Novel,
+                    ContentType = Enum.IsDefined((PhoenixContentType)item.BookType)
+                        ? (PhoenixContentType)item.BookType
+                        : PhoenixContentType.Book,
                     TargetId = item.BookId,
                     ItemId = item.ItemId,
                     Title = item.Title,
@@ -469,9 +472,9 @@ internal sealed class HistoryService : LibraryServiceBase
             records.Add(
                 new ProgressRecord
                 {
-                    ContentType = Enum.IsDefined((HistoryContentType)video.BookType)
-                        ? (HistoryContentType)video.BookType
-                        : HistoryContentType.Drama,
+                    ContentType = Enum.IsDefined((PhoenixContentType)video.BookType)
+                        ? (PhoenixContentType)video.BookType
+                        : PhoenixContentType.Drama,
                     TargetId = video.SeriesId,
                     ItemId = video.VideoId,
                     ChapterOrder = Math.Max(0, video.VideoIndex),
@@ -514,15 +517,15 @@ internal sealed class HistoryService : LibraryServiceBase
             long bookId = long.Parse(targetId, CultureInfo.InvariantCulture);
             bool isVideoType =
                 update.ContentType
-                is HistoryContentType.Drama
-                    or HistoryContentType.VideoAlbum
-                    or HistoryContentType.ShortVideo;
+                is PhoenixContentType.Drama
+                    or PhoenixContentType.VideoAlbum
+                    or PhoenixContentType.ShortVideo;
 
             long videoId = 0;
             if (isVideoType)
             {
                 string rawVid =
-                    update.ContentType == HistoryContentType.ShortVideo
+                    update.ContentType == PhoenixContentType.ShortVideo
                         ? ValueNormalizer.First(update.VideoId, targetId)
                         : update.VideoId;
                 videoId = long.Parse(NormalizeVideoId(rawVid), CultureInfo.InvariantCulture);
@@ -539,7 +542,7 @@ internal sealed class HistoryService : LibraryServiceBase
                 )
                 : 0;
             bool isTextOrAudioBook =
-                update.ContentType is HistoryContentType.Novel or HistoryContentType.Audiobook;
+                update.ContentType is PhoenixContentType.Book or PhoenixContentType.Audiobook;
 
             items.Add(
                 new AppReadHistoryUpdateItem
@@ -550,7 +553,7 @@ internal sealed class HistoryService : LibraryServiceBase
                     CurrentPlayPosition = currentPosition,
                     IsDelete = false,
                     ListenBookId =
-                        update.ContentType == HistoryContentType.Audiobook
+                        update.ContentType == PhoenixContentType.Audiobook
                         && !string.IsNullOrWhiteSpace(update.ListenBookId)
                             ? update.ListenBookId.Trim()
                             : null,
@@ -602,7 +605,7 @@ internal sealed class HistoryService : LibraryServiceBase
 
             if (
                 !Enum.IsDefined(update.ContentType)
-                || update.ContentType == HistoryContentType.Post
+                || update.ContentType == PhoenixContentType.Post
             )
             {
                 throw new ArgumentOutOfRangeException(
@@ -613,7 +616,7 @@ internal sealed class HistoryService : LibraryServiceBase
 
             string bookId = NormalizeDramaId(update.TargetId);
             string rawItemId =
-                update.ContentType == HistoryContentType.ShortVideo
+                update.ContentType == PhoenixContentType.ShortVideo
                     ? ValueNormalizer.First(update.ItemId, bookId)
                     : update.ItemId;
             string itemId = NormalizeVideoId(rawItemId);
@@ -703,15 +706,15 @@ internal sealed class HistoryService : LibraryServiceBase
             long bookId = long.Parse(targetId, CultureInfo.InvariantCulture);
             bool isVideoType =
                 entry.ContentType
-                is HistoryContentType.Drama
-                    or HistoryContentType.VideoAlbum
-                    or HistoryContentType.ShortVideo;
+                is PhoenixContentType.Drama
+                    or PhoenixContentType.VideoAlbum
+                    or PhoenixContentType.ShortVideo;
 
             long videoId = 0;
             if (isVideoType)
             {
                 string rawVid =
-                    entry.ContentType == HistoryContentType.ShortVideo
+                    entry.ContentType == PhoenixContentType.ShortVideo
                         ? ValueNormalizer.First(entry.VideoId, targetId)
                         : entry.VideoId;
                 if (!string.IsNullOrWhiteSpace(rawVid))
@@ -729,7 +732,7 @@ internal sealed class HistoryService : LibraryServiceBase
                     CurrentPlayPosition = 0,
                     IsDelete = true,
                     ListenBookId =
-                        entry.ContentType == HistoryContentType.Audiobook
+                        entry.ContentType == PhoenixContentType.Audiobook
                         && !string.IsNullOrWhiteSpace(entry.ListenBookId)
                             ? entry.ListenBookId.Trim()
                             : null,
