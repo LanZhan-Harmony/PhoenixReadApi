@@ -1693,7 +1693,6 @@ internal sealed partial class SearchService : PhoenixFeatureService
                             ShortVideo shortVideo = new()
                             {
                                 Id = vid,
-                                VideoId = vid,
                                 Title = ValueNormalizer.First(
                                     video.SeriesTitle,
                                     video.Title,

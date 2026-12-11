@@ -102,7 +102,6 @@ internal sealed class CircleService : PhoenixFeatureService
         return new ShortVideo
         {
             Id = id,
-            VideoId = id,
             Title = ValueNormalizer.First(common.Title, string.Empty),
             Description = ValueNormalizer.First(common.Introduction, string.Empty),
             CoverUrl = ValueNormalizer.First(common.CoverUrl, string.Empty),

@@ -6,9 +6,6 @@ public sealed class Audiobook
     /// <summary>听书作品 ID。</summary>
     public string Id { get; init; } = string.Empty;
 
-    /// <summary>有声听书资源 ID（<c>listen_book_id</c>，历史记录等接口可能单独返回）。</summary>
-    public string ListenBookId { get; init; } = string.Empty;
-
     /// <summary>关联原著小说 ID（若由原著小说改编）。</summary>
     public string RelatedNovelId { get; init; } = string.Empty;
 

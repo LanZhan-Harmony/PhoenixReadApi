@@ -74,7 +74,6 @@ internal sealed class ShortVideoService : PhoenixFeatureService
         return new ShortVideoModel
         {
             Id = resolvedId,
-            VideoId = resolvedId,
             Title = ValueNormalizer.First(container.Title, subDetail?.Title, string.Empty),
             Description = ValueNormalizer.First(
                 container.Introduction,
@@ -146,7 +145,6 @@ internal sealed class ShortVideoService : PhoenixFeatureService
         return new ShortVideoModel
         {
             Id = id,
-            VideoId = videoId,
             Title = ValueNormalizer.First(dto.SeriesTitle, dto.Title, dto.SeriesName),
             Description = ValueNormalizer.First(dto.SeriesIntro, dto.VideoDescription, dto.Intro),
             CoverUrl = DramaMapper.ResolveCover(dto),

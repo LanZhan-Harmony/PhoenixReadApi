@@ -431,7 +431,6 @@ internal sealed class DiscoverService : PhoenixFeatureService
                     new ShortVideo
                     {
                         Id = vid,
-                        VideoId = ValueNormalizer.First(dto.VideoId, vid),
                         Title = ValueNormalizer.First(dto.SeriesTitle, dto.Title, dto.SeriesName),
                         Description = ValueNormalizer.First(
                             dto.SeriesIntro,

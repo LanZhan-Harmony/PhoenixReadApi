@@ -92,7 +92,6 @@ internal sealed class HistoryService : LibraryServiceBase
                     : new ShortVideo
                     {
                         Id = ValueNormalizer.First(id, effectiveVid),
-                        VideoId = effectiveVid,
                         Title = title,
                         CoverUrl = cover,
                         Author = new User
@@ -232,7 +231,6 @@ internal sealed class HistoryService : LibraryServiceBase
                     : new Audiobook
                     {
                         Id = id,
-                        ListenBookId = item.ListenBookId,
                         Title = title,
                         CoverUrl = cover,
                     },
@@ -710,18 +708,10 @@ internal sealed class HistoryService : LibraryServiceBase
                     or PhoenixContentType.VideoAlbum
                     or PhoenixContentType.ShortVideo;
 
-            long videoId = 0;
-            if (isVideoType)
-            {
-                string rawVid =
-                    entry.ContentType == PhoenixContentType.ShortVideo
-                        ? ValueNormalizer.First(entry.VideoId, targetId)
-                        : entry.VideoId;
-                if (!string.IsNullOrWhiteSpace(rawVid))
-                {
-                    videoId = long.Parse(NormalizeVideoId(rawVid), CultureInfo.InvariantCulture);
-                }
-            }
+            long videoId =
+                entry.ContentType == PhoenixContentType.ShortVideo
+                    ? long.Parse(NormalizeVideoId(targetId), CultureInfo.InvariantCulture)
+                    : 0;
 
             items.Add(
                 new AppReadHistoryUpdateItem
@@ -731,11 +721,7 @@ internal sealed class HistoryService : LibraryServiceBase
                     ChapterIndex = 0,
                     CurrentPlayPosition = 0,
                     IsDelete = true,
-                    ListenBookId =
-                        entry.ContentType == PhoenixContentType.Audiobook
-                        && !string.IsNullOrWhiteSpace(entry.ListenBookId)
-                            ? entry.ListenBookId.Trim()
-                            : null,
+                    ListenBookId = null,
                     PlayerAccumulateTotalTime = 0,
                     ReadTimestampMs = 0,
                     UpdateTimestampMs = nowMs,
@@ -770,5 +756,5 @@ internal sealed class HistoryService : LibraryServiceBase
         string dramaId,
         string videoId,
         CancellationToken cancellationToken
-    ) => DeleteHistoryAsync([HistoryDeleteEntry.FromDrama(dramaId, videoId)], cancellationToken);
+    ) => DeleteHistoryAsync([HistoryDeleteEntry.FromDrama(dramaId)], cancellationToken);
 }

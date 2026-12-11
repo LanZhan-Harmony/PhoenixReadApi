@@ -285,7 +285,6 @@ internal sealed class FavoriteService : LibraryServiceBase
                 .Select(raw => new Audiobook
                 {
                     Id = raw.BookId,
-                    ListenBookId = raw.BookId,
                     SerialCount = raw.SerialCount,
                     Tags = ParseTags(raw.Tags),
                 }),
@@ -389,7 +388,6 @@ internal sealed class FavoriteService : LibraryServiceBase
                 new ShortVideo
                 {
                     Id = id,
-                    VideoId = !string.IsNullOrWhiteSpace(raw.VideoId) ? raw.VideoId : id,
                     Title = raw.Title,
                     Description = raw.Description,
                     CoverUrl = raw.CoverUrl,

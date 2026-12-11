@@ -38,7 +38,7 @@ public sealed partial class PhoenixReadApiClient
     ) => _playback.ResolveShortVideoAsync(videoId, cancellationToken);
 
     /// <summary>根据 <see cref="ShortVideo"/> 实体解析独立短视频的可播放媒体列表。</summary>
-    /// <param name="video">短视频实体，自动优先读取 <see cref="ShortVideo.VideoId"/> 或 <see cref="ShortVideo.Id"/>。</param>
+    /// <param name="video">短视频实体。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>按画质综合得分从高到低排序的可播放媒体列表。</returns>
     public Task<IReadOnlyList<PlaybackMedia>> ResolveShortVideoMediaAsync(
@@ -47,7 +47,6 @@ public sealed partial class PhoenixReadApiClient
     )
     {
         ArgumentNullException.ThrowIfNull(video);
-        string videoId = !string.IsNullOrWhiteSpace(video.VideoId) ? video.VideoId : video.Id;
-        return _playback.ResolveShortVideoAsync(videoId, cancellationToken);
+        return _playback.ResolveShortVideoAsync(video.Id, cancellationToken);
     }
 }

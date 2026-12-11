@@ -400,7 +400,6 @@ internal sealed class BookService : PhoenixFeatureService
         return new Audiobook
         {
             Id = id,
-            ListenBookId = id,
             RelatedNovelId = ValueNormalizer.First(
                 primary?.RelatedNovelBookId,
                 fallback?.RelatedNovelBookId

@@ -6,9 +6,6 @@ public sealed class ShortVideo
     /// <summary>短视频唯一标识（Video ID / Series ID）。</summary>
     public string Id { get; init; } = string.Empty;
 
-    /// <summary>用于解析播放直链的视频 ID（通常与 <see cref="Id"/> 一致）。</summary>
-    public string VideoId { get; init; } = string.Empty;
-
     /// <summary>短视频标题。</summary>
     public string Title { get; init; } = string.Empty;
 

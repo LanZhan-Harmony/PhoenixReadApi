@@ -291,11 +291,11 @@ internal static partial class SampleSteps
             );
         }
 
-        if (episode is not null && dramaId.Length > 0 && videoId.Length > 0)
+        if (episode is not null && dramaId.Length > 0)
         {
             await TryAsync("DeleteHistoryAsync", () =>
                 client.DeleteHistoryAsync(
-                    [HistoryDeleteEntry.FromDrama(dramaId, videoId)],
+                    [HistoryDeleteEntry.FromDrama(dramaId)],
                     cancellationToken
                 )
             );

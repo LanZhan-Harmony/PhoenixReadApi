@@ -261,7 +261,6 @@ internal sealed class LikeService : LibraryServiceBase
                 ShortVideo shortVideo = new()
                 {
                     Id = vid,
-                    VideoId = vid,
                     Title = ValueNormalizer.First(vdi.SeriesTitle, vdi.Title, vdi.SeriesName),
                     Description = ValueNormalizer.First(
                         vdi.SeriesIntro,

@@ -542,7 +542,6 @@ internal sealed class UserService : PhoenixFeatureService
                         new ShortVideo
                         {
                             Id = id,
-                            VideoId = id,
                             Title = ValueNormalizer.First(common.Title, id),
                             Description = common.Introduction,
                             CoverUrl = common.CoverUrl,

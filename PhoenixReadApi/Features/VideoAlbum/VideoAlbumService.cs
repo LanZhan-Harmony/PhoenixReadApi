@@ -35,12 +35,10 @@ internal sealed class VideoAlbumService : PhoenixFeatureService
                 continue;
             }
 
-            string videoId = !string.IsNullOrWhiteSpace(item.VideoId) ? item.VideoId : sid;
             videos.Add(
                 new ShortVideoModel
                 {
                     Id = sid,
-                    VideoId = videoId,
                     Title = item.Title,
                     Description = item.Intro,
                     CoverUrl = item.Cover,

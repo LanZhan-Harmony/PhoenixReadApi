@@ -155,14 +155,14 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(albumHit).IsNotNull();
         await Assert.That(shortHit).IsNotNull();
         await Assert.That(albumHit!.Id).IsEqualTo("7706480483017690137");
-        await Assert.That(shortHit!.VideoId).IsEqualTo("7689008778074655806");
+        await Assert.That(shortHit!.Id).IsEqualTo("7689008778074655806");
         await Assert.That(shortHit.CoverUrl).IsEqualTo("https://example.com/short-cover.jpg");
         await Assert.That(shortHit.Duration).IsEqualTo(TimeSpan.FromSeconds(189));
 
         VideoAlbumDetails albumDetails = await client.GetVideoAlbumDetailsAsync(albumHit.Id);
         await Assert.That(albumDetails.Album.Id).IsEqualTo("7706480483017690137");
         await Assert.That(albumDetails.Videos.Count).IsEqualTo(1);
-        await Assert.That(albumDetails.Videos[0].VideoId).IsEqualTo("7706480472527752216");
+        await Assert.That(albumDetails.Videos[0].Id).IsEqualTo("7706480472527752216");
     }
 
     [Test]
@@ -503,10 +503,9 @@ public sealed class AlbumAndShortVideoTests
         var audioPage = await client.GetAudiobookHistoryAsync();
         await Assert.That(audioPage.Items.Count).IsEqualTo(1);
         await Assert.That(audioPage.Items[0].Target.Id).IsEqualTo("7359167683255880728");
-        await Assert.That(audioPage.Items[0].Target.ListenBookId).IsEqualTo("7450063007658298393");
 
         PhoenixOperationResult delResult = await client.DeleteHistoryAsync([
-            HistoryDeleteEntry.FromDrama("7605917652308986904", "7605919517348219966"),
+            HistoryDeleteEntry.FromDrama("7605917652308986904"),
             HistoryDeleteEntry.FromItem(audioPage.Items[0]),
             HistoryDeleteEntry.FromPost("7684461338474578456"),
         ]);
@@ -1730,9 +1729,8 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(trailers[0].PlayCount).IsEqualTo(5000);
         await Assert.That(trailers[0].IsAiGenerated).IsTrue();
         await Assert.That(trailers[0].Duration).IsEqualTo(TimeSpan.FromSeconds(18));
-        await Assert.That(trailers[0].VideoId).IsEqualTo("7600000000000000101");
+        await Assert.That(trailers[0].Id).IsEqualTo("7600000000000000101");
         await Assert.That(trailers[1].Id).IsEqualTo("7600000000000000102");
-        await Assert.That(trailers[1].VideoId).IsEqualTo("7600000000000000102");
     }
 
     [Test]
