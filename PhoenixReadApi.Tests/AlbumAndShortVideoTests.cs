@@ -795,7 +795,7 @@ public sealed class AlbumAndShortVideoTests
 
         IReadOnlyList<ShortVideo> shortVideos = await client.GetShortVideoFavoritesAsync();
         await Assert.That(shortVideos.Count).IsEqualTo(1);
-        await Assert.That(shortVideos[0].VideoId).IsEqualTo("7666132887825042494");
+        await Assert.That(shortVideos[0].Id).IsEqualTo("7666132887825042494");
 
         IReadOnlyList<VideoAlbum> albums = await client.GetVideoAlbumFavoritesAsync();
         await Assert.That(albums.Count).IsEqualTo(1);
@@ -2717,6 +2717,76 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(albums[1].Id).IsEqualTo("7708763803575405630");
         await Assert.That(albums[1].Status).IsEqualTo(ReleaseStatus.Ongoing);
         await Assert.That(albums[1].IsAiGenerated).IsFalse();
+    }
+
+    [Test]
+    public async Task TestGetBatchPostDetailsAsync()
+    {
+        const string multiPostJson = """
+            {
+              "code": 0,
+              "message": "success",
+              "data": {
+                "post_data": [
+                  {
+                    "post_id": "7528357314795258403",
+                    "common": {
+                      "title": "帖子1",
+                      "content": { "pure_text": "正文1" },
+                      "user_info": { "id": "101", "name": "作者1" }
+                    },
+                    "stat": { "digg_count": 11, "reply_count": 2, "collect_count": 3 }
+                  },
+                  {
+                    "post_id": "7480614199597777445",
+                    "common": {
+                      "title": "帖子2",
+                      "content": { "pure_text": "正文2" },
+                      "user_info": { "id": "102", "name": "作者2" }
+                    },
+                    "stat": { "digg_count": 22 }
+                  }
+                ]
+              }
+            }
+            """;
+
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("/novel/articleapi/post_data/multi_get/v1/"))
+                {
+                    return multiPostJson;
+                }
+                return "{}";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        await Assert
+            .That(async () => await client.GetBatchPostDetailsAsync(null!))
+            .Throws<ArgumentNullException>();
+        await Assert
+            .That(async () => await client.GetBatchPostDetailsAsync(["abc"]))
+            .Throws<ArgumentException>();
+
+        IReadOnlyList<Post> empty = await client.GetBatchPostDetailsAsync([]);
+        await Assert.That(empty.Count).IsEqualTo(0);
+
+        IReadOnlyList<Post> posts = await client.GetBatchPostDetailsAsync([
+            "7528357314795258403",
+            "7528357314795258403",
+            "7480614199597777445",
+        ]);
+        await Assert.That(posts.Count).IsEqualTo(2);
+        await Assert.That(posts[0].Id).IsEqualTo("7528357314795258403");
+        await Assert.That(posts[0].Title).IsEqualTo("帖子1");
+        await Assert.That(posts[0].LikeCount).IsEqualTo(11);
+        await Assert.That(posts[1].Id).IsEqualTo("7480614199597777445");
+        await Assert.That(posts[1].Title).IsEqualTo("帖子2");
     }
 
     private sealed class AuthFollowMockHandler(

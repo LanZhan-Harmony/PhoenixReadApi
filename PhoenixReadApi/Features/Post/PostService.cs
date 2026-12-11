@@ -29,22 +29,83 @@ internal sealed class PostService : PhoenixFeatureService
             throw new ArgumentException("ID 必须是有效的数字字符串。", nameof(postId));
         }
 
-        AppCirclePostDetailPayload payload = new() { GroupIds = [postId], GroupType = 3 };
-
-        AppResponse<AppCirclePostData> response = await _appTransport
-            .PostAsync<AppCirclePostDetailPayload, AppCirclePostData>(
-                "/novel/articleapi/post_data/multi_get/v1/",
-                payload,
-                commentRequest: false,
-                cancellationToken
-            )
+        IReadOnlyList<PostModel> posts = await GetBatchDetailsAsync([postId], cancellationToken)
             .ConfigureAwait(false);
-
-        AppCirclePostItem post = response.Data?.Posts.FirstOrDefault(x => x.PostId == postId)
-            ?? response.Data?.Posts.FirstOrDefault()
+        return posts.FirstOrDefault()
             ?? throw new PhoenixReadApiResponseException("未找到指定的图文内容。", "post");
+    }
 
-        return MapPost(post);
+    internal async Task<IReadOnlyList<PostModel>> GetBatchDetailsAsync(
+        IEnumerable<string> postIds,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(postIds);
+
+        List<string> normalizedIds = [];
+        HashSet<string> seen = [with(StringComparer.Ordinal)];
+        foreach (string? raw in postIds)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                continue;
+            }
+
+            string id = raw.Trim();
+            if (!ValueNormalizer.IsNumericId(id))
+            {
+                throw new ArgumentException($"图文帖子 ID '{raw}' 必须是数字。", nameof(postIds));
+            }
+
+            if (seen.Add(id))
+            {
+                normalizedIds.Add(id);
+            }
+        }
+
+        if (normalizedIds.Count == 0)
+        {
+            return [];
+        }
+
+        const int batchSize = 20;
+        List<PostModel> results = new(normalizedIds.Count);
+        for (int i = 0; i < normalizedIds.Count; i += batchSize)
+        {
+            List<string> batch = normalizedIds.GetRange(
+                i,
+                Math.Min(batchSize, normalizedIds.Count - i)
+            );
+            AppCirclePostDetailPayload payload = new() { GroupIds = batch, GroupType = 3 };
+
+            AppResponse<AppCirclePostData> response = await _appTransport
+                .PostAsync<AppCirclePostDetailPayload, AppCirclePostData>(
+                    "/novel/articleapi/post_data/multi_get/v1/",
+                    payload,
+                    commentRequest: false,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+
+            Dictionary<string, AppCirclePostItem> byId = new(StringComparer.Ordinal);
+            foreach (AppCirclePostItem item in response.Data?.Posts ?? [])
+            {
+                if (!string.IsNullOrWhiteSpace(item.PostId))
+                {
+                    byId.TryAdd(item.PostId.Trim(), item);
+                }
+            }
+
+            foreach (string id in batch)
+            {
+                if (byId.TryGetValue(id, out AppCirclePostItem? post))
+                {
+                    results.Add(MapPost(post));
+                }
+            }
+        }
+
+        return results;
     }
 
     internal static PostModel MapPost(AppCirclePostItem post)

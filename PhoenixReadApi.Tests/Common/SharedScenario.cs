@@ -316,7 +316,7 @@ public static class SharedScenario
     public static async Task AssertValidShortVideo(ShortVideo? video)
     {
         await Assert.That(video).IsNotNull();
-        await Assert.That(video!.VideoId).IsNotNull();
+        await Assert.That(video!.Id).IsNotNull();
         await Assert.That(video.Title).IsNotNull();
         await Assert.That(video.Description).IsNotNull();
         await Assert.That(video.CoverUrl).IsNotNull();

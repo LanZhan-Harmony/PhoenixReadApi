@@ -139,7 +139,7 @@ public sealed class DiscoverTests
         using HttpClient httpClient = new(handler);
         using PhoenixReadApiClient client = new(httpClient);
 
-        DiscoverPage page = await client.GetDiscoverPageAsync(DiscoverChannel.Recommend);
+        DiscoverPage page = await client.GetDiscoverPageAsync(DiscoverChannel.Comprehensive);
 
         await Assert.That(handler.Requests.Count).IsEqualTo(1);
         await Assert.That(page.HasMore).IsTrue();
