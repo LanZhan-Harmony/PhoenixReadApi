@@ -135,7 +135,13 @@ internal sealed class PhoenixReadPassportTransport
                 _sessionStore.SaveAuthenticationResponseDiagnostic(path, response, bytes);
                 if (result.Data is AppLoginData loginData)
                 {
-                    if (loginData.UserId.Length == 0 && loginData.Mfa is { SmsCodeKey.Length: > 0 })
+                    if (
+                        loginData.UserId.Length == 0
+                        && (
+                            loginData.SmsCodeKey.Length > 0
+                            || loginData.Mfa is { SmsCodeKey.Length: > 0 }
+                        )
+                    )
                     {
                         return result;
                     }

@@ -293,7 +293,18 @@ internal sealed class PhoenixReadSessionStore
                             || !valSpan.Equals(existing.AsSpan(), StringComparison.Ordinal)
                         )
                         {
-                            _cookies[keySpan.ToString()] = valSpan.ToString();
+                            string valString = valSpan.ToString();
+                            _cookies[keySpan.ToString()] = valString;
+                            if (
+                                keySpan.Equals(
+                                    "passport_csrf_token",
+                                    StringComparison.OrdinalIgnoreCase
+                                )
+                            )
+                            {
+                                PassportCsrfToken = valString;
+                                _authHeaders["x-tt-passport-csrf-token"] = valString;
+                            }
                             changed = true;
                         }
                     }
@@ -330,7 +341,14 @@ internal sealed class PhoenixReadSessionStore
         {
             Cdid = Guid.NewGuid().ToString();
         }
-        if (string.IsNullOrWhiteSpace(PassportCsrfToken))
+        if (
+            _cookies.TryGetValue("passport_csrf_token", out string? existingCsrf)
+            && !string.IsNullOrWhiteSpace(existingCsrf)
+        )
+        {
+            PassportCsrfToken = existingCsrf;
+        }
+        else if (string.IsNullOrWhiteSpace(PassportCsrfToken))
         {
             Span<byte> token = stackalloc byte[16];
             RandomNumberGenerator.Fill(token);
@@ -341,9 +359,10 @@ internal sealed class PhoenixReadSessionStore
         _cookies.TryAdd("store-region", "cn-ah");
         _cookies.TryAdd("store-region-src", "did");
         _cookies.TryAdd("ttreq", TtReq);
-        _cookies.TryAdd("passport_csrf_token", PassportCsrfToken);
-        _cookies.TryAdd("passport_csrf_token_default", PassportCsrfToken);
+        _cookies["passport_csrf_token"] = PassportCsrfToken;
+        _cookies["passport_csrf_token_default"] = PassportCsrfToken;
         _authHeaders["x-tt-passport-csrf-token"] = PassportCsrfToken;
+        _cachedCookieHeader = null;
         SaveSessionSnapshot();
     }
 

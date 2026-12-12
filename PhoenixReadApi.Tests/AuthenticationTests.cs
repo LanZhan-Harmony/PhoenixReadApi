@@ -343,6 +343,68 @@ public sealed class AuthenticationTests
     }
 
     [Test]
+    public async Task TestSmsLogin_MfaTopLevelSmsCodeKeyThrowsMfaAndSyncsCsrf()
+    {
+        bool csrfMatched = false;
+
+        using QrMockHandler handler = new(request =>
+        {
+            string path = request.RequestUri?.AbsolutePath ?? string.Empty;
+            if (path.Contains("/service/2/device_register/", StringComparison.Ordinal))
+            {
+                return JsonResponse(
+                    """{"device_id":"1234567890123456","install_id":"6543210987654321","device_id_str":"1234567890123456","install_id_str":"6543210987654321"}"""
+                );
+            }
+
+            if (path == "/passport/mobile/sms_login/")
+            {
+                string headerCsrf = request.Headers.TryGetValues(
+                    "x-tt-passport-csrf-token",
+                    out IEnumerable<string>? hVals
+                )
+                    ? hVals.FirstOrDefault() ?? string.Empty
+                    : string.Empty;
+                string cookie = request.Headers.TryGetValues(
+                    "Cookie",
+                    out IEnumerable<string>? cVals
+                )
+                    ? string.Join("; ", cVals)
+                    : string.Empty;
+                csrfMatched =
+                    headerCsrf.Length > 0
+                    && cookie.Contains(
+                        $"passport_csrf_token={headerCsrf}",
+                        StringComparison.Ordinal
+                    );
+
+                return JsonResponse(
+                    """{"data":{"description":"为保证账号安全，暂不支持此操作","error_code":2046,"sms_code_key":"e86bc073fd8931f4a3a003476e0cb26c"},"message":"error"}"""
+                );
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+
+        using HttpClient http = new(handler);
+        using PhoenixReadApiClient client = new(http);
+
+        PhoenixReadApiProviderException? thrown = null;
+        try
+        {
+            await client.LoginAsync("15200000054", "123456");
+        }
+        catch (PhoenixReadApiProviderException exception)
+        {
+            thrown = exception;
+        }
+
+        await Assert.That(csrfMatched).IsTrue();
+        await Assert.That(thrown).IsNotNull();
+        await Assert.That(thrown!.ProviderCode).IsEqualTo("MFA");
+    }
+
+    [Test]
     public async Task TestSendVerificationCodeAndLoginAsync_SupportsAllRegionsAndTrunkZero()
     {
         const string registerJson = """

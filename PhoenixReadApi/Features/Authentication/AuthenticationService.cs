@@ -238,7 +238,10 @@ internal sealed class AuthenticationService : PhoenixFeatureService
             .ConfigureAwait(false);
         AppLoginData data = response.Data ?? new();
         string userId = data.UserId ?? string.Empty;
-        if (userId.Length == 0 && data.Mfa is { SmsCodeKey.Length: > 0 })
+        if (
+            userId.Length == 0
+            && (data.SmsCodeKey.Length > 0 || data.Mfa is { SmsCodeKey.Length: > 0 })
+        )
         {
             throw new PhoenixReadApiProviderException(
                 "登录需要额外的人机验证，请在官方客户端完成验证后重试。",

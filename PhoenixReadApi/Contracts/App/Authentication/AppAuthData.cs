@@ -45,6 +45,10 @@ internal sealed class AppLoginData
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string LogId { get; init; } = string.Empty;
 
+    [JsonPropertyName("sms_code_key")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string SmsCodeKey { get; init; } = string.Empty;
+
     [JsonPropertyName("mfa_data")]
     public AppMfaData Mfa { get; init; } = new();
 }
