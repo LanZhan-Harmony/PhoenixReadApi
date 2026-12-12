@@ -728,7 +728,7 @@ await client.ClearNoticesAsync(cts.Token);
 
 ```csharp
 // 获取评论表情包列表（isCollected: false 为热门表情包，true 为用户已收藏表情包）
-EmoticonPage emoticons = await client.GetEmoticonsAsync(isCollected: false, offset: 0, count: 20, cancellationToken: cts.Token);
+EmoticonPage emoticons = await client.GetEmoticonsAsync(isFavorited: false, offset: 0, count: 20, cancellationToken: cts.Token);
 foreach (CommentImage emo in emoticons.Items)
 {
     Console.WriteLine($"表情 ID: {emo.Id}, 图片: {emo.Url} ({emo.Width}x{emo.Height})");

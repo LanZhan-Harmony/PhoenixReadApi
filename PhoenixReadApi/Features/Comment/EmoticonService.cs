@@ -19,7 +19,7 @@ internal sealed class EmoticonService : PhoenixFeatureService
         : base(runtime) { }
 
     internal async Task<EmoticonPage> GetEmoticonsAsync(
-        bool isCollected,
+        bool isFavorited,
         int offset,
         int count,
         CancellationToken cancellationToken
@@ -33,7 +33,7 @@ internal sealed class EmoticonService : PhoenixFeatureService
                 "/reading/ugc/comment/emoticon/v1/",
                 [
                     new("source_type", "1"),
-                    new("search_type", isCollected ? "4" : "2"),
+                    new("search_type", isFavorited ? "4" : "2"),
                     new("count", count.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                     new(
                         "offset",

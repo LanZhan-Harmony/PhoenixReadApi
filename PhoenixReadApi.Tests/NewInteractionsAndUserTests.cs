@@ -50,7 +50,7 @@ public sealed class NewInteractionsAndUserTests
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
         EmoticonPage page = await SharedScenario.Client.GetEmoticonsAsync(
-            isCollected: false,
+            isFavorited: false,
             offset: 0,
             count: 10,
             cancellationToken: timeout.Token

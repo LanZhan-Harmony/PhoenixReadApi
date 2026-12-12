@@ -84,7 +84,9 @@ internal sealed class ShortVideoService : PhoenixFeatureService
             Duration = TimeSpan.FromSeconds(Math.Max(0, container.DurationSeconds)),
             PlayCount = Math.Max(0, Math.Max(container.PlayCount, subDetail?.PlayCount ?? 0)),
             LikeCount = Math.Max(0, container.LikeCount),
-            CommentCount = Math.Max(0, container.FollowedCount),
+            FavoriteCount = Math.Max(0, container.FollowedCount),
+            IsLiked = container.HasDigg,
+            IsFavorited = container.Followed,
             CreatedAtUnixSeconds = Math.Max(0, container.CreatedAt),
             Author = CircleService.MapCommentUserInfo(container.UgcUserInfo),
             Credits = DramaMapper.MapCredits(subDetail?.Celebrities ?? []),
@@ -155,6 +157,8 @@ internal sealed class ShortVideoService : PhoenixFeatureService
             LikeCount = Math.Max(0, dto.DiggCount),
             FavoriteCount = Math.Max(0, dto.FollowedCount),
             PlayCount = Math.Max(0, playCount),
+            IsLiked = dto.HasDigg,
+            IsFavorited = dto.Followed,
             IsAiGenerated = dto.AiUsageType > 0 || !string.IsNullOrWhiteSpace(dto.AiLogoImageUrl),
         };
     }

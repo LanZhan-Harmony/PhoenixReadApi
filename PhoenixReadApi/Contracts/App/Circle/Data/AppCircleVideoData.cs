@@ -64,6 +64,14 @@ internal sealed class AppCircleVideoStat
     [JsonPropertyName("followed_cnt")]
     [JsonConverter(typeof(FlexibleLongConverter))]
     public long FollowedCount { get; init; }
+
+    [JsonPropertyName("has_digg")]
+    [JsonConverter(typeof(FlexibleBoolConverter))]
+    public bool HasDigg { get; init; }
+
+    [JsonPropertyName("followed")]
+    [JsonConverter(typeof(FlexibleBoolConverter))]
+    public bool Followed { get; init; }
 }
 
 internal sealed class AppCircleVideoExpand
@@ -118,6 +126,14 @@ internal sealed class AppCircleVideoDetailDataContainer
     [JsonPropertyName("followed_cnt")]
     [JsonConverter(typeof(FlexibleLongConverter))]
     public long FollowedCount { get; init; }
+
+    [JsonPropertyName("has_digg")]
+    [JsonConverter(typeof(FlexibleBoolConverter))]
+    public bool HasDigg { get; init; }
+
+    [JsonPropertyName("followed")]
+    [JsonConverter(typeof(FlexibleBoolConverter))]
+    public bool Followed { get; init; }
 
     [JsonPropertyName("ugc_user_info")]
     public AppCommentUserInfo UgcUserInfo { get; init; } = new();

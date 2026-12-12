@@ -9,6 +9,10 @@ internal sealed class AppLoginData
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string UserId { get; init; } = string.Empty;
 
+    [JsonPropertyName("error_code")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int ErrorCode { get; init; }
+
     [JsonPropertyName("name")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string Name { get; init; } = string.Empty;

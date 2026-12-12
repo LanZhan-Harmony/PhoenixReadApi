@@ -108,7 +108,7 @@ internal sealed class CircleService : PhoenixFeatureService
             Author = MapCommentUserInfo(common.UserInfo),
             CreatedAtUnixSeconds = Math.Max(0, common.CreatedAt),
             LikeCount = Math.Max(0, stat.DiggCount),
-            CommentCount = Math.Max(0, stat.FollowedCount),
+            FavoriteCount = Math.Max(0, stat.FollowedCount),
             PlayCount = Math.Max(0, stat.PlayCount),
             IsAiGenerated =
                 video.AiUsageType > 0 || !string.IsNullOrWhiteSpace(video.AiLogoImageUrl),

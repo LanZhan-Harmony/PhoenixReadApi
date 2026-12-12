@@ -3,17 +3,17 @@ namespace PhoenixReadApi;
 public sealed partial class PhoenixReadApiClient
 {
     /// <summary>获取表情包列表的一页。</summary>
-    /// <param name="isCollected">true 为查询当前账号收藏的表情，false 为查询系统表情包。</param>
+    /// <param name="isFavorited">true 为查询当前账号收藏的表情，false 为查询系统表情包。</param>
     /// <param name="offset">分页偏移量，首次请求传 0，后续传上一页的 NextOffset。</param>
     /// <param name="count">每页数量，默认为 20，最大为 50。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>表情包图片分页结果。</returns>
     public Task<EmoticonPage> GetEmoticonsAsync(
-        bool isCollected = false,
+        bool isFavorited = false,
         int offset = 0,
         int count = 20,
         CancellationToken cancellationToken = default
-    ) => _emoticon.GetEmoticonsAsync(isCollected, offset, count, cancellationToken);
+    ) => _emoticon.GetEmoticonsAsync(isFavorited, offset, count, cancellationToken);
 
     /// <summary>收藏或移除表情包。</summary>
     /// <param name="imageId">表情 ID。</param>

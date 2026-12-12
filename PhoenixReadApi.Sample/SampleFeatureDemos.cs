@@ -271,7 +271,11 @@ internal static partial class SampleSteps
                 cancellationToken: cancellationToken
             )
         );
+        var x = await client.GetVideoAlbumDetailsAsync(
+            (videoSearch.Items.FirstOrDefault().Value as VideoAlbum).Id
+        );
         PrintCount("  搜索视频结果数", videoSearch?.Items.Count);
+
         SearchPage<User>? userSearch = await TryAsync("SearchUsersAsync", () =>
             client.SearchUsersAsync("请君入我怀", count: 20, cancellationToken: cancellationToken)
         );

@@ -444,6 +444,8 @@ internal sealed class DiscoverService : PhoenixFeatureService
                         LikeCount = Math.Max(dto.DiggCount, dto.DiggedCount),
                         FavoriteCount = Math.Max(0, dto.FollowedCount),
                         PlayCount = Math.Max(0, playCount),
+                        IsLiked = dto.HasDigg,
+                        IsFavorited = dto.Followed,
                         IsAiGenerated =
                             dto.AiUsageType > 0 || !string.IsNullOrWhiteSpace(dto.AiLogoImageUrl),
                     }

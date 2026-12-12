@@ -273,6 +273,7 @@ internal sealed class LikeService : LibraryServiceBase
                     CreatedAtUnixSeconds = createdAt,
                     LikeCount = Math.Max(0, vdi.DiggCount),
                     IsLiked = true,
+                    IsFavorited = vdi.Followed,
                     IsAiGenerated =
                         vdi.AiUsageType > 0 || !string.IsNullOrWhiteSpace(vdi.AiLogoImageUrl),
                 };

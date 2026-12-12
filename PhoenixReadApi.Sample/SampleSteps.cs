@@ -118,7 +118,7 @@ internal static partial class SampleSteps
 
         EmoticonPage? emoticons = await TryAsync("GetEmoticonsAsync", () =>
             client.GetEmoticonsAsync(
-                isCollected: false,
+                isFavorited: false,
                 offset: 0,
                 count: 5,
                 cancellationToken: cancellationToken

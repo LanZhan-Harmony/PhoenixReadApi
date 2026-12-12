@@ -225,6 +225,14 @@ internal sealed class DramaDto
     [JsonConverter(typeof(FlexibleLongConverter))]
     public long DiggedCount { get; init; }
 
+    [JsonPropertyName("has_digg")]
+    [JsonConverter(typeof(FlexibleBoolConverter))]
+    public bool HasDigg { get; init; }
+
+    [JsonPropertyName("followed")]
+    [JsonConverter(typeof(FlexibleBoolConverter))]
+    public bool Followed { get; init; }
+
     [JsonPropertyName("is_multi_season")]
     public bool IsMultiSeason { get; init; }
 
@@ -338,6 +346,14 @@ internal sealed class DramaAlbumInfoDto
     [JsonPropertyName("digged_count")]
     [JsonConverter(typeof(FlexibleLongConverter))]
     public long DiggedCount { get; init; }
+
+    [JsonPropertyName("has_digg")]
+    [JsonConverter(typeof(FlexibleBoolConverter))]
+    public bool HasDigg { get; init; }
+
+    [JsonPropertyName("followed")]
+    [JsonConverter(typeof(FlexibleBoolConverter))]
+    public bool Followed { get; init; }
 
     [JsonPropertyName("video_detail_list")]
     [JsonConverter(typeof(FlexibleDramaListConverter))]
@@ -550,6 +566,14 @@ internal sealed class DramaVideoDetailDto
     [JsonPropertyName("digged_count")]
     [JsonConverter(typeof(FlexibleLongConverter))]
     public long DiggedCount { get; init; }
+
+    [JsonPropertyName("has_digg")]
+    [JsonConverter(typeof(FlexibleBoolConverter))]
+    public bool HasDigg { get; init; }
+
+    [JsonPropertyName("followed")]
+    [JsonConverter(typeof(FlexibleBoolConverter))]
+    public bool Followed { get; init; }
 
     [JsonPropertyName("is_multi_season")]
     public bool IsMultiSeason { get; init; }

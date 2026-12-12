@@ -231,7 +231,7 @@ internal sealed class PostService : PhoenixFeatureService
             CommentCount = Math.Max(0, stat.ReplyCount),
             FavoriteCount = Math.Max(0, stat.CollectCount),
             IsLiked = post.UserAction.UserDigg,
-            IsCollected = post.UserAction.UserCollect,
+            IsFavorited = post.UserAction.UserCollect,
             RelatedDramas = relatedDramas,
         };
     }

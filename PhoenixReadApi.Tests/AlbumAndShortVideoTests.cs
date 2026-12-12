@@ -2570,6 +2570,8 @@ public sealed class AlbumAndShortVideoTests
                     "duration": 120,
                     "digg_cnt": 500,
                     "followed_cnt": 80,
+                    "has_digg": true,
+                    "followed": false,
                     "series_play_cnt": "123456",
                     "ai_usage_type": 1,
                     "ugc_user_info": {
@@ -2633,6 +2635,8 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(items[0].Author.Name).IsEqualTo("创作者甲");
         await Assert.That(items[0].LikeCount).IsEqualTo(500);
         await Assert.That(items[0].FavoriteCount).IsEqualTo(80);
+        await Assert.That(items[0].IsLiked).IsTrue();
+        await Assert.That(items[0].IsFavorited).IsFalse();
         await Assert.That(items[0].PlayCount).IsEqualTo(123456);
         await Assert.That(items[0].IsAiGenerated).IsTrue();
         await Assert.That(items[1].Id).IsEqualTo("7688134549586316313");

@@ -2018,7 +2018,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
             CommentCount = Math.Max(0, post.ReplyCount),
             FavoriteCount = Math.Max(0, post.FavoriteCount),
             IsLiked = post.HasDigg,
-            IsCollected = post.HasFavorite,
+            IsFavorited = post.HasFavorite,
             RelatedDramas = relatedDramas,
         };
     }

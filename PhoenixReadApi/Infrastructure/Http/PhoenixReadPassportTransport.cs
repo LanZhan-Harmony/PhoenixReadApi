@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using PhoenixReadApi.Internal.Contracts.App;
+using PhoenixReadApi.Internal.Contracts.App.Authentication;
 using PhoenixReadApi.Internal.Contracts.Web.Authentication;
 using PhoenixReadApi.Internal.Infrastructure.Crypto;
 using PhoenixReadApi.Internal.Infrastructure.Runtime;
@@ -60,12 +61,7 @@ internal sealed class PhoenixReadPassportTransport
         CancellationToken cancellationToken
     )
     {
-        Uri endpoint = BuildAuthenticationUri(path);
-        Uri requestUri = HttpUriHelper.AddQuery(
-            endpoint,
-            "_rticket",
-            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture)
-        );
+        Uri requestUri = BuildAuthenticationUri(path);
         using HttpRequestMessage request = new(HttpMethod.Post, requestUri);
         request.Headers.TryAddWithoutValidation("User-Agent", _options.UserAgent);
         request.Headers.TryAddWithoutValidation("Accept", "application/json");
@@ -128,6 +124,37 @@ internal sealed class PhoenixReadPassportTransport
                     path,
                     providerCode,
                     isTransient: true
+                );
+            }
+            if (
+                path.StartsWith("/passport/", StringComparison.Ordinal)
+                && !string.IsNullOrWhiteSpace(result.Message)
+                && !string.Equals(result.Message, "success", StringComparison.OrdinalIgnoreCase)
+            )
+            {
+                _sessionStore.SaveAuthenticationResponseDiagnostic(path, response, bytes);
+                if (result.Data is AppLoginData loginData)
+                {
+                    if (loginData.UserId.Length == 0 && loginData.Mfa is { SmsCodeKey.Length: > 0 })
+                    {
+                        return result;
+                    }
+
+                    int errorCode = loginData.ErrorCode != 0 ? loginData.ErrorCode : -1;
+                    string message = !string.IsNullOrWhiteSpace(loginData.Description)
+                        ? $"{loginData.Description}（错误码 {errorCode}）"
+                        : $"红果认证接口返回错误（错误码 {errorCode}）。";
+                    throw new PhoenixReadApiAuthenticationException(
+                        message,
+                        path,
+                        errorCode.ToString(CultureInfo.InvariantCulture)
+                    );
+                }
+
+                throw new PhoenixReadApiAuthenticationException(
+                    $"红果认证接口返回错误（{Truncate(result.Message, 32)}）。",
+                    path,
+                    "AUTH_ERROR"
                 );
             }
             return result;

@@ -46,7 +46,7 @@ public sealed class ShortVideo
     public bool IsLiked { get; init; }
 
     /// <summary>当前登录账号是否已收藏。</summary>
-    public bool IsCollected { get; init; }
+    public bool IsFavorited { get; init; }
 
     /// <summary>关联的短剧列表卡片。</summary>
     public IReadOnlyList<Drama> RelatedDramas { get; init; } = [];

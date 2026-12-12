@@ -259,6 +259,90 @@ public sealed class AuthenticationTests
     }
 
     [Test]
+    public async Task TestSmsLogin_SuccessAndSingleRticket()
+    {
+        int rticketCount = 0;
+
+        using QrMockHandler handler = new(request =>
+        {
+            string path = request.RequestUri?.AbsolutePath ?? string.Empty;
+            if (path.Contains("/service/2/device_register/", StringComparison.Ordinal))
+            {
+                return JsonResponse(
+                    """{"device_id":"1234567890123456","install_id":"6543210987654321","device_id_str":"1234567890123456","install_id_str":"6543210987654321"}"""
+                );
+            }
+
+            if (path == "/passport/mobile/sms_login/")
+            {
+                string query = request.RequestUri?.Query ?? string.Empty;
+                rticketCount = query.Split("_rticket=", StringSplitOptions.None).Length - 1;
+                HttpResponseMessage res = JsonResponse(
+                    """{"data":{"user_id":2996637849889472,"user_id_str":"2996637849889472","name":"用户8120615672329","mobile":"152******54"},"message":"success"}"""
+                );
+                res.Headers.TryAddWithoutValidation(
+                    "Set-Cookie",
+                    "sessionid=sms_sess_1; Path=/; HttpOnly"
+                );
+                return res;
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+
+        using HttpClient http = new(handler);
+        using PhoenixReadApiClient client = new(http);
+
+        AuthenticatedUser user = await client.LoginAsync("15200000054", "772626");
+
+        await Assert.That(rticketCount).IsEqualTo(1);
+        await Assert.That(user.Id).IsEqualTo("2996637849889472");
+        await Assert.That(user.Name).IsEqualTo("用户8120615672329");
+        await Assert.That(client.GetAuthenticationState().IsAuthenticated).IsTrue();
+    }
+
+    [Test]
+    public async Task TestSmsLogin_ErrorMessageThrowsDetailedAuthenticationException()
+    {
+        using QrMockHandler handler = new(request =>
+        {
+            string path = request.RequestUri?.AbsolutePath ?? string.Empty;
+            if (path.Contains("/service/2/device_register/", StringComparison.Ordinal))
+            {
+                return JsonResponse(
+                    """{"device_id":"1234567890123456","install_id":"6543210987654321","device_id_str":"1234567890123456","install_id_str":"6543210987654321"}"""
+                );
+            }
+
+            if (path == "/passport/mobile/sms_login/")
+            {
+                return JsonResponse(
+                    """{"message":"error","data":{"error_code":1009,"description":"验证码错误"}}"""
+                );
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+
+        using HttpClient http = new(handler);
+        using PhoenixReadApiClient client = new(http);
+
+        PhoenixReadApiAuthenticationException? thrown = null;
+        try
+        {
+            await client.LoginAsync("15200000054", "000000");
+        }
+        catch (PhoenixReadApiAuthenticationException exception)
+        {
+            thrown = exception;
+        }
+
+        await Assert.That(thrown).IsNotNull();
+        await Assert.That(thrown!.ProviderCode).IsEqualTo("1009");
+        await Assert.That(thrown.Message.Contains("验证码错误", StringComparison.Ordinal)).IsTrue();
+    }
+
+    [Test]
     public async Task TestSendVerificationCodeAndLoginAsync_SupportsAllRegionsAndTrunkZero()
     {
         const string registerJson = """
