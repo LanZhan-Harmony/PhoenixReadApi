@@ -2875,6 +2875,157 @@ public sealed class AlbumAndShortVideoTests
             .Throws<ArgumentOutOfRangeException>();
     }
 
+    [Test]
+    public async Task TestShortVideoRelatedDramaStatusAsync()
+    {
+        const string videoDetailJson = """
+            {
+              "code": 0,
+              "message": "success",
+              "data": {
+                "video_data": {
+                  "series_id": "7625579642094619673",
+                  "series_title": "预告短视频",
+                  "duration": 55,
+                  "digg_cnt": 100,
+                  "followed_cnt": 20,
+                  "has_digg": true,
+                  "followed": false,
+                  "video_detail_list": [
+                    {
+                      "series_id": "7625163433746385944",
+                      "series_title": "一品布衣5:入蜀篇",
+                      "episode_cnt": 0,
+                      "online_time": 1798646400,
+                      "online_subscribed": false,
+                      "series_status": 1,
+                      "status": 1
+                    },
+                    {
+                      "series_id": "7501903980654513214",
+                      "series_title": "君自坐北我望南",
+                      "episode_cnt": 60,
+                      "series_status": 1,
+                      "status": 1
+                    }
+                  ]
+                }
+              }
+            }
+            """;
+
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("/novel/player/video_detail/v1/"))
+                {
+                    return videoDetailJson;
+                }
+                return "{}";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        ShortVideo video = await client.GetShortVideoDetailsAsync("7625579642094619673");
+        await Assert.That(video.FavoriteCount).IsEqualTo(20);
+        await Assert.That(video.IsLiked).IsTrue();
+        await Assert.That(video.IsFavorited).IsFalse();
+        await Assert.That(video.RelatedDramas.Count).IsEqualTo(2);
+        await Assert.That(video.RelatedDramas[0].Status).IsEqualTo(ReleaseStatus.Upcoming);
+        await Assert.That(video.RelatedDramas[1].Status).IsEqualTo(ReleaseStatus.Completed);
+    }
+
+    [Test]
+    public async Task TestSearchVideosRelatedDramaStatusAsync()
+    {
+        const string searchJson = """
+            {
+              "code": 0,
+              "message": "success",
+              "search_tabs": [
+                {
+                  "tab_type": 30,
+                  "has_more": false,
+                  "search_id": "search-video-rel-1",
+                  "data": [
+                    {
+                      "video_data": [
+                        {
+                          "series_id": "7600000000000000101",
+                          "content_type": 1001,
+                          "title": "女相师2预告",
+                          "video_detail": {
+                            "series_id": "7600000000000000101",
+                            "video_detail_list": [
+                              {
+                                "series_id": "7600680161347898430",
+                                "series_title": "女相师2",
+                                "status": 0,
+                                "online_time": 1798646400,
+                                "online_subscribed": false
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "video_data": [
+                        {
+                          "series_id": "7600000000000000102",
+                          "content_type": 1001,
+                          "title": "女相师正片剪辑",
+                          "video_detail": {
+                            "series_id": "7600000000000000102",
+                            "video_detail_list": [
+                              {
+                                "series_id": "7598093941161856025",
+                                "series_title": "女相师",
+                                "series_status": 1,
+                                "status": 1,
+                                "episode_cnt": 60
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+            """;
+
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                if (path.Contains("/reading/bookapi/search/tab/v"))
+                {
+                    return searchJson;
+                }
+                return "{}";
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        SearchPage<VideoSearchItem> page = await client.SearchVideosAsync("女相师");
+        await Assert.That(page.Items.Count).IsEqualTo(2);
+        ShortVideo? sv0 = page.Items[0].Value as ShortVideo;
+        ShortVideo? sv1 = page.Items[1].Value as ShortVideo;
+        await Assert.That(sv0).IsNotNull();
+        await Assert.That(sv1).IsNotNull();
+        await Assert.That(sv0!.RelatedDramas.Count).IsEqualTo(1);
+        await Assert.That(sv0.RelatedDramas[0].Status).IsEqualTo(ReleaseStatus.Upcoming);
+        await Assert.That(sv1!.RelatedDramas.Count).IsEqualTo(1);
+        await Assert.That(sv1.RelatedDramas[0].Status).IsEqualTo(ReleaseStatus.Completed);
+    }
+
     private sealed class AuthFollowMockHandler(
         Func<HttpRequestMessage, string?, (string Json, string? Token)> responder
     ) : HttpMessageHandler

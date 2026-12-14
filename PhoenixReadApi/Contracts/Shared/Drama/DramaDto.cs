@@ -126,6 +126,13 @@ internal sealed class DramaDto
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string Status { get; init; } = string.Empty;
 
+    [JsonPropertyName("online_time")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long OnlineTime { get; init; }
+
+    [JsonPropertyName("online_subscribed")]
+    public bool? OnlineSubscribed { get; init; }
+
     [JsonPropertyName("score")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string Score { get; init; } = string.Empty;
@@ -479,6 +486,13 @@ internal sealed class DramaVideoDetailDto
     [JsonPropertyName("status")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string Status { get; init; } = string.Empty;
+
+    [JsonPropertyName("online_time")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long OnlineTime { get; init; }
+
+    [JsonPropertyName("online_subscribed")]
+    public bool? OnlineSubscribed { get; init; }
 
     [JsonPropertyName("score")]
     [JsonConverter(typeof(FlexibleStringConverter))]

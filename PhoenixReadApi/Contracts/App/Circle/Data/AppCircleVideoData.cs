@@ -172,6 +172,21 @@ internal sealed class AppCircleVideoSubDetail
     [JsonConverter(typeof(FlexibleIntConverter))]
     public int EpisodeCount { get; init; }
 
+    [JsonPropertyName("series_status")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string SeriesStatus { get; init; } = string.Empty;
+
+    [JsonPropertyName("status")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Status { get; init; } = string.Empty;
+
+    [JsonPropertyName("online_time")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long OnlineTime { get; init; }
+
+    [JsonPropertyName("online_subscribed")]
+    public bool? OnlineSubscribed { get; init; }
+
     [JsonPropertyName("series_play_cnt")]
     [JsonConverter(typeof(FlexibleLongConverter))]
     public long PlayCount { get; init; }

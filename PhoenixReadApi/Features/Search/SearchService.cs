@@ -1674,6 +1674,14 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                 {
                                     continue;
                                 }
+                                int relEpisodeCount = Math.Max(0, rel.EpisodeCount);
+                                ReleaseStatus relStatus =
+                                    relEpisodeCount == 0
+                                    && (rel.OnlineTime > 0 || rel.OnlineSubscribed.HasValue)
+                                        ? ReleaseStatus.Upcoming
+                                        : DramaMapper.ReleaseStatusFromValue(
+                                            ValueNormalizer.First(rel.SeriesStatus, rel.Status)
+                                        );
                                 relatedDramas.Add(
                                     new Drama
                                     {
@@ -1695,7 +1703,8 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                             rel.CoverUrl,
                                             rel.ThumbUrl
                                         ),
-                                        EpisodeCount = Math.Max(0, rel.EpisodeCount),
+                                        EpisodeCount = relEpisodeCount,
+                                        Status = relStatus,
                                         IsAiGenerated =
                                             rel.AiUsageType > 0
                                             || !string.IsNullOrWhiteSpace(rel.AiLogoImageUrl),

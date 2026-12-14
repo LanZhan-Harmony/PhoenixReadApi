@@ -53,23 +53,37 @@ internal sealed class ShortVideoService : PhoenixFeatureService
 
         AppCircleVideoSubDetail? subDetail = container.VideoDetailList.FirstOrDefault();
         string resolvedId = ValueNormalizer.First(container.SeriesId, videoId);
-        List<Drama> relatedDramas =
-            subDetail is not null && subDetail.SeriesId.Length > 0
-                ?
-                [
-                    new Drama
-                    {
-                        Id = subDetail.SeriesId,
-                        Title = subDetail.Title,
-                        CoverUrl = subDetail.CoverUrl,
-                        Description = subDetail.Introduction,
-                        EpisodeCount = Math.Max(0, subDetail.EpisodeCount),
-                        IsAiGenerated =
-                            subDetail.AiUsageType > 0
-                            || !string.IsNullOrWhiteSpace(subDetail.AiLogoImageUrl),
-                    },
-                ]
-                : [];
+        List<Drama> relatedDramas = [];
+        foreach (AppCircleVideoSubDetail subDetailItem in container.VideoDetailList)
+        {
+            if (string.IsNullOrWhiteSpace(subDetailItem.SeriesId))
+            {
+                continue;
+            }
+
+            ReleaseStatus status =
+                subDetailItem.EpisodeCount == 0
+                && (subDetailItem.OnlineTime > 0 || subDetailItem.OnlineSubscribed.HasValue)
+                    ? ReleaseStatus.Upcoming
+                    : DramaMapper.ReleaseStatusFromValue(
+                        ValueNormalizer.First(subDetailItem.SeriesStatus, subDetailItem.Status)
+                    );
+
+            relatedDramas.Add(
+                new Drama
+                {
+                    Id = subDetailItem.SeriesId,
+                    Title = subDetailItem.Title,
+                    CoverUrl = subDetailItem.CoverUrl,
+                    Description = subDetailItem.Introduction,
+                    EpisodeCount = Math.Max(0, subDetailItem.EpisodeCount),
+                    Status = status,
+                    IsAiGenerated =
+                        subDetailItem.AiUsageType > 0
+                        || !string.IsNullOrWhiteSpace(subDetailItem.AiLogoImageUrl),
+                }
+            );
+        }
 
         return new ShortVideoModel
         {
