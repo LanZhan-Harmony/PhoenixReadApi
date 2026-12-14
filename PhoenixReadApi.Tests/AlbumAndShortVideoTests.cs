@@ -2357,6 +2357,18 @@ public sealed class AlbumAndShortVideoTests
                     "is_online": false,
                     "category": "历史古代",
                     "categories": ["历史古代", "古风权谋"]
+                  },
+                  {
+                    "item_id": "7702034269878635545",
+                    "is_online": true,
+                    "category": "古装",
+                    "categories": ["古装", "朝堂谋略"],
+                    "subscribe_data": {
+                      "series_id": "7709157028916120638",
+                      "vid": "7709157036298079294",
+                      "title": "谁说纨绔不能当状元！第七季",
+                      "cover": "https://example.com/online-res.jpg"
+                    }
                   }
                 ]
               }
@@ -2446,11 +2458,18 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(likedDrama!.PlayCount).IsEqualTo(2003047);
 
         ReservationPage reservations = await client.GetUpcomingReservationsAsync();
-        await Assert.That(reservations.Items.Count).IsEqualTo(1);
+        await Assert.That(reservations.Items.Count).IsEqualTo(2);
         await Assert.That(reservations.Items[0].Category).IsEqualTo("历史古代");
         await Assert.That(reservations.Items[0].Tags.Count).IsEqualTo(2);
         await Assert.That(reservations.Items[0].Tags[0]).IsEqualTo("历史古代");
         await Assert.That(reservations.Items[0].Tags[1]).IsEqualTo("古风权谋");
+        await Assert.That(reservations.Items[1].Id).IsEqualTo("7702034269878635545");
+        await Assert.That(reservations.Items[1].DramaId).IsEqualTo("7709157028916120638");
+        await Assert.That(reservations.Items[1].VideoId).IsEqualTo("7709157036298079294");
+        await Assert.That(reservations.Items[1].Title).IsEqualTo("谁说纨绔不能当状元！第七季");
+        await Assert
+            .That(reservations.Items[1].CoverUrl)
+            .IsEqualTo("https://example.com/online-res.jpg");
 
         UserWorkPage works = await client.GetUserWorksAsync(
             "4320455320409872",
@@ -2791,6 +2810,69 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(posts[0].LikeCount).IsEqualTo(11);
         await Assert.That(posts[1].Id).IsEqualTo("7480614199597777445");
         await Assert.That(posts[1].Title).IsEqualTo("帖子2");
+    }
+
+    [Test]
+    public async Task TestSearchFiltersAsync()
+    {
+        List<string> capturedUrls = [];
+        const string emptyTabJson = """{"code":0,"message":"success","search_tabs":[]}""";
+        using MockHandler handler = new(
+            (req, _) =>
+            {
+                capturedUrls.Add(req.RequestUri?.Query ?? string.Empty);
+                return emptyTabJson;
+            }
+        );
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        await client.SearchDramasAsync(
+            "请君入我心",
+            filter: DramaSearchFilter.LiveDrama | DramaSearchFilter.MotionComic
+        );
+        await client.SearchDramasAsync("请君入我心", filter: DramaSearchFilter.FilmAndTv);
+        await client.SearchComprehensiveAsync(
+            "请君入我心",
+            filter: ComprehensiveSearchFilter.ShortVideo | ComprehensiveSearchFilter.Post
+        );
+        await client.SearchComprehensiveAsync("请君入我心");
+
+        await Assert
+            .That(
+                capturedUrls.Any(q =>
+                    q.Contains(
+                        "selected_items=content_type_short_play%2Ccontent_type_dynamic_comic"
+                    )
+                )
+            )
+            .IsTrue();
+        await Assert
+            .That(capturedUrls.Any(q => q.Contains("selected_items=content_type_long_video")))
+            .IsTrue();
+        await Assert
+            .That(
+                capturedUrls.Any(q =>
+                    q.Contains("selected_items=content_type_pugc_video%2Ccontent_type_picture_post")
+                )
+            )
+            .IsTrue();
+        await Assert.That(capturedUrls[^1].Contains("selected_items=")).IsFalse();
+
+        await Assert
+            .That(async () =>
+                await client.SearchDramasAsync("test", filter: (DramaSearchFilter)999)
+            )
+            .Throws<ArgumentOutOfRangeException>();
+        await Assert
+            .That(async () =>
+                await client.SearchComprehensiveAsync(
+                    "test",
+                    filter: (ComprehensiveSearchFilter)999
+                )
+            )
+            .Throws<ArgumentOutOfRangeException>();
     }
 
     private sealed class AuthFollowMockHandler(

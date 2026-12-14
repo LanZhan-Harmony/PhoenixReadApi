@@ -6,6 +6,7 @@ public sealed partial class PhoenixReadApiClient
     /// <param name="keyword">搜索关键词，不能为空，最多 80 个字符。</param>
     /// <param name="offset">分页偏移量，从 0 开始。</param>
     /// <param name="count">每页返回数量（1～50）。</param>
+    /// <param name="filter">内容类型筛选条件（支持按位组合多选，默认 <see cref="ComprehensiveSearchFilter.All"/>）。</param>
     /// <param name="searchId">翻页时回传的服务端搜索会话 ID。</param>
     /// <param name="passback">翻页时回传的服务端透传参数。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
@@ -14,6 +15,7 @@ public sealed partial class PhoenixReadApiClient
         string keyword,
         int offset = 0,
         int count = 20,
+        ComprehensiveSearchFilter filter = ComprehensiveSearchFilter.All,
         string? searchId = null,
         string? passback = null,
         CancellationToken cancellationToken = default
@@ -22,15 +24,17 @@ public sealed partial class PhoenixReadApiClient
             keyword,
             offset,
             count,
+            filter,
             searchId,
             passback,
             cancellationToken
         );
 
-    /// <summary>搜索短剧剧集（仅返回可直接调用 <see cref="GetDramaDetailsAsync"/> 的普通短剧）。</summary>
+    /// <summary>搜索短剧剧集（仅返回可直接调用 <see cref="GetDramaDetailsAsync"/> 的普通短剧与影视剧）。</summary>
     /// <param name="keyword">搜索关键词，不能为空，最多 80 个字符。</param>
     /// <param name="offset">分页偏移量，从 0 开始。</param>
     /// <param name="count">每页返回数量（1～50）。</param>
+    /// <param name="filter">剧集类型筛选条件（支持按位组合多选，默认 <see cref="DramaSearchFilter.All"/>）。</param>
     /// <param name="searchId">翻页时回传的服务端搜索会话 ID。</param>
     /// <param name="passback">翻页时回传的服务端透传参数。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
@@ -39,10 +43,20 @@ public sealed partial class PhoenixReadApiClient
         string keyword,
         int offset = 0,
         int count = 20,
+        DramaSearchFilter filter = DramaSearchFilter.All,
         string? searchId = null,
         string? passback = null,
         CancellationToken cancellationToken = default
-    ) => _search.SearchDramasAsync(keyword, offset, count, searchId, passback, cancellationToken);
+    ) =>
+        _search.SearchDramasAsync(
+            keyword,
+            offset,
+            count,
+            filter,
+            searchId,
+            passback,
+            cancellationToken
+        );
 
     /// <summary>搜索视频内容（返回合集 <see cref="VideoAlbum"/> 或独立短视频 <see cref="ShortVideo"/> 的联合类型）。</summary>
     /// <param name="keyword">搜索关键词，不能为空，最多 80 个字符。</param>

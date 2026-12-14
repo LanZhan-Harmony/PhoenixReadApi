@@ -60,11 +60,13 @@ internal sealed partial class SearchService : PhoenixFeatureService
         string keyword,
         int offset,
         int count,
+        ComprehensiveSearchFilter filter,
         string? searchId,
         string? passback,
         CancellationToken cancellationToken
     )
     {
+        string? selectedItems = FormatSelectedItems(filter);
         ParsedSearchTabData parsed = await FetchSearchTabCoreAsync(
                 keyword,
                 offset,
@@ -72,7 +74,8 @@ internal sealed partial class SearchService : PhoenixFeatureService
                 "11",
                 searchId,
                 passback,
-                cancellationToken
+                cancellationToken,
+                selectedItems
             )
             .ConfigureAwait(false);
         return BuildSearchPage(parsed.Comprehensive, parsed);
@@ -82,17 +85,20 @@ internal sealed partial class SearchService : PhoenixFeatureService
         string keyword,
         int offset,
         int count,
+        DramaSearchFilter filter,
         string? searchId,
         string? passback,
         CancellationToken cancellationToken
     )
     {
+        string? selectedItems = FormatSelectedItems(filter);
         string query = NormalizeKeyword(keyword);
         int normalizedOffset = Math.Max(0, offset);
         int normalizedCount = Math.Clamp(count, 1, 50);
 
         if (
-            normalizedOffset == 0
+            filter == DramaSearchFilter.All
+            && normalizedOffset == 0
             && normalizedCount == 20
             && string.IsNullOrWhiteSpace(searchId)
             && string.IsNullOrWhiteSpace(passback)
@@ -126,11 +132,12 @@ internal sealed partial class SearchService : PhoenixFeatureService
                 "29",
                 searchId,
                 passback,
-                cancellationToken
+                cancellationToken,
+                selectedItems
             )
             .ConfigureAwait(false);
 
-        if (parsed.Dramas.Count == 0)
+        if (parsed.Dramas.Count == 0 && filter == DramaSearchFilter.All)
         {
             try
             {
@@ -827,7 +834,8 @@ internal sealed partial class SearchService : PhoenixFeatureService
         string tabType,
         string? searchId,
         string? passback,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? selectedItems = null
     )
     {
         keyword = NormalizeKeyword(keyword);
@@ -847,6 +855,11 @@ internal sealed partial class SearchService : PhoenixFeatureService
             new("bookstore_tab", "16"),
             new("user_is_login", UserIsLogin),
         ];
+
+        if (!string.IsNullOrWhiteSpace(selectedItems))
+        {
+            query.Add(new("selected_items", selectedItems));
+        }
 
         if (!string.IsNullOrWhiteSpace(searchId))
         {
@@ -2093,6 +2106,96 @@ internal sealed partial class SearchService : PhoenixFeatureService
         public bool HasMore { get; set; }
         public string SearchId { get; set; } = string.Empty;
         public string Passback { get; set; } = string.Empty;
+    }
+
+    private static string? FormatSelectedItems(DramaSearchFilter filter)
+    {
+        const DramaSearchFilter valid =
+            DramaSearchFilter.LiveDrama
+            | DramaSearchFilter.MotionComic
+            | DramaSearchFilter.AiDrama
+            | DramaSearchFilter.FilmAndTv;
+        if ((filter & ~valid) != 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(filter),
+                filter,
+                "不支持的剧集搜索筛选条件。"
+            );
+        }
+
+        return BuildSelectedItems(
+            filter.HasFlag(DramaSearchFilter.LiveDrama),
+            filter.HasFlag(DramaSearchFilter.MotionComic),
+            filter.HasFlag(DramaSearchFilter.AiDrama),
+            filter.HasFlag(DramaSearchFilter.FilmAndTv)
+        );
+    }
+
+    private static string? FormatSelectedItems(ComprehensiveSearchFilter filter)
+    {
+        const ComprehensiveSearchFilter valid =
+            ComprehensiveSearchFilter.LiveDrama
+            | ComprehensiveSearchFilter.MotionComic
+            | ComprehensiveSearchFilter.AiDrama
+            | ComprehensiveSearchFilter.FilmAndTv
+            | ComprehensiveSearchFilter.ShortVideo
+            | ComprehensiveSearchFilter.Post;
+        if ((filter & ~valid) != 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(filter),
+                filter,
+                "不支持的综合搜索筛选条件。"
+            );
+        }
+
+        return BuildSelectedItems(
+            filter.HasFlag(ComprehensiveSearchFilter.LiveDrama),
+            filter.HasFlag(ComprehensiveSearchFilter.MotionComic),
+            filter.HasFlag(ComprehensiveSearchFilter.AiDrama),
+            filter.HasFlag(ComprehensiveSearchFilter.FilmAndTv),
+            filter.HasFlag(ComprehensiveSearchFilter.ShortVideo),
+            filter.HasFlag(ComprehensiveSearchFilter.Post)
+        );
+    }
+
+    private static string? BuildSelectedItems(
+        bool liveDrama,
+        bool motionComic,
+        bool aiDrama,
+        bool filmAndTv,
+        bool shortVideo = false,
+        bool post = false
+    )
+    {
+        List<string> items = [];
+        if (liveDrama)
+        {
+            items.Add("content_type_short_play");
+        }
+        if (motionComic)
+        {
+            items.Add("content_type_dynamic_comic");
+        }
+        if (aiDrama)
+        {
+            items.Add("content_type_ai_dynamic_comic");
+        }
+        if (filmAndTv)
+        {
+            items.Add("content_type_long_video");
+        }
+        if (shortVideo)
+        {
+            items.Add("content_type_pugc_video");
+        }
+        if (post)
+        {
+            items.Add("content_type_picture_post");
+        }
+
+        return items.Count > 0 ? string.Join(",", items) : null;
     }
 
     [GeneratedRegex(@"^(.*?)[第\s]*([0-9零〇一二两兩三四五六七八九十百]+)\s*([季部])[\p{P}\s]*$")]

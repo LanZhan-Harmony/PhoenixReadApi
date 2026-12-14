@@ -202,20 +202,23 @@ internal sealed class ReservationService : LibraryServiceBase
 
     private static ReservationItem MapReservation(AppReservationItem item)
     {
+        IEnumerable<string> rawTags =
+            item.Categories.Count > 0 ? item.Categories : item.SubscribeData?.Tags ?? [];
         List<string> tags =
         [
-            .. item
-                .Categories.Where(static tag => !string.IsNullOrWhiteSpace(tag))
+            .. rawTags
+                .Where(static tag => !string.IsNullOrWhiteSpace(tag))
                 .Select(static tag => tag.Trim())
                 .Distinct(StringComparer.Ordinal),
         ];
+        AppReservationSubscribeData? sub = item.SubscribeData;
         return new ReservationItem
         {
             Id = ValueNormalizer.First(item.Id, item.ItemId),
-            DramaId = ValueNormalizer.First(item.SeriesId, item.ItemId),
-            VideoId = item.VideoId ?? string.Empty,
-            Title = ValueNormalizer.First(item.Title, item.Name),
-            CoverUrl = item.CoverUrl ?? string.Empty,
+            DramaId = ValueNormalizer.First(sub?.SeriesId, item.SeriesId, item.ItemId),
+            VideoId = ValueNormalizer.First(sub?.VideoId, item.VideoId),
+            Title = ValueNormalizer.First(sub?.Title, item.Title, item.Name),
+            CoverUrl = ValueNormalizer.First(sub?.CoverUrl, item.CoverUrl),
             Category = ValueNormalizer.First(item.Category, tags.FirstOrDefault() ?? string.Empty),
             Tags = tags,
             ReservedAtUnixSeconds = Math.Max(0, item.ReservedAt),

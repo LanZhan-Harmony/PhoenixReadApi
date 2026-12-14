@@ -60,4 +60,30 @@ internal sealed class AppReservationItem
     [JsonPropertyName("schema")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string Schema { get; init; } = string.Empty;
+
+    [JsonPropertyName("subscribe_data")]
+    public AppReservationSubscribeData? SubscribeData { get; init; }
+}
+
+internal sealed class AppReservationSubscribeData
+{
+    [JsonPropertyName("series_id")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string SeriesId { get; init; } = string.Empty;
+
+    [JsonPropertyName("vid")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string VideoId { get; init; } = string.Empty;
+
+    [JsonPropertyName("title")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Title { get; init; } = string.Empty;
+
+    [JsonPropertyName("cover")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string CoverUrl { get; init; } = string.Empty;
+
+    [JsonPropertyName("category_schema")]
+    [JsonConverter(typeof(CategorySchemaConverter))]
+    public IReadOnlyList<string> Tags { get; init; } = [];
 }
