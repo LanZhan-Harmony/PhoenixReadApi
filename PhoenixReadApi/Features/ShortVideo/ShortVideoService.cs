@@ -129,11 +129,6 @@ internal sealed class ShortVideoService : PhoenixFeatureService
     private static ShortVideoModel MapBatchShortVideo(string fallbackId, DramaDto dto)
     {
         string id = ValueNormalizer.First(dto.SeriesId, dto.SeriesIdNumber, fallbackId);
-        string videoId = ValueNormalizer.First(
-            dto.VideoId,
-            dto.VideoList.Count > 0 ? dto.VideoList[0]?.VideoId : null,
-            id
-        );
         long createdAt = long.TryParse(
             dto.CreateTime,
             NumberStyles.Integer,

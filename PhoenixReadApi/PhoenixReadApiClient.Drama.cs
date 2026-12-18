@@ -17,23 +17,14 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _drama.GetAsync(dramaId, cancellationToken);
 
-    /// <summary>批量获取多部剧的基础元数据信息。</summary>
+    /// <summary>批量获取多部剧的完整详情及分集列表。</summary>
     /// <param name="dramaIds">要获取的剧集 ID 列表（单次最多 50 部）。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
-    /// <returns>返回成功匹配的剧集列表。</returns>
-    public Task<IReadOnlyList<Drama>> GetBatchDramaDetailsAsync(
+    /// <returns>按请求顺序返回成功匹配的 <see cref="DramaDetails"/> 集合。</returns>
+    public Task<IReadOnlyList<DramaDetails>> GetBatchDramaDetailsAsync(
         IEnumerable<string> dramaIds,
         CancellationToken cancellationToken = default
     ) => _drama.GetBatchDramaDetailsAsync(dramaIds, cancellationToken);
-
-    /// <summary>批量获取多部短剧的完整详情及分集列表（调用播放器级批量详情接口）。</summary>
-    /// <param name="dramaIds">要获取的短剧 ID 列表（单次最多 50 部）。</param>
-    /// <param name="cancellationToken">用于取消请求的令牌。</param>
-    /// <returns>按请求顺序返回的包含完整分集列表的 <see cref="DramaDetails"/> 集合。</returns>
-    public Task<IReadOnlyList<DramaDetails>> GetBatchDramaDetailsWithEpisodesAsync(
-        IEnumerable<string> dramaIds,
-        CancellationToken cancellationToken = default
-    ) => _drama.GetBatchDramaDetailsWithEpisodesAsync(dramaIds, cancellationToken);
 
     /// <summary>获取短剧的所有季数。</summary>
     /// <param name="dramaId">当前短剧的 ID。</param>

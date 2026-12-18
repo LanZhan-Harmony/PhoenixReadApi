@@ -2253,19 +2253,20 @@ public sealed class AlbumAndShortVideoTests
             {
               "code": 0,
               "message": "SUCCESS",
-              "data": [
-                {
-                  "book_id": "7655989434612993086",
-                  "book_name": "测试短剧",
-                  "abstract": "简介",
-                  "thumb_url": "https://example.com/drama.jpg",
-                  "category": "古装",
-                  "drama_chapter_number": "108",
-                  "score": "8.1",
-                  "read_count": "2003047",
-                  "tags": "快穿,喜剧"
+              "data": {
+                "7655989434612993086": {
+                  "video_data": {
+                    "series_id": "7655989434612993086",
+                    "series_title": "测试短剧",
+                    "series_intro": "简介",
+                    "series_cover": "https://example.com/drama.jpg",
+                    "category_schema": "古装",
+                    "episode_cnt": 108,
+                    "series_play_cnt": 2003047,
+                    "ai_usage_type": 1
+                  }
                 }
-              ]
+              }
             }
             """;
 
@@ -2409,7 +2410,7 @@ public sealed class AlbumAndShortVideoTests
             (req, _) =>
             {
                 string path = req.RequestUri?.AbsolutePath ?? string.Empty;
-                if (path.Contains("/reading/bookapi/multi-detail/v1"))
+                if (path.Contains("/novel/player/multi_video_detail/player/v1"))
                 {
                     return multiDetailJson;
                 }
@@ -2436,11 +2437,12 @@ public sealed class AlbumAndShortVideoTests
         using HttpClient httpClient = new(handler);
         using PhoenixReadApiClient client = new(httpClient);
 
-        IReadOnlyList<Drama> dramas = await client.GetBatchDramaDetailsAsync([
+        IReadOnlyList<DramaDetails> dramas = await client.GetBatchDramaDetailsAsync([
             "7655989434612993086",
         ]);
         await Assert.That(dramas.Count).IsEqualTo(1);
-        await Assert.That(dramas[0].PlayCount).IsEqualTo(2003047);
+        await Assert.That(dramas[0].Drama.PlayCount).IsEqualTo(2003047);
+        await Assert.That(dramas[0].Drama.IsAiGenerated).IsTrue();
 
         VideoAlbumDetails albumDetails = await client.GetVideoAlbumDetailsAsync(
             "7684155831792700441"

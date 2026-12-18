@@ -137,48 +137,6 @@ public sealed class FeatureExpansionTests
     }
 
     [Test, NotInParallel("phoenix-read-api")]
-    public async Task TestBatchDramaDetailsWithEpisodesAsync()
-    {
-        using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
-        TestDramaScenario scenario = await SharedScenario.GetScenarioAsync(timeout.Token);
-
-        // 从搜索结果选取 2 部短剧 ID，严格测试批量返回的数量必须等于 2
-        SearchPage<Drama> search = await SharedScenario.Client.SearchDramasAsync(
-            "逆袭",
-            cancellationToken: timeout.Token
-        );
-        string[] targetIds = [.. search.Items.Select(d => d.Id).Where(id => id.Length > 0).Take(2)];
-        if (targetIds.Length < 2)
-        {
-            targetIds = [scenario.DramaId];
-        }
-
-        IReadOnlyList<DramaDetails> details =
-            await SharedScenario.Client.GetBatchDramaDetailsWithEpisodesAsync(
-                targetIds,
-                timeout.Token
-            );
-
-        await Assert.That(details).IsNotNull();
-        await Assert.That(details.Count).IsEqualTo(targetIds.Length);
-
-        for (int i = 0; i < targetIds.Length; i++)
-        {
-            DramaDetails detailsItem = details[i];
-            await Assert.That(detailsItem.Drama.Id).IsEqualTo(targetIds[i]);
-            await Assert.That(detailsItem.Drama.Title).IsNotNull();
-            await Assert.That(detailsItem.Episodes).IsNotNull();
-            await Assert.That(detailsItem.Episodes.Count > 0).IsTrue();
-            foreach (Episode episode in detailsItem.Episodes)
-            {
-                await Assert.That(episode.VideoId).IsNotNull();
-                await Assert.That(episode.Title).IsNotNull();
-                await Assert.That(episode.CoverUrl).IsNotNull();
-            }
-        }
-    }
-
-    [Test, NotInParallel("phoenix-read-api")]
     public async Task TestStreamEnumerationWithDeduplicationAsync()
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();

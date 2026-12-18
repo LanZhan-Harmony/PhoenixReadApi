@@ -139,7 +139,6 @@ namespace PhoenixReadApi.Internal.Serialization;
 [JsonSerializable(typeof(AppPlaybackPayload))]
 [JsonSerializable(typeof(AppSinglePlaybackPayload))]
 [JsonSerializable(typeof(AppMediaVariantDto))]
-[JsonSerializable(typeof(AppMultiDetailItem))]
 [JsonSerializable(typeof(AppMultiMediaPayload))]
 [JsonSerializable(typeof(AppMultiPlaybackEntry))]
 [JsonSerializable(typeof(AppNovelBookDto))]
@@ -289,7 +288,6 @@ namespace PhoenixReadApi.Internal.Serialization;
 [JsonSerializable(typeof(AppResponse<AppBookDetailInfoDto>))]
 [JsonSerializable(typeof(AppResponse<IReadOnlyList<AppBookDetailInfoDto>>))]
 [JsonSerializable(typeof(AppResponse<IReadOnlyList<AppHotSearchPlanCellDto>>))]
-[JsonSerializable(typeof(AppResponse<IReadOnlyList<AppMultiDetailItem>>))]
 [JsonSerializable(typeof(AppResponse<List<AppHotSearchPlanCellDto>>))]
 // ============================================================================
 // 3. Web 网页端协议数据传输对象 (Web DTOs & Responses, A-Z)

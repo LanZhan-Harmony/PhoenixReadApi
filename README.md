@@ -376,21 +376,11 @@ Console.WriteLine($"猜你喜欢返回 {guessPage.Items.Count} 条，HasMore: {g
 // 单剧或合集播放完毕后的系列/相关推荐
 Drama? nextDrama = await client.GetPlaybackEndRecommendationAsync("74123456789", isVideoAlbum: false, cts.Token);
 
-// 批量获取多部剧集基础信息（单次最多 50 部）
-IReadOnlyList<Drama> batchDramas = await client.GetBatchDramaDetailsAsync(
+// 批量获取多部剧集完整详情及分集列表（单次最多 50 部）
+IReadOnlyList<DramaDetails> batchDramas = await client.GetBatchDramaDetailsAsync(
     ["74123456789", "74987654321"],
     cts.Token
 );
-
-// 播放器级批量获取完整详情与全部分集列表（单次最多 50 部）
-IReadOnlyList<DramaDetails> batchWithEpisodes = await client.GetBatchDramaDetailsWithEpisodesAsync(
-    ["74123456789", "74987654321"],
-    cts.Token
-);
-foreach (DramaDetails item in batchWithEpisodes)
-{
-    Console.WriteLine($"短剧: 《{item.Drama.Title}》, 分集数: {item.Episodes.Count}");
-}
 ```
 
 ---

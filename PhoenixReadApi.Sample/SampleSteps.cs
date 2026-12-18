@@ -175,26 +175,21 @@ internal static partial class SampleSteps
                 .Select(static item => item.Id)
                 .Where(static id => id.Length > 0)
                 .Distinct(StringComparer.Ordinal)
-                .Take(2),
+                .Take(3),
         ];
         if (batchIds.Length > 0)
         {
-            IReadOnlyList<Drama>? batchDramas = await TryAsync("GetBatchDramaDetailsAsync", () =>
-                client.GetBatchDramaDetailsAsync(batchIds, cancellationToken)
+            IReadOnlyList<DramaDetails>? batchDramas = await TryAsync(
+                "GetBatchDramaDetailsAsync",
+                () => client.GetBatchDramaDetailsAsync(batchIds, cancellationToken)
             );
-            PrintCount("  批量短剧详情 (图书级)", batchDramas?.Count);
-
-            IReadOnlyList<DramaDetails>? batchWithEpisodes = await TryAsync(
-                "GetBatchDramaDetailsWithEpisodesAsync",
-                () => client.GetBatchDramaDetailsWithEpisodesAsync(batchIds, cancellationToken)
-            );
-            PrintCount("  批量短剧详情 (播放器级含分集)", batchWithEpisodes?.Count);
-            if (batchWithEpisodes is not null)
+            PrintCount("  批量短剧详情", batchDramas?.Count);
+            if (batchDramas is not null)
             {
-                foreach (DramaDetails item in batchWithEpisodes)
+                foreach (DramaDetails item in batchDramas)
                 {
                     Console.WriteLine(
-                        $"    [{item.Drama.Id}] 《{item.Drama.Title}》 - {item.Episodes.Count} 集 - 首集: {item.Episodes.FirstOrDefault()?.Title}"
+                        $"    [{item.Drama.Id}] 《{item.Drama.Title}》 - {item.Episodes.Count} 集"
                     );
                 }
             }

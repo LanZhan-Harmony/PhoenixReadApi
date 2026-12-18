@@ -80,7 +80,6 @@ internal sealed partial class DramaService : PhoenixFeatureService
 
     private async Task<DramaDetails> LoadAsync(string dramaId)
     {
-        Task<string> scoreTask = TryFetchScoreAsync(dramaId, CancellationToken.None);
         Exception? appError;
         try
         {
@@ -92,8 +91,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
                     CancellationToken.None
                 )
                 .ConfigureAwait(false);
-            string score = await scoreTask.ConfigureAwait(false);
-            return ParseAppDetails(result.Data, dramaId, score);
+            return ParseAppDetails(result.Data, dramaId);
         }
         catch (Exception exception) when (IsRecoverable(exception))
         {
@@ -107,8 +105,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
 
         try
         {
-            string score = await scoreTask.ConfigureAwait(false);
-            return await FetchWebDetailsAsync(dramaId, CancellationToken.None, score)
+            return await FetchWebDetailsAsync(dramaId, CancellationToken.None)
                 .ConfigureAwait(false);
         }
         catch (Exception webException) when (IsRecoverable(webException))
@@ -121,11 +118,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
         }
     }
 
-    private static DramaDetails ParseAppDetails(
-        AppDetailsData? data,
-        string dramaId,
-        string extraScore = ""
-    )
+    private static DramaDetails ParseAppDetails(AppDetailsData? data, string dramaId)
     {
         DramaDto detail = data?.VideoData ?? new();
         if (ValueNormalizer.First(detail.SeriesId, detail.SeriesIdNumber) != dramaId)
@@ -133,7 +126,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
             throw new PhoenixReadApiResponseException("App 未返回所请求的剧集。", "detail");
         }
 
-        Drama drama = DramaMapper.FromDto(detail, "短剧", scoreOverride: extraScore);
+        Drama drama = DramaMapper.FromDto(detail, "短剧");
         List<Episode> episodes = [];
         HashSet<string> usedIds = [with(StringComparer.Ordinal)];
         HashSet<int> usedEpisodes = [];
@@ -188,8 +181,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
 
     private async Task<DramaDetails> FetchWebDetailsAsync(
         string dramaId,
-        CancellationToken cancellationToken,
-        string extraScore = ""
+        CancellationToken cancellationToken
     )
     {
         Uri uri = new(_options.WebBaseUri, "detail?series_id=" + Uri.EscapeDataString(dramaId));
@@ -230,12 +222,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
 
         return new DramaDetails
         {
-            Drama = new Drama
-            {
-                Id = dramaId,
-                Title = title,
-                Score = ValueNormalizer.Score(extraScore),
-            },
+            Drama = new Drama { Id = dramaId, Title = title },
             Episodes = episodes,
         };
     }
@@ -284,7 +271,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
             LikeCount = dto.DiggedCount,
         };
 
-    internal async Task<IReadOnlyList<DramaDetails>> GetBatchDramaDetailsWithEpisodesAsync(
+    internal async Task<IReadOnlyList<DramaDetails>> GetBatchDramaDetailsAsync(
         IEnumerable<string> dramaIds,
         CancellationToken cancellationToken
     )
@@ -303,11 +290,6 @@ internal sealed partial class DramaService : PhoenixFeatureService
         {
             return [];
         }
-
-        Task<Dictionary<string, string>> batchScoresTask = TryFetchBatchScoresAsync(
-            ids,
-            cancellationToken
-        );
 
         Dictionary<string, DramaDetails> found = [with(StringComparer.Ordinal)];
         const int batchSize = 10;
@@ -341,16 +323,13 @@ internal sealed partial class DramaService : PhoenixFeatureService
             )
             .ConfigureAwait(false);
 
-        Dictionary<string, string> batchScores = await batchScoresTask.ConfigureAwait(false);
-
         foreach (AppResponse<Dictionary<string, AppPlayerSeriesEntry>> response in responses)
         {
             Dictionary<string, AppPlayerSeriesEntry> entries = response.Data ?? [];
             foreach ((string sid, AppPlayerSeriesEntry entry) in entries)
             {
                 DramaDto videoData = entry.VideoData;
-                string score = batchScores.GetValueOrDefault(sid, string.Empty);
-                Drama drama = DramaMapper.FromDto(videoData, "短剧", scoreOverride: score);
+                Drama drama = DramaMapper.FromDto(videoData, "短剧");
                 if (string.IsNullOrWhiteSpace(drama.Id))
                 {
                     continue;
@@ -371,7 +350,12 @@ internal sealed partial class DramaService : PhoenixFeatureService
                 }
 
                 episodes.Sort(static (left, right) => left.Number.CompareTo(right.Number));
-                found[sid] = new DramaDetails { Drama = drama, Episodes = episodes };
+                found[sid] = new DramaDetails
+                {
+                    Drama = drama,
+                    Episodes = episodes,
+                    SourceNovel = MapSourceNovel(entry.RelateBook),
+                };
             }
         }
 
@@ -385,189 +369,6 @@ internal sealed partial class DramaService : PhoenixFeatureService
         }
 
         return result;
-    }
-
-    private async Task<string> TryFetchScoreAsync(
-        string dramaId,
-        CancellationToken cancellationToken
-    )
-    {
-        Dictionary<string, string> scores = await TryFetchBatchScoresAsync(
-                [dramaId],
-                cancellationToken
-            )
-            .ConfigureAwait(false);
-        return scores.GetValueOrDefault(dramaId, string.Empty);
-    }
-
-    private async Task<Dictionary<string, string>> TryFetchBatchScoresAsync(
-        IReadOnlyList<string> dramaIds,
-        CancellationToken cancellationToken
-    )
-    {
-        Dictionary<string, string> result = [with(StringComparer.Ordinal)];
-        List<string> ids =
-        [
-            .. dramaIds
-                .Select(NormalizeDramaId)
-                .Where(static id => id.Length > 0)
-                .Distinct(StringComparer.Ordinal)
-                .Take(50),
-        ];
-
-        if (ids.Count == 0)
-        {
-            return result;
-        }
-
-        try
-        {
-            string joinedIds = string.Join(",", ids);
-            List<KeyValuePair<string, string>> query =
-            [
-                new("book_id", joinedIds),
-                new("book_ids", joinedIds),
-            ];
-            foreach (string id in ids)
-            {
-                query.Add(new("book_id", id));
-            }
-
-            AppResponse<IReadOnlyList<AppMultiDetailItem>> response = await _appTransport
-                .GetAsync<IReadOnlyList<AppMultiDetailItem>>(
-                    "/reading/bookapi/multi-detail/v1/",
-                    query,
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
-
-            if (response.Data is not null)
-            {
-                foreach (AppMultiDetailItem item in response.Data)
-                {
-                    string id = item.BookId.Trim();
-                    string score = ValueNormalizer.First(item.FinalScoreV2, item.Score);
-                    if (id.Length > 0 && score.Length > 0)
-                    {
-                        result[id] = score;
-                    }
-                }
-            }
-        }
-        catch
-        {
-            // 非核心元数据补齐失败不阻断主流程
-        }
-
-        return result;
-    }
-
-    internal async Task<IReadOnlyList<Drama>> GetBatchDramaDetailsAsync(
-        IEnumerable<string> dramaIds,
-        CancellationToken cancellationToken
-    )
-    {
-        ArgumentNullException.ThrowIfNull(dramaIds);
-        List<string> ids =
-        [
-            .. dramaIds
-                .Select(NormalizeDramaId)
-                .Where(static id => id.Length > 0)
-                .Distinct(StringComparer.Ordinal)
-                .Take(50),
-        ];
-
-        if (ids.Count == 0)
-        {
-            return [];
-        }
-
-        string joinedIds = string.Join(",", ids);
-        List<KeyValuePair<string, string>> query =
-        [
-            new("book_id", joinedIds),
-            new("book_ids", joinedIds),
-        ];
-        foreach (string id in ids)
-        {
-            query.Add(new("book_id", id));
-        }
-
-        AppResponse<IReadOnlyList<AppMultiDetailItem>> response = await _appTransport
-            .GetAsync<IReadOnlyList<AppMultiDetailItem>>(
-                "/reading/bookapi/multi-detail/v1/",
-                query,
-                cancellationToken
-            )
-            .ConfigureAwait(false);
-
-        IReadOnlyList<AppMultiDetailItem> items = response.Data ?? [];
-        return [.. items.Select(MapMultiDetailItem)];
-    }
-
-    private static Drama MapMultiDetailItem(AppMultiDetailItem item)
-    {
-        int episodeCount;
-        if (
-            !int.TryParse(
-                item.DramaChapterNumber,
-                NumberStyles.Integer,
-                CultureInfo.InvariantCulture,
-                out episodeCount
-            )
-            && !int.TryParse(
-                item.ChapterNumber,
-                NumberStyles.Integer,
-                CultureInfo.InvariantCulture,
-                out episodeCount
-            )
-        )
-        {
-            _ = int.TryParse(
-                item.SerialCount,
-                NumberStyles.Integer,
-                CultureInfo.InvariantCulture,
-                out episodeCount
-            );
-        }
-
-        string cover = ValueNormalizer.First(
-            item.ExpandThumbUrl,
-            item.ThumbUrl,
-            item.BookshelfThumbUrl
-        );
-        string desc = ValueNormalizer.First(item.BookAbstractV2, item.Abstract);
-        string score = ValueNormalizer.First(item.FinalScoreV2, item.Score);
-
-        List<string> tags = [];
-        if (!string.IsNullOrWhiteSpace(item.Category))
-        {
-            tags.Add(item.Category.Trim());
-        }
-        if (!string.IsNullOrWhiteSpace(item.Tags))
-        {
-            tags.AddRange(
-                item.Tags.Split(
-                    BookTagSeparators,
-                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
-                )
-            );
-        }
-
-        return new Drama
-        {
-            Id = item.BookId.Trim(),
-            Title = item.BookName.Trim(),
-            Description = desc.Trim(),
-            CoverUrl = cover.Trim(),
-            Category = item.Category.Trim(),
-            Remark = item.SubInfo.Trim(),
-            Score = ValueNormalizer.Score(score),
-            EpisodeCount = Math.Max(0, episodeCount),
-            PlayCount = Math.Max(0, item.ReadCount),
-            Tags = [.. tags.Distinct(StringComparer.Ordinal)],
-            IsAiGenerated = item.AiUsageType > 0 || !string.IsNullOrWhiteSpace(item.AiLogoImageUrl),
-        };
     }
 
     internal async Task<IReadOnlyList<DramaSeason>> GetDramaSeasonsAsync(

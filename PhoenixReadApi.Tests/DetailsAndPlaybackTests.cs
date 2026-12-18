@@ -65,14 +65,14 @@ public sealed class DetailsAndPlaybackTests
         TestDramaScenario scenario = await SharedScenario.GetScenarioAsync(timeout.Token);
 
         // 1. 批量传入单剧集 ID，严格断言返回数量与 ID 对应
-        IReadOnlyList<Drama> dramas = await SharedScenario.Client.GetBatchDramaDetailsAsync(
+        IReadOnlyList<DramaDetails> dramas = await SharedScenario.Client.GetBatchDramaDetailsAsync(
             [scenario.DramaId],
             timeout.Token
         );
         await Assert.That(dramas).IsNotNull();
         await Assert.That(dramas.Count).IsEqualTo(1);
-        await Assert.That(dramas[0].Id).IsEqualTo(scenario.DramaId);
-        await SharedScenario.AssertValidDrama(dramas[0]);
+        await Assert.That(dramas[0].Drama.Id).IsEqualTo(scenario.DramaId);
+        await SharedScenario.AssertValidDrama(dramas[0].Drama);
 
         // 2. 批量传入多个剧集 ID（2 部），严格断言返回数量严格等于 2 且对应
         SearchPage<Drama> search = await SharedScenario.Client.SearchDramasAsync(
@@ -82,21 +82,19 @@ public sealed class DetailsAndPlaybackTests
         string[] multiIds = [.. search.Items.Select(d => d.Id).Where(id => id.Length > 0).Take(2)];
         if (multiIds.Length >= 2)
         {
-            IReadOnlyList<Drama> multiDramas =
+            IReadOnlyList<DramaDetails> multiDramas =
                 await SharedScenario.Client.GetBatchDramaDetailsAsync(multiIds, timeout.Token);
             await Assert.That(multiDramas).IsNotNull();
             await Assert.That(multiDramas.Count).IsEqualTo(multiIds.Length);
             for (int i = 0; i < multiIds.Length; i++)
             {
-                await Assert.That(multiDramas[i].Id).IsEqualTo(multiIds[i]);
+                await Assert.That(multiDramas[i].Drama.Id).IsEqualTo(multiIds[i]);
             }
         }
 
         // 3. 测试空集合输入
-        IReadOnlyList<Drama> emptyResult = await SharedScenario.Client.GetBatchDramaDetailsAsync(
-            [],
-            timeout.Token
-        );
+        IReadOnlyList<DramaDetails> emptyResult =
+            await SharedScenario.Client.GetBatchDramaDetailsAsync([], timeout.Token);
         await Assert.That(emptyResult).IsNotNull();
         await Assert.That(emptyResult.Count).IsEqualTo(0);
     }
