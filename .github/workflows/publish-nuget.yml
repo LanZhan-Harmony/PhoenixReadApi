@@ -14,12 +14,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Cache native libraries
+        id: native-cache
+        uses: actions/cache@v6
+        with:
+          path: PhoenixReadApi/runtimes
+          key: native-runtimes-${{ runner.os }}-zig0.17.1-${{ hashFiles('native/metasec-signer/**') }}
+
       - name: Setup Zig
+        if: steps.native-cache.outputs.cache-hit != 'true'
         uses: mlugg/setup-zig@v2
         with:
           version: "0.17.1"
 
       - name: Build native libraries (metasec-signer)
+        if: steps.native-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: ./native/metasec-signer/scripts/build-all.ps1 -Configuration Release
 
@@ -30,7 +39,7 @@ jobs:
 
       - name: Pack
         shell: pwsh
-        run: dotnet pack PhoenixReadApi/PhoenixReadApi.csproj --configuration Release --output ./nupkgs
+        run: dotnet pack PhoenixReadApi/PhoenixReadApi.csproj --configuration Release -p:GeneratePackageOnBuild=false --output ./nupkgs
 
       - name: NuGet Login (Trusted Publishing)
         id: login
