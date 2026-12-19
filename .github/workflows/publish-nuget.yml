@@ -49,8 +49,16 @@ jobs:
 
       - name: Push to NuGet.org
         shell: pwsh
-        run: >
-          dotnet nuget push ./nupkgs/*.nupkg
-          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
-          --source https://api.nuget.org/v3/index.json
-          --skip-duplicate
+        run: |
+          $packages = Get-ChildItem -Path ./nupkgs -Filter *.nupkg
+          if (-not $packages) {
+            throw "No .nupkg files found in ./nupkgs"
+          }
+          foreach ($pkg in $packages) {
+            Write-Host "Pushing $($pkg.FullName)..."
+            dotnet nuget push $pkg.FullName `
+              --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" `
+              --source https://api.nuget.org/v3/index.json `
+              --skip-duplicate
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
