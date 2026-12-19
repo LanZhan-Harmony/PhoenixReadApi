@@ -17,7 +17,7 @@
 
   <PropertyGroup>
     <PackageId>PhoenixReadApi</PackageId>
-    <Version>0.1.2</Version>
+    <Version>0.1.0</Version>
     <Authors>LanZhan-Harmony</Authors>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/LanZhan-Harmony/PhoenixReadApi</PackageProjectUrl>
@@ -25,7 +25,10 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>phoenix;read;hongguo;short-drama;api;nativeaot;红果;短剧</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <Description>使用 C# 编写的 PhoenixRead 红果免费短剧 API</Description>
+    <Description>红果免费短剧 API。
+
+支持剧库浏览、搜索、分集播放、弹幕、评论、收藏与历史记录等功能。
+兼容 NativeAOT。</Description>
     <PackageReleaseNotes>首个剧库、搜索、播放和弹幕客户端版本。</PackageReleaseNotes>
     <PackageIcon>Icon.png</PackageIcon>
   </PropertyGroup>

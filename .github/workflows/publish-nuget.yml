@@ -1,0 +1,47 @@
+name: Publish NuGet Package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: "0.17.1"
+
+      - name: Build native libraries (metasec-signer)
+        shell: pwsh
+        run: ./native/metasec-signer/scripts/build-all.ps1 -Configuration Release
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Pack
+        shell: pwsh
+        run: dotnet pack PhoenixReadApi/PhoenixReadApi.csproj --configuration Release --output ./nupkgs
+
+      - name: NuGet Login (Trusted Publishing)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: LanZhan
+
+      - name: Push to NuGet.org
+        shell: pwsh
+        run: >
+          dotnet nuget push ./nupkgs/*.nupkg
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
