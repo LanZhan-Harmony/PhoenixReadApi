@@ -187,7 +187,7 @@ internal static partial class SampleSteps
             {
                 reviewResult = await client.SendDramaReviewAsync(
                     reviewDramaId,
-                    5.0,
+                    10,
                     reviewText,
                     cancellationToken
                 );
@@ -208,7 +208,7 @@ internal static partial class SampleSteps
                     );
                     reviewResult = await client.SendDramaReviewAsync(
                         reviewDramaId,
-                        5.0,
+                        10,
                         altReviewText,
                         cancellationToken
                     );

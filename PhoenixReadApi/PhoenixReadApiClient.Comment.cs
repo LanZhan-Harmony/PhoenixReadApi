@@ -17,16 +17,15 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _comment.GetDramaReviewsAsync(dramaId, cursor, count, cancellationToken, sort);
 
-    /// <summary>按 0~5 星评分发送一条剧评。</summary>
+    /// <summary>按 1~10 分制评分发送一条剧评。</summary>
     /// <param name="dramaId">剧集 ID。</param>
-    /// <param name="rating">用户评分，范围为 0.5 到 5.0，必须是 0.5 的倍数。</param>
+    /// <param name="rating">用户评分，10 分制，范围为 1 到 10。</param>
     /// <param name="text">剧评文本，长度为 1 到 4000 个字符。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>已发送的剧评实体。</returns>
-    /// <remarks>红果协议中的 score 会自动按 0.5 星映射为 0 到 9。</remarks>
     public Task<DramaReview> SendDramaReviewAsync(
         string dramaId,
-        double rating,
+        int rating,
         string text,
         CancellationToken cancellationToken = default
     ) => _comment.SendReviewAsync(dramaId, rating, text, cancellationToken);

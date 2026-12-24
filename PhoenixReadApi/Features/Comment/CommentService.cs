@@ -564,39 +564,38 @@ internal sealed class CommentService : PhoenixFeatureService
 
     internal async Task<DramaReview> SendReviewAsync(
         string dramaId,
-        double rating,
+        int rating,
         string text,
         CancellationToken cancellationToken
     )
     {
-        if (rating is < 0.5 or > 5 || Math.Abs(rating * 2 - Math.Round(rating * 2)) > 0.0001)
+        if (rating is < 1 or > 10)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(rating),
-                "剧评分必须是 0.5 到 5 之间的半星倍数。"
+                "剧评分必须是 1 到 10 之间的整数。"
             );
         }
 
         string normalizedText = NormalizeText(text);
-        int score = ScoreFromRating(rating);
         AppCommentAddData? data = await AddCommentAsync(
                 dramaId,
                 dramaId,
                 normalizedText,
                 isEpisode: false,
-                score,
+                rating,
                 offsetMs: 0,
                 cancellationToken
             )
             .ConfigureAwait(false);
-        return MapCreatedReview(data, normalizedText, score);
+        return MapCreatedReview(data, normalizedText, rating);
     }
 
     internal Task<DramaReview> SendReviewAsync(
         string dramaId,
         string text,
         CancellationToken cancellationToken
-    ) => SendReviewAsync(dramaId, 5.0, text, cancellationToken);
+    ) => SendReviewAsync(dramaId, 10, text, cancellationToken);
 
     internal async Task<DanmakuItem> SendDanmakuAsync(
         string dramaId,
@@ -1918,9 +1917,6 @@ internal sealed class CommentService : PhoenixFeatureService
 
         return images;
     }
-
-    private static int ScoreFromRating(double rating) =>
-        (int)Math.Round(rating * 2 - 1, MidpointRounding.AwayFromZero);
 
     private static void ValidateReplyPage(int count, string cursor)
     {

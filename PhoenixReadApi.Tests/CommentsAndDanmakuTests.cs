@@ -224,25 +224,25 @@ public sealed class CommentsAndDanmakuTests
     [Test]
     public async Task TestSendDramaReview_Validation()
     {
-        // 评分范围为 0.5 到 5.0，且必须是 0.5 的倍数
+        // 评分范围为 1 到 10 的整数（10 分制）
         await Assert
             .That(async () =>
             {
-                await SharedScenario.Client.SendDramaReviewAsync("123", rating: 0.0, "评语");
+                await SharedScenario.Client.SendDramaReviewAsync("123", rating: 0, "评语");
             })
             .Throws<ArgumentOutOfRangeException>();
 
         await Assert
             .That(async () =>
             {
-                await SharedScenario.Client.SendDramaReviewAsync("123", rating: 5.5, "评语");
+                await SharedScenario.Client.SendDramaReviewAsync("123", rating: 11, "评语");
             })
             .Throws<ArgumentOutOfRangeException>();
 
         await Assert
             .That(async () =>
             {
-                await SharedScenario.Client.SendDramaReviewAsync("123", rating: 3.2, "评语");
+                await SharedScenario.Client.SendDramaReviewAsync("123", rating: -1, "评语");
             })
             .Throws<ArgumentOutOfRangeException>();
 
@@ -250,7 +250,7 @@ public sealed class CommentsAndDanmakuTests
         await Assert
             .That(async () =>
             {
-                await SharedScenario.Client.SendDramaReviewAsync("123", rating: 4.5, "");
+                await SharedScenario.Client.SendDramaReviewAsync("123", rating: 9, "");
             })
             .Throws<ArgumentException>();
     }
@@ -377,7 +377,7 @@ public sealed class CommentsAndDanmakuTests
 
         DramaReview review = await authClient.SendDramaReviewAsync(
             scenario.DramaId,
-            5.0,
+            10,
             reviewText,
             timeout.Token
         );
