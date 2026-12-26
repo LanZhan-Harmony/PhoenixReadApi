@@ -1,180 +1,13 @@
 using System.Net;
 using System.Text;
-using PhoenixReadApi.Tests.Common;
 
 namespace PhoenixReadApi.Tests;
 
-/// <summary>
-/// 发现页 (GetDiscoverPageAsync) 协议解析、字段映射、游标续传与性能优化的确定性测试。
-/// </summary>
+/// <summary>独立 Discover 领域各发现频道协议解析、模块过滤、游标续传与参数校验单元测试。</summary>
 public sealed class DiscoverTests
 {
     [Test]
-    public async Task TestDiscoverPage_MapsNestedVideoDetailAndDirectCellDetail_WithoutEagerChangeRequest()
-    {
-        const string tabJson = """
-            {
-              "code": "0",
-              "message": "success",
-              "data": {
-                "tab_item": [
-                  {
-                    "tab_type": 16,
-                    "title": "推荐",
-                    "session_id": "session-rec-1",
-                    "client_template": "7",
-                    "cell_data": [
-                      {
-                        "cell_id_str": "7294257141911650341",
-                        "show_type": 407,
-                        "cell_name": "猜你喜欢",
-                        "cell_data": [
-                          {
-                            "show_type": 407,
-                            "video_detail": {
-                              "series_title": "合集外层标题",
-                              "video_detail_list": [
-                                {
-                                  "series_id": 7709153171259542553,
-                                  "series_id_str": "7709153171259542553",
-                                  "series_title": "重生高三，请停止你的魅力输出",
-                                  "series_intro": "高三逆袭故事简介",
-                                  "series_cover": "https://example.com/cover1.jpg",
-                                  "episode_cnt": 150,
-                                  "episode_right_text": "共150集",
-                                  "series_play_cnt": 1381055,
-                                  "followed_cnt": 577833,
-                                  "series_status": 1,
-                                  "status": 1,
-                                  "is_multi_season": true,
-                                  "related_album_id": 7710935414118304830,
-                                  "category_schema": "[{\"name\":\"成长\"},{\"name\":\"重生逆袭\"}]",
-                                  "rec_tags": [
-                                    { "content": "1345万热搜", "rec_type": 9 }
-                                  ]
-                                }
-                              ]
-                            }
-                          },
-                          {
-                            "show_type": 407,
-                            "video_data": [
-                              {
-                                "vid": "",
-                                "cover": "",
-                                "duration": 0,
-                                "series_id": "7704577081954274328",
-                                "create_time": "1793861641",
-                                "season_index": 3,
-                                "rec_tags": [
-                                  { "content": "臻果月榜 No.2", "rec_type": 9 },
-                                  { "content": "398万热搜", "rec_type": 9 }
-                                ],
-                                "video_detail": {
-                                  "series_id": 7704577081954274328,
-                                  "series_id_str": "7704577081954274328",
-                                  "series_title": "母凭子贵后被皇家宠上天3",
-                                  "series_intro": "古装甜宠剧情简介",
-                                  "series_cover": "https://example.com/cover2.jpg",
-                                  "episode_cnt": 71,
-                                  "episode_right_text": "共71集",
-                                  "series_play_cnt": 31807046,
-                                  "followed_cnt": 846808,
-                                  "series_status": 1,
-                                  "status": 1,
-                                  "is_multi_season": true,
-                                  "related_album_id": 7634062057746254873,
-                                  "category_schema": "[{\"name\":\"爱情\"},{\"name\":\"古风爱情\"}]",
-                                  "abstract_tags": [
-                                    { "content": "甜宠", "data_type": 3 }
-                                  ],
-                                  "secondary_infos": [
-                                    { "content": "9.3分", "data_type": 4 },
-                                    { "content": "第3季", "data_type": 43 },
-                                    { "content": "打脸反派", "data_type": 3 }
-                                  ],
-                                  "celebrities": [
-                                    {
-                                      "celebrity_id": "7521654909997962558",
-                                      "nickname": "陈杨婷丹",
-                                      "role_name": "黛蜜梨",
-                                      "avatar": "https://example.com/avatar1.jpg"
-                                    }
-                                  ]
-                                }
-                              }
-                            ]
-                          },
-                          {
-                            "show_type": 407,
-                            "video_data": [
-                              {
-                                "series_id": "7705454801290546200",
-                                "video_detail": {
-                                  "series_id": 7705454801290546200,
-                                  "series_title": "单季剧集测试",
-                                  "series_cover": "https://example.com/cover3.jpg",
-                                  "episode_cnt": 80,
-                                  "related_album_id": 0,
-                                  "is_multi_season": false
-                                }
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-            """;
-
-        RecordingHandler handler = new(uri =>
-            uri.AbsolutePath.Contains("/reading/bookapi/bookmall/tab/v", StringComparison.Ordinal)
-                ? tabJson
-                : throw new InvalidOperationException($"Unexpected request: {uri}")
-        );
-
-        using HttpClient httpClient = new(handler);
-        using PhoenixReadApiClient client = new(httpClient);
-
-        DiscoverPage page = await client.GetDiscoverPageAsync(DiscoverChannel.Comprehensive);
-
-        await Assert.That(handler.Requests.Count).IsEqualTo(1);
-        await Assert.That(page.HasMore).IsTrue();
-        await Assert.That(string.IsNullOrWhiteSpace(page.Cursor)).IsFalse();
-        await Assert.That(page.Items.Count).IsEqualTo(3);
-
-        Drama first = (page.Items[0].Value as Drama)!;
-        await SharedScenario.AssertValidDrama(first);
-        await Assert.That(first.Id).IsEqualTo("7709153171259542553");
-        await Assert.That(first.Title).IsEqualTo("重生高三，请停止你的魅力输出");
-        await Assert.That(first.Description).IsEqualTo("高三逆袭故事简介");
-        await Assert.That(first.CoverUrl).IsEqualTo("https://example.com/cover1.jpg");
-        await Assert.That(first.EpisodeCount).IsEqualTo(150);
-        await Assert.That(first.Remark).IsEqualTo("共150集");
-        await Assert.That(first.PlayCount).IsEqualTo(1381055);
-        await Assert.That(first.FavoriteCount).IsEqualTo(577833);
-        await Assert.That(first.Heat).IsEqualTo(13_450_000);
-        await Assert.That(first.Status).IsEqualTo(ReleaseStatus.Completed);
-
-        Drama second = (page.Items[1].Value as Drama)!;
-        await SharedScenario.AssertValidDrama(second);
-        await Assert.That(second.Score).IsEqualTo(9.3);
-        await Assert.That(second.Heat).IsEqualTo(3_980_000);
-        await Assert.That(second.OnlineDate).IsEqualTo("2026-11-05");
-        await Assert.That(second.Credits.Count).IsEqualTo(1);
-        await Assert.That(second.Credits[0].User.Name).IsEqualTo("陈杨婷丹");
-        await Assert.That(second.Tags.Contains("甜宠")).IsTrue();
-        await Assert.That(second.Tags.Contains("打脸反派")).IsTrue();
-
-        Drama third = (page.Items[2].Value as Drama)!;
-        await SharedScenario.AssertValidDrama(third);
-    }
-
-    [Test]
-    public async Task TestDiscoverPage_ExploreMapsFlatFieldsAndCursorUsesCellNextOffset()
+    public async Task ComprehensiveSubTypeSkipsInitialItemsAndContinuesWithSelectedItems()
     {
         const string tabJson = """
             {
@@ -183,157 +16,20 @@ public sealed class DiscoverTests
                 "tab_item": [
                   {
                     "tab_type": 8,
-                    "title": "找剧",
-                    "session_id": "session-exp-1",
+                    "session_id": "sess_comp",
                     "client_template": "12",
-                    "next_offset": 1,
                     "cell_data": [
                       {
-                        "cell_id_str": "6952850996422770718",
+                        "cell_id_str": "cell_comp",
                         "show_type": 506,
-                        "next_offset": 6,
+                        "next_offset": 0,
                         "cell_data": [
                           {
-                            "show_type": 507,
                             "video_data": [
-                              {
-                                "series_id": "7671966197985856536",
-                                "title": "持械入宋：第一季",
-                                "video_desc": "宋末年故事",
-                                "cover": "https://example.com/explore1.jpg",
-                                "play_cnt": 22694041,
-                                "rec_text": "5669万热度",
-                                "score": "8.2",
-                                "episode_cnt": 100,
-                                "sub_title_list": [
-                                  { "content": "古装", "data_type": 3 },
-                                  { "content": "穿越", "data_type": 3 }
-                                ],
-                                "tag_info": { "text": "爆剧" }
-                              }
+                              { "series_id_str": "1001", "series_title": "不应返回的默认剧" }
                             ]
                           }
                         ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-            """;
-
-        const string changeJson = """
-            {
-              "code": "0",
-              "data": {
-                "has_more": true,
-                "next_offset": 12,
-                "session_id": "session-exp-2",
-                "cell_view": {
-                  "cell_data": [
-                    {
-                      "show_type": 507,
-                      "video_data": [
-                        {
-                          "series_id": "7668301750553545752",
-                          "title": "我本神明",
-                          "video_desc": "都市玄幻",
-                          "cover": "https://example.com/explore2.jpg",
-                          "play_cnt": 986048,
-                          "rec_text": "4425万热度",
-                          "score": "8.1",
-                          "episode_cnt": 70,
-                          "tag_info": { "text": "预约上新" }
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }
-            }
-            """;
-
-        RecordingHandler handler = new(uri =>
-        {
-            if (
-                uri.AbsolutePath.Contains(
-                    "/reading/bookapi/bookmall/tab/v",
-                    StringComparison.Ordinal
-                )
-            )
-            {
-                return tabJson;
-            }
-            if (
-                uri.AbsolutePath.Contains(
-                    "/reading/bookapi/bookmall/cell/change/v",
-                    StringComparison.Ordinal
-                )
-            )
-            {
-                return changeJson;
-            }
-            if (uri.AbsolutePath.Contains("/service/2/device_register/", StringComparison.Ordinal))
-            {
-                return "{\"device_id\":1589262967141403,\"install_id\":2380912043756905}";
-            }
-            return "{}";
-        });
-
-        using HttpClient httpClient = new(handler);
-        using PhoenixReadApiClient client = new(
-            httpClient,
-            new PhoenixReadApiOptions
-            {
-                DeviceId = "1589262967141403",
-                InstallId = "2380912043756905",
-            }
-        );
-
-        DiscoverPage page1 = await client.GetDiscoverPageAsync(DiscoverChannel.Comprehensive);
-        await Assert.That(handler.Requests.Count).IsEqualTo(1);
-        await Assert.That(page1.Items.Count).IsEqualTo(1);
-        Drama page1Drama = (page1.Items[0].Value as Drama)!;
-        await Assert.That(page1Drama.Heat).IsEqualTo(56_690_000);
-        await Assert.That(page1Drama.Score).IsEqualTo(8.2);
-        await Assert.That(page1Drama.Tags.Contains("古装")).IsTrue();
-
-        DiscoverPage page2 = await client.GetDiscoverPageAsync(
-            DiscoverChannel.Comprehensive,
-            cursor: page1.Cursor
-        );
-        string? changeRequestQuery = handler
-            .Requests.Last(r =>
-                r.AbsolutePath.Contains("/bookmall/cell/change/v", StringComparison.Ordinal)
-            )
-            .Query;
-        await Assert
-            .That(changeRequestQuery.Contains("offset=6", StringComparison.Ordinal))
-            .IsTrue();
-        await Assert.That(page2.Items.Count).IsEqualTo(1);
-        Drama page2Drama = (page2.Items[0].Value as Drama)!;
-        await Assert.That(page2Drama.Id).IsEqualTo("7668301750553545752");
-        await Assert.That(page2Drama.Status).IsEqualTo(ReleaseStatus.Upcoming);
-    }
-
-    [Test]
-    public async Task TestDiscoverPage_FallsBackToCellChangeWhenTabHasNoItems_AndMapsNovels()
-    {
-        const string emptyTabJson = """
-            {
-              "code": "0",
-              "data": {
-                "tab_item": [
-                  {
-                    "tab_type": 2,
-                    "title": "小说",
-                    "session_id": "session-novel-1",
-                    "client_template": "0",
-                    "cell_data": [
-                      {
-                        "cell_id_str": "7098235271900037133",
-                        "show_type": 355,
-                        "cell_data": []
                       }
                     ]
                   }
@@ -348,129 +44,12 @@ public sealed class DiscoverTests
               "data": {
                 "has_more": true,
                 "next_offset": 20,
-                "session_id": "session-novel-2",
+                "session_id": "sess_comp_2",
                 "cell_view": {
-                  "book_data": [
-                    {
-                      "book_id": "7297873858458029107",
-                      "book_name": "测试小说",
-                      "book_short_name": "测小",
-                      "author": "测试作者",
-                      "abstract": "小说简介",
-                      "thumb_url": "https://example.com/novel.jpg",
-                      "serial_count": 738,
-                      "read_count": 31506,
-                      "creation_status": "0",
-                      "tags": "宫斗宅斗,重生",
-                      "category_schema": "[{\"name\":\"古代言情\"}]"
-                    }
+                  "video_data": [
+                    { "series_id_str": "2001", "series_title": "漫剧A", "ai_usage_type": 1 }
                   ]
                 }
-              }
-            }
-            """;
-
-        RecordingHandler handler = new(uri =>
-        {
-            if (
-                uri.AbsolutePath.Contains(
-                    "/reading/bookapi/bookmall/tab/v",
-                    StringComparison.Ordinal
-                )
-            )
-            {
-                return emptyTabJson;
-            }
-            if (
-                uri.AbsolutePath.Contains(
-                    "/reading/bookapi/bookmall/cell/change/v",
-                    StringComparison.Ordinal
-                )
-            )
-            {
-                return changeJson;
-            }
-            return "{}";
-        });
-
-        using HttpClient httpClient = new(handler);
-        using PhoenixReadApiClient client = new(httpClient);
-
-        DiscoverPage page = await client.GetDiscoverPageAsync(DiscoverChannel.Novel);
-
-        await Assert.That(page.Items.Count).IsEqualTo(1);
-        Novel novel = (page.Items[0].Value as Novel)!;
-        await Assert.That(novel.Id).IsEqualTo("7297873858458029107");
-        await Assert.That(novel.ShortTitle).IsEqualTo("测小");
-        await Assert.That(novel.Status).IsEqualTo(ReleaseStatus.Completed);
-        await Assert.That(novel.StatusText).IsEqualTo("已完结");
-        await Assert.That(novel.Tags.Contains("宫斗宅斗")).IsTrue();
-        await Assert.That(novel.Tags.Contains("古代言情")).IsTrue();
-        await Assert.That(page.HasMore).IsTrue();
-        await Assert.That(string.IsNullOrWhiteSpace(page.Cursor)).IsFalse();
-    }
-
-    [Test]
-    public async Task TestDiscoverPage_ComprehensiveSubTypeAndCommunityItems()
-    {
-        const string tabJson = """
-            {
-              "code": "0",
-              "message": "success",
-              "data": {
-                "tab_item": [
-                  {
-                    "tab_type": 8,
-                    "session_id": "session-comp-1",
-                    "has_more": true,
-                    "next_offset": 1,
-                    "cell_data": [
-                      {
-                        "cell_id_str": "6952850996422770718",
-                        "cell_name": "cell_a",
-                        "next_offset": 4,
-                        "video_data": [
-                          {
-                            "series_id": "7700000000000000001",
-                            "title": "漫剧测试",
-                            "cover": "https://example.com/motion.jpg",
-                            "ai_usage_type": 1
-                          }
-                        ],
-                        "post_data": [
-                          {
-                            "post_id": "7700000000000000002",
-                            "title": "社区讨论帖",
-                            "content": "讨论正文",
-                            "digg_count": 12
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-            """;
-
-        const string changeJson = """
-            {
-              "code": "0",
-              "message": "success",
-              "data": {
-                "has_more": false,
-                "next_offset": 8,
-                "cell_data": [
-                  {
-                    "video_data": [
-                      {
-                        "series_id": "7700000000000000003",
-                        "title": "漫剧续页",
-                        "cover": "https://example.com/motion2.jpg"
-                      }
-                    ]
-                  }
-                ]
               }
             }
             """;
@@ -483,66 +62,69 @@ public sealed class DiscoverTests
         using HttpClient httpClient = new(handler);
         using PhoenixReadApiClient client = new(httpClient);
 
-        DiscoverPage page = await client.GetDiscoverPageAsync(
-            DiscoverChannel.Comprehensive,
-            subType: DramaType.MotionComic
-        );
-
-        string query = handler.Requests[0].Query;
-        await Assert
-            .That(query.Contains("selected_items=motion_comic", StringComparison.Ordinal))
-            .IsTrue();
-        await Assert.That(page.Items.Count).IsEqualTo(2);
+        DiscoverPage<ComprehensiveDiscoverItem> page =
+            await client.GetComprehensiveDiscoverPageAsync(DramaType.MotionComic);
+        await Assert.That(page.Items.Count).IsEqualTo(1);
         await Assert.That(page.Items[0].Value is Drama).IsTrue();
+        await Assert.That(((Drama)page.Items[0].Value!).Title).IsEqualTo("漫剧A");
         await Assert.That(((Drama)page.Items[0].Value!).IsAiGenerated).IsTrue();
-        await Assert.That(page.Items[1].Value is Post).IsTrue();
-        await Assert.That(((Post)page.Items[1].Value!).Title).IsEqualTo("社区讨论帖");
-
-        DiscoverPage page2 = await client.GetDiscoverPageAsync(
-            DiscoverChannel.Comprehensive,
-            subType: DramaType.MotionComic,
-            cursor: page.Cursor
-        );
-        string changeQuery = handler.Requests[1].Query;
         await Assert
-            .That(changeQuery.Contains("selected_items=motion_comic", StringComparison.Ordinal))
+            .That(
+                handler
+                    .Requests[0]
+                    .Query.Contains("selected_items=motion_comic", StringComparison.Ordinal)
+            )
             .IsTrue();
-        await Assert.That(page2.Items.Count).IsGreaterThanOrEqualTo(1);
+        await Assert
+            .That(
+                handler
+                    .Requests[1]
+                    .Query.Contains("selected_items=motion_comic", StringComparison.Ordinal)
+            )
+            .IsTrue();
+        await Assert.That(page.HasMore).IsTrue();
+
+        DiscoverPage<ComprehensiveDiscoverItem> page2 =
+            await client.GetComprehensiveDiscoverPageAsync(DramaType.MotionComic, page.Cursor);
+        await Assert.That(page2.Items.Count).IsEqualTo(1);
+        await Assert
+            .That(handler.Requests[2].Query.Contains("offset=20", StringComparison.Ordinal))
+            .IsTrue();
     }
 
     [Test]
-    public async Task TestDiscoverPage_LiveDramaUsesBottomTabZeroAndThrowsWhenSubTypeProvided()
+    public async Task CommunityReturnsOnlyPostsAndShortVideosAndPropagatesFilterIds()
     {
         const string tabJson = """
             {
               "code": "0",
               "data": {
                 "tab_item": [
-                  { "tab_type": 8, "title": "找剧", "cell_data": [] },
                   {
-                    "tab_type": 38,
-                    "title": "真人剧",
-                    "session_id": "2026120722185130E5DA5D9897A0936BCF",
+                    "tab_type": 21,
+                    "session_id": "sess_comm",
                     "client_template": "12",
-                    "has_more": false,
                     "cell_data": [
                       {
-                        "cell_id_str": "7641597426175836222",
-                        "show_type": 506,
-                        "next_offset": 6,
+                        "cell_id_str": "7382539540172390462",
+                        "show_type": 338,
                         "cell_data": [
                           {
-                            "show_type": 507,
-                            "video_data": [
-                              {
-                                "series_id": "7395103835070401560",
-                                "title": "攻略三年半，系统说我搞错对象",
-                                "cover": "https://example.com/live1.jpg",
-                                "play_cnt": 17464,
-                                "score": "8.2",
-                                "episode_cnt": 102
-                              }
+                            "show_type": 504,
+                            "cell_name": "剧单广场",
+                            "post_data": [
+                              { "post_id": "9001", "title": "帖子A" }
                             ]
+                          },
+                          {
+                            "show_type": 504,
+                            "cell_name": "PUGC视频",
+                            "video_detail": {
+                              "video_list": [
+                                { "series_id": "9002", "series_title": "短视频A", "content_type": 1001 },
+                                { "series_id": "9003", "series_title": "非短视频应过滤", "content_type": 1 }
+                              ]
+                            }
                           }
                         ]
                       }
@@ -557,19 +139,13 @@ public sealed class DiscoverTests
             {
               "code": "0",
               "data": {
-                "has_more": true,
-                "next_offset": 12,
-                "session_id": "2026120722185130E5DA5D9897A0936BCF",
+                "has_more": false,
+                "next_offset": 10,
                 "cell_view": {
                   "cell_data": [
                     {
-                      "show_type": 507,
-                      "video_data": [
-                        {
-                          "series_id": "7395103835070401561",
-                          "title": "真人剧第二页",
-                          "cover": "https://example.com/live2.jpg"
-                        }
+                      "post_data": [
+                        { "post_id": "9004", "title": "帖子B" }
                       ]
                     }
                   ]
@@ -586,32 +162,369 @@ public sealed class DiscoverTests
         using HttpClient httpClient = new(handler);
         using PhoenixReadApiClient client = new(httpClient);
 
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            client.GetDiscoverPageAsync(DiscoverChannel.LiveDrama, subType: DramaType.AiDrama)
-        );
-
-        DiscoverPage page1 = await client.GetDiscoverPageAsync(DiscoverChannel.LiveDrama);
-        string firstQuery = handler.Requests[0].Query;
-        await Assert.That(firstQuery.Contains("tab_type=38", StringComparison.Ordinal)).IsTrue();
-        await Assert
-            .That(firstQuery.Contains("bottom_tab_type=0", StringComparison.Ordinal))
-            .IsTrue();
-        await Assert
-            .That(firstQuery.Contains("client_req_type=4", StringComparison.Ordinal))
-            .IsTrue();
-        await Assert
-            .That(firstQuery.Contains("client_template=12", StringComparison.Ordinal))
-            .IsTrue();
-        await Assert.That(page1.Items.Count).IsEqualTo(1);
+        DiscoverPage<CommunityDiscoverItem> page1 = await client.GetCommunityDiscoverPageAsync();
+        await Assert.That(page1.Items.Count).IsEqualTo(2);
+        await Assert.That(page1.Items[0].Value is Post).IsTrue();
+        await Assert.That(page1.Items[1].Value is ShortVideo).IsTrue();
         await Assert.That(page1.HasMore).IsTrue();
-        await Assert.That(((Drama)page1.Items[0].Value!).Id).IsEqualTo("7395103835070401560");
 
-        DiscoverPage page2 = await client.GetDiscoverPageAsync(
-            DiscoverChannel.LiveDrama,
-            cursor: page1.Cursor
+        DiscoverPage<CommunityDiscoverItem> page2 = await client.GetCommunityDiscoverPageAsync(
+            page1.Cursor
         );
         await Assert.That(page2.Items.Count).IsEqualTo(1);
-        await Assert.That(((Drama)page2.Items[0].Value!).Id).IsEqualTo("7395103835070401561");
+        string changeQuery = handler.Requests[1].Query;
+        await Assert.That(changeQuery.Contains("offset=2", StringComparison.Ordinal)).IsTrue();
+        await Assert
+            .That(
+                changeQuery.Contains("filter_ids=9001%2C9002", StringComparison.Ordinal)
+                    || changeQuery.Contains("filter_ids=9001,9002", StringComparison.Ordinal)
+            )
+            .IsTrue();
+    }
+
+    [Test]
+    public async Task NovelClassicAndKnowledgeFilterOutRankingsAndAnchorGuessYouLike()
+    {
+        const string novelTabJson = """
+            {
+              "code": "0",
+              "data": {
+                "tab_item": [
+                  {
+                    "tab_type": 2,
+                    "session_id": "sess_novel",
+                    "client_template": "0",
+                    "cell_data": [
+                      {
+                        "cell_id_str": "rank_cell",
+                        "show_type": 355,
+                        "book_data": [{ "book_id": "1", "book_name": "榜单书应过滤" }]
+                      },
+                      {
+                        "cell_id_str": "guess_cell",
+                        "show_type": 125,
+                        "book_data": [
+                          { "book_id": "2", "book_name": "猜你喜欢书A" },
+                          { "book_id": "3", "book_name": "猜你喜欢书B" }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+
+        const string classicTabJson = """
+            {
+              "code": "0",
+              "data": {
+                "tab_item": [
+                  {
+                    "tab_type": 11,
+                    "session_id": "sess_classic",
+                    "client_template": "0",
+                    "cell_data": [
+                      {
+                        "cell_id_str": "classic_rank",
+                        "show_type": 169,
+                        "book_data": [{ "book_id": "10", "book_name": "推荐榜应过滤" }]
+                      },
+                      {
+                        "cell_id_str": "classic_tags",
+                        "show_type": 146,
+                        "book_data": []
+                      },
+                      {
+                        "cell_id_str": "classic_guess",
+                        "show_type": 192,
+                        "cell_data": [
+                          {
+                            "show_type": 125,
+                            "book_data": [{ "book_id": "11", "book_name": "我与地坛" }]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+
+        const string changeJson = """
+            {
+              "code": "0",
+              "data": {
+                "has_more": true,
+                "next_offset": 12,
+                "cell_view": {
+                  "book_data": [{ "book_id": "4", "book_name": "下一页小说" }]
+                }
+              }
+            }
+            """;
+
+        using RecordingHandler handler = new(uri =>
+        {
+            if (uri.AbsolutePath.Contains("/bookmall/cell/change/v", StringComparison.Ordinal))
+            {
+                return changeJson;
+            }
+            return uri.Query.Contains("tab_type=11", StringComparison.Ordinal)
+                ? classicTabJson
+                : novelTabJson;
+        });
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        DiscoverPage<Novel> novel1 = await client.GetNovelDiscoverPageAsync();
+        await Assert.That(novel1.Items.Count).IsEqualTo(2);
+        await Assert.That(novel1.Items[0].Title).IsEqualTo("猜你喜欢书A");
+        await Assert
+            .That(handler.Requests[0].Query.Contains("client_template=0", StringComparison.Ordinal))
+            .IsTrue();
+
+        DiscoverPage<Novel> novel2 = await client.GetNovelDiscoverPageAsync(novel1.Cursor);
+        await Assert.That(novel2.Items.Count).IsEqualTo(1);
+        await Assert
+            .That(
+                handler.Requests[1].Query.Contains("cell_id=guess_cell", StringComparison.Ordinal)
+            )
+            .IsTrue();
+        await Assert
+            .That(handler.Requests[1].Query.Contains("offset=2", StringComparison.Ordinal))
+            .IsTrue();
+
+        DiscoverPage<Novel> classic1 = await client.GetClassicDiscoverPageAsync();
+        await Assert.That(classic1.Items.Count).IsEqualTo(1);
+        await Assert.That(classic1.Items[0].Title).IsEqualTo("我与地坛");
+
+        await client.GetClassicDiscoverPageAsync(classic1.Cursor);
+        await Assert
+            .That(
+                handler
+                    .Requests[3]
+                    .Query.Contains("cell_id=classic_guess", StringComparison.Ordinal)
+            )
+            .IsTrue();
+        await Assert
+            .That(handler.Requests[3].Query.Contains("offset=1", StringComparison.Ordinal))
+            .IsTrue();
+    }
+
+    [Test]
+    public async Task ComicExtractsOnlyHotRecommendationsAndUsesV1ForOtherCategories()
+    {
+        const string tabJson = """
+            {
+              "code": "0",
+              "data": {
+                "tab_item": [
+                  {
+                    "tab_type": 9,
+                    "session_id": "sess_comic",
+                    "client_template": "4",
+                    "cell_data": [
+                      {
+                        "cell_id_str": "rank_comic",
+                        "show_type": 319,
+                        "book_data": [{ "book_id": "100", "book_name": "排行榜漫画应过滤" }]
+                      },
+                      {
+                        "cell_id_str": "7028545632419708936",
+                        "show_type": 188,
+                        "cell_name": "热门推荐",
+                        "cell_url": "dragon8662://lynxview?fallbackUrl=https%3A%2F%2Freading.snssdk.com%2Fpage%3Fplan_id%253D7301139578562281523%2526tab_type%253D9",
+                        "picture_data": [
+                          {
+                            "title": "都市",
+                            "category_id": 1,
+                            "book_List": [
+                              { "book_id": "201", "book_name": "都市漫画A" },
+                              { "book_id": "202", "book_name": "都市漫画B" }
+                            ]
+                          },
+                          {
+                            "title": "古代言情",
+                            "category_id": 5,
+                            "book_List": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+
+        const string changeV1Json = """
+            {
+              "code": "0",
+              "data": {
+                "has_more": true,
+                "next_offset": 24,
+                "cell_view": {
+                  "picture_data": [
+                    {
+                      "title": "古代言情",
+                      "category_id": 5,
+                      "book_List": [{ "book_id": "301", "book_name": "古言漫画A" }]
+                    }
+                  ]
+                }
+              }
+            }
+            """;
+
+        using RecordingHandler handler = new(uri =>
+            uri.AbsolutePath.Contains("/bookmall/cell/change/v1/", StringComparison.Ordinal)
+                ? changeV1Json
+                : tabJson
+        );
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        DiscoverPage<Comic> urban = await client.GetComicDiscoverPageAsync(ComicHotCategory.Urban);
+        await Assert.That(urban.Items.Count).IsEqualTo(2);
+        await Assert.That(urban.Items[0].Title).IsEqualTo("都市漫画A");
+
+        DiscoverPage<Comic> ancient = await client.GetComicDiscoverPageAsync(
+            ComicHotCategory.AncientRomance
+        );
+        await Assert.That(ancient.Items.Count).IsEqualTo(1);
+        await Assert.That(ancient.Items[0].Title).IsEqualTo("古言漫画A");
+        // 第二次切换分类应命中缓存，不再请求 tab/v
+        await Assert.That(handler.Requests.Count).IsEqualTo(2);
+        string v1Query = handler.Requests[1].Query;
+        await Assert.That(v1Query.Contains("category_id=5", StringComparison.Ordinal)).IsTrue();
+        await Assert
+            .That(v1Query.Contains("plan_id=7301139578562281523", StringComparison.Ordinal))
+            .IsTrue();
+        await Assert
+            .That(v1Query.Contains("cell_id=7028545632419708936", StringComparison.Ordinal))
+            .IsTrue();
+    }
+
+    [Test]
+    public async Task MovieAndAudioVisualAnchorCorrectCellAndOffset()
+    {
+        const string movieTabJson = """
+            {
+              "code": "0",
+              "data": {
+                "tab_item": [
+                  {
+                    "tab_type": 14,
+                    "session_id": "sess_movie",
+                    "client_template": "2",
+                    "cell_data": [
+                      {
+                        "cell_id_str": "movie_featured",
+                        "show_type": 422,
+                        "video_data": [{ "series_id": "1", "title": "精选电影", "content_type": 5 }]
+                      },
+                      {
+                        "cell_id_str": "movie_rec",
+                        "show_type": 400,
+                        "cell_data": [
+                          { "video_data": [{ "series_id": "2", "title": "电影A", "content_type": 5 }] },
+                          { "video_data": [{ "series_id": "3", "title": "电影B", "content_type": 5 }] }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+
+        const string avTabJson = """
+            {
+              "code": "0",
+              "data": {
+                "tab_item": [
+                  {
+                    "tab_type": 19,
+                    "session_id": "sess_av",
+                    "client_template": "2",
+                    "cell_data": [
+                      { "cell_id_str": "banner", "show_type": 100 },
+                      {
+                        "cell_id_str": "sec_1",
+                        "show_type": 401,
+                        "cell_data": [
+                          { "show_type": 510 },
+                          { "show_type": 402, "video_data": [{ "series_id": "10", "title": "剧1" }] }
+                        ]
+                      },
+                      {
+                        "cell_id_str": "sec_guoguo",
+                        "show_type": 401,
+                        "cell_data": [
+                          { "show_type": 510 },
+                          { "show_type": 402, "video_data": [{ "series_id": "11", "title": "果果1" }] },
+                          { "show_type": 402, "video_data": [{ "series_id": "12", "title": "果果2" }] }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+
+        const string changeJson = """
+            { "code": "0", "data": { "has_more": false, "next_offset": 10, "cell_view": { "cell_data": [] } } }
+            """;
+
+        using RecordingHandler handler = new(uri =>
+        {
+            if (uri.AbsolutePath.Contains("/bookmall/cell/change/v", StringComparison.Ordinal))
+            {
+                return changeJson;
+            }
+            return uri.Query.Contains("tab_type=19", StringComparison.Ordinal)
+                ? avTabJson
+                : movieTabJson;
+        });
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        DiscoverPage<Drama> movie = await client.GetMovieDiscoverPageAsync();
+        await Assert.That(movie.Items.Count).IsEqualTo(3);
+        await client.GetMovieDiscoverPageAsync(movie.Cursor);
+        await Assert
+            .That(handler.Requests[1].Query.Contains("cell_id=movie_rec", StringComparison.Ordinal))
+            .IsTrue();
+        await Assert
+            .That(handler.Requests[1].Query.Contains("offset=2", StringComparison.Ordinal))
+            .IsTrue();
+
+        DiscoverPage<Drama> av = await client.GetAudioVisualDiscoverPageAsync();
+        await Assert.That(av.Items.Count).IsEqualTo(3);
+        await client.GetAudioVisualDiscoverPageAsync(av.Cursor);
+        await Assert
+            .That(
+                handler.Requests[3].Query.Contains("cell_id=sec_guoguo", StringComparison.Ordinal)
+            )
+            .IsTrue();
+        await Assert
+            .That(handler.Requests[3].Query.Contains("offset=2", StringComparison.Ordinal))
+            .IsTrue();
+    }
+
+    [Test]
+    public async Task InvalidComicCategoryThrowsArgumentOutOfRangeException()
+    {
+        using RecordingHandler handler = new(_ => """{"code":"0","data":{}}""");
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () =>
+            await client.GetComicDiscoverPageAsync((ComicHotCategory)99999)
+        );
     }
 
     private sealed class RecordingHandler(Func<Uri, string> responder) : HttpMessageHandler
@@ -624,13 +537,30 @@ public sealed class DiscoverTests
         )
         {
             Uri uri = request.RequestUri!;
-            Requests.Add(uri);
-            string json = responder(uri);
-            HttpResponseMessage response = new(HttpStatusCode.OK)
+            if (uri.AbsolutePath.StartsWith("/reading/bookapi/bookmall/", StringComparison.Ordinal))
             {
-                Content = new StringContent(json, Encoding.UTF8, "application/json"),
-            };
-            return Task.FromResult(response);
+                Requests.Add(uri);
+            }
+            else
+            {
+                return Task.FromResult(
+                    new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        Content = new StringContent(
+                            """{"device_id":1234567890,"install_id":9876543210}""",
+                            Encoding.UTF8,
+                            "application/json"
+                        ),
+                    }
+                );
+            }
+
+            return Task.FromResult(
+                new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(responder(uri), Encoding.UTF8, "application/json"),
+                }
+            );
         }
     }
 }

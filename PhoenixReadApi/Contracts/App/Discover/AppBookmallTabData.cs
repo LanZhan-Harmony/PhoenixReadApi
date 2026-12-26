@@ -3,7 +3,7 @@ using PhoenixReadApi.Internal.Contracts.App.Search;
 using PhoenixReadApi.Internal.Contracts.Shared.Drama;
 using PhoenixReadApi.Internal.Serialization;
 
-namespace PhoenixReadApi.Internal.Contracts.App.Catalog;
+namespace PhoenixReadApi.Internal.Contracts.App.Discover;
 
 /// <summary>首页频道发现流 Tab 响应模型。</summary>
 internal sealed class AppBookmallTabResponse
@@ -73,6 +73,10 @@ internal sealed class AppBookmallCellDto
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string CellName { get; init; } = string.Empty;
 
+    [JsonPropertyName("cell_url")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string CellUrl { get; init; } = string.Empty;
+
     [JsonPropertyName("next_offset")]
     [JsonConverter(typeof(FlexibleIntConverter))]
     public int NextOffset { get; init; }
@@ -93,6 +97,9 @@ internal sealed class AppBookmallCellDto
 
     [JsonPropertyName("post_data")]
     public IReadOnlyList<AppSearchPostDto> PostData { get; init; } = [];
+
+    [JsonPropertyName("picture_data")]
+    public IReadOnlyList<AppBookmallPictureData> PictureData { get; init; } = [];
 
     [JsonPropertyName("cell_data")]
     public IReadOnlyList<AppBookmallCellDto> CellData { get; init; } = [];

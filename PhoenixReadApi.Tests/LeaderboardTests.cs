@@ -1,0 +1,252 @@
+using System.Net;
+using System.Text;
+
+namespace PhoenixReadApi.Tests;
+
+/// <summary>小说与漫画排行榜协议映射、主/子榜切换、换一换与参数校验单元测试。</summary>
+public sealed class LeaderboardTests
+{
+    [Test]
+    public async Task NovelLeaderboardMapsMainAndSubAlgoTypesAudienceAndRefresh()
+    {
+        const string tabJson = """
+            {
+              "code": "0",
+              "data": {
+                "tab_item": [
+                  {
+                    "tab_type": 2,
+                    "cell_data": [
+                      {
+                        "cell_id_str": "7098235271900037133",
+                        "show_type": 355
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+
+        const string rankJson = """
+            {
+              "code": "0",
+              "data": {
+                "has_more": true,
+                "session_id": "rank_sess_1",
+                "cell_view": {
+                  "show_gender_type": true,
+                  "cell_data": [
+                    { "show_type": 512, "book_data": [{ "book_id": "101", "book_name": "榜首小说" }] },
+                    { "show_type": 512, "book_data": [{ "book_id": "102", "book_name": "第二小说" }] }
+                  ]
+                }
+              }
+            }
+            """;
+
+        using RecordingHandler handler = new(uri =>
+            uri.AbsolutePath.Contains("/bookmall/cell/change/v1/", StringComparison.Ordinal)
+                ? rankJson
+                : tabJson
+        );
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        // 1. 全部-推荐榜：algo_type=101, client_req_type=1
+        NovelLeaderboardPage mainRec = await client.GetNovelLeaderboardAsync(
+            NovelLeaderboardType.Recommend,
+            NovelLeaderboardCategory.All
+        );
+        await Assert.That(mainRec.Items.Count).IsEqualTo(2);
+        await Assert.That(mainRec.CanRefresh).IsTrue();
+        await Assert.That(mainRec.SupportsAudienceFilter).IsTrue();
+        await Assert.That(mainRec.SessionId).IsEqualTo("rank_sess_1");
+        string q1 = handler.Requests[1].Query;
+        await Assert.That(q1.Contains("algo_type=101", StringComparison.Ordinal)).IsTrue();
+        await Assert.That(q1.Contains("category_id=0", StringComparison.Ordinal)).IsTrue();
+        await Assert.That(q1.Contains("client_req_type=1", StringComparison.Ordinal)).IsTrue();
+        await Assert.That(q1.Contains("gender_list_type=1", StringComparison.Ordinal)).IsTrue();
+
+        // 2. 换一换：client_req_type=2 + session_id
+        await client.GetNovelLeaderboardAsync(
+            NovelLeaderboardType.Recommend,
+            NovelLeaderboardCategory.All,
+            sessionId: mainRec.SessionId
+        );
+        string q2 = handler.Requests[2].Query;
+        await Assert.That(q2.Contains("client_req_type=2", StringComparison.Ordinal)).IsTrue();
+        await Assert.That(q2.Contains("session_id=rank_sess_1", StringComparison.Ordinal)).IsTrue();
+
+        // 3. 分类子榜-推荐榜：自动映射 algo_type=135；口碑榜女频：algo_type=104 + gender_list_type=0
+        await client.GetNovelLeaderboardAsync(
+            NovelLeaderboardType.Recommend,
+            NovelLeaderboardCategory.System
+        );
+        await Assert
+            .That(handler.Requests[3].Query.Contains("algo_type=135", StringComparison.Ordinal))
+            .IsTrue();
+        await Assert
+            .That(handler.Requests[3].Query.Contains("category_id=19", StringComparison.Ordinal))
+            .IsTrue();
+
+        await client.GetNovelLeaderboardAsync(
+            NovelLeaderboardType.Reputation,
+            NovelLeaderboardCategory.System,
+            AudienceChannel.Female
+        );
+        string q4 = handler.Requests[4].Query;
+        await Assert.That(q4.Contains("algo_type=104", StringComparison.Ordinal)).IsTrue();
+        await Assert.That(q4.Contains("gender_list_type=0", StringComparison.Ordinal)).IsTrue();
+
+        // 仅初次请求拉取 tab/v，后续命中 cell_id 缓存
+        int tabCalls = handler.Requests.Count(static u =>
+            u.AbsolutePath.EndsWith("/bookmall/tab/v", StringComparison.Ordinal)
+        );
+        await Assert.That(tabCalls).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task NovelLeaderboardRejectsInvalidSubBoardAndAllAudience()
+    {
+        using RecordingHandler handler = new(_ => """{"code":"0","data":{}}""");
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await client.GetNovelLeaderboardAsync(
+                NovelLeaderboardType.HotSearch,
+                NovelLeaderboardCategory.Urban
+            )
+        );
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await client.GetNovelLeaderboardAsync(
+                NovelLeaderboardType.DarkHorse,
+                NovelLeaderboardCategory.System
+            )
+        );
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await client.GetNovelLeaderboardAsync(
+                NovelLeaderboardType.Following,
+                NovelLeaderboardCategory.Fantasy
+            )
+        );
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await client.GetNovelLeaderboardAsync(
+                NovelLeaderboardType.Reputation,
+                NovelLeaderboardCategory.All,
+                AudienceChannel.All
+            )
+        );
+    }
+
+    [Test]
+    public async Task ComicLeaderboardCachesMetaAndMapsAlgoTypes()
+    {
+        const string tabJson = """
+            {
+              "code": "0",
+              "data": {
+                "tab_item": [
+                  {
+                    "tab_type": 9,
+                    "cell_data": [
+                      {
+                        "cell_id_str": "7109734965792735240",
+                        "show_type": 319,
+                        "cell_url": "dragon8662://lynxview?fallbackUrl=https%3A%2F%2Freading.snssdk.com%2Ftoday%3Fplan_id%253D7301139578562281523"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+
+        const string comicRankJson = """
+            {
+              "code": "0",
+              "data": {
+                "has_more": false,
+                "next_offset": 30,
+                "cell_view": {
+                  "book_data": [
+                    { "book_id": "501", "book_name": "乒乓双子" },
+                    { "book_id": "502", "book_name": "危险之恋" }
+                  ]
+                }
+              }
+            }
+            """;
+
+        using RecordingHandler handler = new(uri =>
+            uri.AbsolutePath.Contains("/bookmall/cell/change/v1/", StringComparison.Ordinal)
+                ? comicRankJson
+                : tabJson
+        );
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        IReadOnlyList<Comic> rec = await client.GetComicLeaderboardAsync(
+            ComicLeaderboardType.Recommend
+        );
+        IReadOnlyList<Comic> female = await client.GetComicLeaderboardAsync(
+            ComicLeaderboardType.Female
+        );
+
+        await Assert.That(rec.Count).IsEqualTo(2);
+        await Assert.That(rec[0].Title).IsEqualTo("乒乓双子");
+        await Assert.That(female.Count).IsEqualTo(2);
+        await Assert.That(handler.Requests.Count).IsEqualTo(3);
+
+        string q1 = handler.Requests[1].Query;
+        await Assert.That(q1.Contains("algo_type=159", StringComparison.Ordinal)).IsTrue();
+        await Assert
+            .That(q1.Contains("plan_id=7301139578562281523", StringComparison.Ordinal))
+            .IsTrue();
+        await Assert
+            .That(q1.Contains("cell_id=7109734965792735240", StringComparison.Ordinal))
+            .IsTrue();
+        await Assert
+            .That(handler.Requests[2].Query.Contains("algo_type=161", StringComparison.Ordinal))
+            .IsTrue();
+    }
+
+    private sealed class RecordingHandler(Func<Uri, string> responder) : HttpMessageHandler
+    {
+        public List<Uri> Requests { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            Uri uri = request.RequestUri!;
+            if (uri.AbsolutePath.StartsWith("/reading/bookapi/bookmall/", StringComparison.Ordinal))
+            {
+                Requests.Add(uri);
+                return Task.FromResult(
+                    new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        Content = new StringContent(
+                            responder(uri),
+                            Encoding.UTF8,
+                            "application/json"
+                        ),
+                    }
+                );
+            }
+
+            return Task.FromResult(
+                new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        """{"device_id":1234567890,"install_id":9876543210}""",
+                        Encoding.UTF8,
+                        "application/json"
+                    ),
+                }
+            );
+        }
+    }
+}

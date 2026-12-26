@@ -1,0 +1,107 @@
+namespace PhoenixReadApi;
+
+public sealed partial class PhoenixReadApiClient
+{
+    /// <summary>获取“找剧”（综合）发现频道的流式内容列表。</summary>
+    /// <param name="type">可选短剧子筛选类型（传 <see langword="null"/> 表示全部，或指定真人剧、漫剧、AI 剧）。</param>
+    /// <param name="cursor">分页游标（初次传 <see langword="null"/>，后续传上一页的 <see cref="DiscoverPage{T}.Cursor"/>）。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>包含短剧、短视频或视频合集的发现页结果。</returns>
+    public Task<DiscoverPage<ComprehensiveDiscoverItem>> GetComprehensiveDiscoverPageAsync(
+        DramaType? type = null,
+        string? cursor = null,
+        CancellationToken cancellationToken = default
+    ) => _discover.GetComprehensivePageAsync(type, cursor, cancellationToken);
+
+    /// <summary>获取“真人剧”发现频道的流式内容列表。</summary>
+    /// <param name="cursor">分页游标。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>真人短剧发现页结果。</returns>
+    public Task<DiscoverPage<Drama>> GetLiveDramaDiscoverPageAsync(
+        string? cursor = null,
+        CancellationToken cancellationToken = default
+    ) => _discover.GetLiveDramaPageAsync(cursor, cancellationToken);
+
+    /// <summary>获取“漫剧”发现频道的流式内容列表。</summary>
+    /// <param name="cursor">分页游标。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>漫剧发现页结果。</returns>
+    public Task<DiscoverPage<Drama>> GetMotionComicDiscoverPageAsync(
+        string? cursor = null,
+        CancellationToken cancellationToken = default
+    ) => _discover.GetMotionComicPageAsync(cursor, cancellationToken);
+
+    /// <summary>获取“社区”发现频道的流式内容列表（图文帖子与短视频）。</summary>
+    /// <param name="cursor">分页游标。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>社区发现页结果。</returns>
+    public Task<DiscoverPage<CommunityDiscoverItem>> GetCommunityDiscoverPageAsync(
+        string? cursor = null,
+        CancellationToken cancellationToken = default
+    ) => _discover.GetCommunityPageAsync(cursor, cancellationToken);
+
+    /// <summary>获取“听书”发现频道的流式内容列表。</summary>
+    /// <param name="cursor">分页游标。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>有声听书发现页结果。</returns>
+    public Task<DiscoverPage<Audiobook>> GetAudiobookDiscoverPageAsync(
+        string? cursor = null,
+        CancellationToken cancellationToken = default
+    ) => _discover.GetAudiobookPageAsync(cursor, cancellationToken);
+
+    /// <summary>获取“小说”发现频道的“猜你喜欢”流式内容列表（已过滤推荐榜）。</summary>
+    /// <param name="cursor">分页游标。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>小说发现页结果。</returns>
+    public Task<DiscoverPage<Novel>> GetNovelDiscoverPageAsync(
+        string? cursor = null,
+        CancellationToken cancellationToken = default
+    ) => _discover.GetNovelPageAsync(cursor, cancellationToken);
+
+    /// <summary>获取“漫画”发现频道“热门推荐”指定分类的内容列表（已过滤推荐榜与最近在看）。</summary>
+    /// <param name="category">漫画热门推荐分类，默认 <see cref="ComicHotCategory.Urban"/>（都市）。</param>
+    /// <param name="cursor">分页游标。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>漫画发现页结果。</returns>
+    public Task<DiscoverPage<Comic>> GetComicDiscoverPageAsync(
+        ComicHotCategory category = ComicHotCategory.Urban,
+        string? cursor = null,
+        CancellationToken cancellationToken = default
+    ) => _discover.GetComicPageAsync(category, cursor, cancellationToken);
+
+    /// <summary>获取“电影”发现频道的流式内容列表。</summary>
+    /// <param name="cursor">分页游标。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>电影发现页结果（以单集 <see cref="Drama"/> 表示）。</returns>
+    public Task<DiscoverPage<Drama>> GetMovieDiscoverPageAsync(
+        string? cursor = null,
+        CancellationToken cancellationToken = default
+    ) => _discover.GetMoviePageAsync(cursor, cancellationToken);
+
+    /// <summary>获取“大视听”发现频道的流式内容列表（已跳过顶部 banner）。</summary>
+    /// <param name="cursor">分页游标。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>大视听发现页结果。</returns>
+    public Task<DiscoverPage<Drama>> GetAudioVisualDiscoverPageAsync(
+        string? cursor = null,
+        CancellationToken cancellationToken = default
+    ) => _discover.GetAudioVisualPageAsync(cursor, cancellationToken);
+
+    /// <summary>获取“经典”发现频道的“猜你喜欢”流式内容列表（已过滤推荐榜与热门标签）。</summary>
+    /// <param name="cursor">分页游标。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>经典书籍发现页结果（映射为 <see cref="Novel"/>）。</returns>
+    public Task<DiscoverPage<Novel>> GetClassicDiscoverPageAsync(
+        string? cursor = null,
+        CancellationToken cancellationToken = default
+    ) => _discover.GetClassicPageAsync(cursor, cancellationToken);
+
+    /// <summary>获取“知识”发现频道的“猜你喜欢”流式内容列表（已过滤推荐榜与热门标签）。</summary>
+    /// <param name="cursor">分页游标。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>知识书籍发现页结果（映射为 <see cref="Novel"/>）。</returns>
+    public Task<DiscoverPage<Novel>> GetKnowledgeDiscoverPageAsync(
+        string? cursor = null,
+        CancellationToken cancellationToken = default
+    ) => _discover.GetKnowledgePageAsync(cursor, cancellationToken);
+}

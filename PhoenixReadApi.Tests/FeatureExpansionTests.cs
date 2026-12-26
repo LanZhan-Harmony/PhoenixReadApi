@@ -137,29 +137,19 @@ public sealed class FeatureExpansionTests
     }
 
     [Test, NotInParallel("phoenix-read-api")]
-    public async Task TestStreamEnumerationWithDeduplicationAsync()
+    public async Task TestRecommendationsPaginationAsync()
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
 
-        List<Drama> streamDramas = [];
-        await foreach (
-            Drama item in SharedScenario.Client.EnumerateRecommendationsAsync(
-                cancellationToken: timeout.Token
-            )
-        )
-        {
-            streamDramas.Add(item);
-            if (streamDramas.Count >= 5)
-            {
-                break;
-            }
-        }
+        RecommendationPage page = await SharedScenario.Client.GetRecommendationsAsync(
+            DramaType.LiveDrama,
+            offset: 0,
+            cancellationToken: timeout.Token
+        );
 
-        await Assert.That(streamDramas.Count > 0).IsTrue();
-
-        // 验证产出的短剧 ID 无任何重复
-        HashSet<string> uniqueIds = new(streamDramas.Select(d => d.Id), StringComparer.Ordinal);
-        await Assert.That(uniqueIds.Count).IsEqualTo(streamDramas.Count);
+        await Assert.That(page.Items.Count > 0).IsTrue();
+        HashSet<string> uniqueIds = new(page.Items.Select(d => d.Id), StringComparer.Ordinal);
+        await Assert.That(uniqueIds.Count).IsEqualTo(page.Items.Count);
     }
 
     [Test]

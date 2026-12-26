@@ -14,6 +14,7 @@ using PhoenixReadApi.Internal.Serialization;
 
 namespace PhoenixReadApi.Internal.Features.Search;
 
+using Audiobook = PhoenixReadApi.Audiobook;
 using Drama = PhoenixReadApi.Drama;
 using Post = PhoenixReadApi.Post;
 using ShortVideo = PhoenixReadApi.ShortVideo;

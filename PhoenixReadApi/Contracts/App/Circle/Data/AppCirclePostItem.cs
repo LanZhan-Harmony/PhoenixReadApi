@@ -142,6 +142,17 @@ internal sealed class AppCircleRelatedDrama
     [JsonPropertyName("play_cnt")]
     [JsonConverter(typeof(FlexibleLongConverter))]
     public long PlayCount { get; init; }
+
+    [JsonPropertyName("series_status")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string SeriesStatus { get; init; } = string.Empty;
+
+    [JsonPropertyName("video_content_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int VideoContentType { get; init; }
+
+    [JsonPropertyName("subscribed")]
+    public bool? Subscribed { get; init; }
 }
 
 /// <summary>用于从 PostContent.Text 中反序列化材质数据（图集、话题等）。</summary>

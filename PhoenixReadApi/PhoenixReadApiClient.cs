@@ -1,13 +1,16 @@
 using System.Net;
+using PhoenixReadApi.Internal.Features.Audiobook;
 using PhoenixReadApi.Internal.Features.Authentication;
 using PhoenixReadApi.Internal.Features.Book;
 using PhoenixReadApi.Internal.Features.Catalog;
 using PhoenixReadApi.Internal.Features.Circle;
 using PhoenixReadApi.Internal.Features.Comment;
 using PhoenixReadApi.Internal.Features.Danmaku;
+using PhoenixReadApi.Internal.Features.Discover;
 using PhoenixReadApi.Internal.Features.Drama;
 using PhoenixReadApi.Internal.Features.Follow;
 using PhoenixReadApi.Internal.Features.Interaction;
+using PhoenixReadApi.Internal.Features.Leaderboard;
 using PhoenixReadApi.Internal.Features.Library;
 using PhoenixReadApi.Internal.Features.Notification;
 using PhoenixReadApi.Internal.Features.Playback;
@@ -48,10 +51,13 @@ public sealed partial class PhoenixReadApiClient : IDisposable
     private readonly ShareService _share;
     private readonly AuthenticationService _authentication;
     private readonly DiscoverService _discover;
+    private readonly LeaderboardService _leaderboard;
     private readonly ShortDramaFilterService _shortDramaFilter;
     private readonly DailyReleaseService _dailyRelease;
     private readonly NovelCategoryService _novelCategory;
     private readonly BookService _book;
+    private readonly AudiobookService _audiobook;
+    private readonly BookChapterContentService _bookChapterContent;
 
     internal PhoenixReadClientRuntime Runtime { get; }
     private readonly NotificationService _notification;
@@ -126,10 +132,13 @@ public sealed partial class PhoenixReadApiClient : IDisposable
         _share = new ShareService(Runtime);
         _authentication = new AuthenticationService(Runtime);
         _discover = new DiscoverService(Runtime);
+        _leaderboard = new LeaderboardService(Runtime);
         _shortDramaFilter = new ShortDramaFilterService(Runtime);
         _dailyRelease = new DailyReleaseService(Runtime);
         _novelCategory = new NovelCategoryService(Runtime);
         _book = new BookService(Runtime);
+        _audiobook = new AudiobookService(Runtime);
+        _bookChapterContent = new BookChapterContentService(Runtime);
         _notification = new NotificationService(Runtime);
         _emoticon = new EmoticonService(Runtime);
         _interaction = new InteractionService(Runtime);
@@ -143,5 +152,9 @@ public sealed partial class PhoenixReadApiClient : IDisposable
     /// 如果客户端是通过默认构造函数创建的，调用此方法会释放内部 HttpClient；如果传入了外部 HttpClient，
     /// 只释放客户端自身的运行时状态，不会释放外部 HttpClient。重复调用是安全的。
     /// </remarks>
-    public void Dispose() => Runtime.Dispose();
+    public void Dispose()
+    {
+        _bookChapterContent.Dispose();
+        Runtime.Dispose();
+    }
 }

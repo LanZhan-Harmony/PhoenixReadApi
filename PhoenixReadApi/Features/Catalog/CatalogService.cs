@@ -1,10 +1,10 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using PhoenixReadApi.Internal.Contracts.App;
 using PhoenixReadApi.Internal.Contracts.App.Catalog;
+using PhoenixReadApi.Internal.Contracts.App.Discover;
 using PhoenixReadApi.Internal.Contracts.Shared.Drama;
 using PhoenixReadApi.Internal.Contracts.Web.Catalog;
 using PhoenixReadApi.Internal.Features.Shared;
@@ -749,148 +749,6 @@ internal sealed class CatalogService : PhoenixFeatureService
         };
     }
 
-    internal async IAsyncEnumerable<Drama> EnumerateTagDramasAsync(
-        string tagItemId = "",
-        SortOrder sort = SortOrder.Hot,
-        int pageSize = 12,
-        int maxPages = 10,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default
-    )
-    {
-        int offset = 0;
-        HashSet<string> seenIds = [with(StringComparer.Ordinal)];
-        int pageCount = 0;
-
-        while (!cancellationToken.IsCancellationRequested && pageCount < maxPages)
-        {
-            TagDramaPage page = await GetTagDramaPageAsync(
-                    tagItemId,
-                    sort,
-                    offset,
-                    pageSize,
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
-
-            if (page.Items.Count == 0)
-            {
-                yield break;
-            }
-
-            foreach (Drama drama in page.Items)
-            {
-                if (!string.IsNullOrWhiteSpace(drama.Id) && seenIds.Add(drama.Id))
-                {
-                    yield return drama;
-                }
-            }
-
-            if (!page.HasMore || page.NextOffset <= offset)
-            {
-                yield break;
-            }
-
-            offset = page.NextOffset;
-            pageCount++;
-        }
-    }
-
-    internal async IAsyncEnumerable<Drama> EnumerateShortDramaLeaderboardAsync(
-        ShortDramaLeaderboardType type = ShortDramaLeaderboardType.Recommend,
-        AudienceChannel channel = AudienceChannel.All,
-        string? genreTag = null,
-        int maxPages = 10,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default
-    )
-    {
-        int offset = 0;
-        string? sessionId = null;
-        HashSet<string> seenIds = [with(StringComparer.Ordinal)];
-        int pageCount = 0;
-
-        while (!cancellationToken.IsCancellationRequested && pageCount < maxPages)
-        {
-            ShortDramaLeaderboardPage page = await GetShortDramaLeaderboardAsync(
-                    type,
-                    channel,
-                    genreTag,
-                    offset,
-                    sessionId,
-                    seenIds,
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
-
-            if (page.Items.Count == 0)
-            {
-                yield break;
-            }
-
-            foreach (Drama drama in page.Items)
-            {
-                if (!string.IsNullOrWhiteSpace(drama.Id) && seenIds.Add(drama.Id))
-                {
-                    yield return drama;
-                }
-            }
-
-            if (!page.HasMore || page.NextOffset <= offset)
-            {
-                yield break;
-            }
-
-            offset = page.NextOffset;
-            sessionId = page.SessionId;
-            pageCount++;
-        }
-    }
-
-    internal async IAsyncEnumerable<ActorLeaderboardItem> EnumerateActorLeaderboardAsync(
-        int maxPages = 10,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default
-    )
-    {
-        int offset = 0;
-        string? sessionId = null;
-        HashSet<string> seenActorIds = [with(StringComparer.Ordinal)];
-        int pageCount = 0;
-
-        while (!cancellationToken.IsCancellationRequested && pageCount < maxPages)
-        {
-            ActorLeaderboardPage page = await GetActorLeaderboardAsync(
-                    offset,
-                    sessionId,
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
-
-            if (page.Items.Count == 0)
-            {
-                yield break;
-            }
-
-            foreach (ActorLeaderboardItem actor in page.Items)
-            {
-                string id = !string.IsNullOrWhiteSpace(actor.ActorId)
-                    ? actor.ActorId
-                    : actor.UserId;
-                if (!string.IsNullOrWhiteSpace(id) && seenActorIds.Add(id))
-                {
-                    yield return actor;
-                }
-            }
-
-            if (!page.HasMore || page.NextOffset <= offset)
-            {
-                yield break;
-            }
-
-            offset = page.NextOffset;
-            sessionId = page.SessionId;
-            pageCount++;
-        }
-    }
-
     private readonly record struct CatalogCursor(
         int Offset,
         string SessionId,
@@ -1099,53 +957,6 @@ internal sealed class CatalogService : PhoenixFeatureService
         };
     }
 
-    internal async IAsyncEnumerable<Drama> EnumerateNewDramaRecommendationsAsync(
-        AudienceChannel channel = AudienceChannel.All,
-        int pageSize = 18,
-        int maxPages = 10,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default
-    )
-    {
-        int offset = 0;
-        string? sessionId = null;
-        HashSet<string> seenIds = [with(StringComparer.Ordinal)];
-        int pageCount = 0;
-
-        while (!cancellationToken.IsCancellationRequested && pageCount < maxPages)
-        {
-            NewDramaRecommendationPage page = await GetNewDramaRecommendationsAsync(
-                    channel,
-                    offset,
-                    pageSize,
-                    sessionId,
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
-
-            if (page.Items.Count == 0)
-            {
-                yield break;
-            }
-
-            foreach (Drama drama in page.Items)
-            {
-                if (!string.IsNullOrWhiteSpace(drama.Id) && seenIds.Add(drama.Id))
-                {
-                    yield return drama;
-                }
-            }
-
-            if (!page.HasMore || page.NextOffset <= offset)
-            {
-                yield break;
-            }
-
-            offset = page.NextOffset;
-            sessionId = page.SessionId;
-            pageCount++;
-        }
-    }
-
     internal Task<RecommendationPage> GetRecommendationsAsync(
         DramaType type,
         int offset = 0,
@@ -1163,52 +974,6 @@ internal sealed class CatalogService : PhoenixFeatureService
         };
 
         return GetRecommendationsCoreAsync(query, cancellationToken);
-    }
-
-    internal async IAsyncEnumerable<Drama> EnumerateRecommendationsAsync(
-        DramaType type = DramaType.LiveDrama,
-        int maxPages = 10,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default
-    )
-    {
-        int offset = 0;
-        string? sessionId = null;
-        HashSet<string> seenIds = [with(StringComparer.Ordinal)];
-        int pageCount = 0;
-
-        while (!cancellationToken.IsCancellationRequested && pageCount < maxPages)
-        {
-            RecommendationPage page = await GetRecommendationsAsync(
-                    type,
-                    offset,
-                    sessionId,
-                    seenIds,
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
-
-            if (page.Items.Count == 0)
-            {
-                yield break;
-            }
-
-            foreach (Drama drama in page.Items)
-            {
-                if (!string.IsNullOrWhiteSpace(drama.Id) && seenIds.Add(drama.Id))
-                {
-                    yield return drama;
-                }
-            }
-
-            if (!page.HasMore || page.NextOffset <= offset)
-            {
-                yield break;
-            }
-
-            offset = page.NextOffset;
-            sessionId = page.SessionId;
-            pageCount++;
-        }
     }
 
     private async Task<RecommendationPage> GetRecommendationsCoreAsync(

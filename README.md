@@ -27,14 +27,14 @@
   - [2. 短剧检索与智能联想](#2-短剧检索与智能联想)
   - [3. 剧集详情、批量信息与演职员署名](#3-剧集详情批量信息与演职员署名)
   - [4. 视频播放解析与 CENC 内容解密](#4-视频播放解析与-cenc-内容解密)
-  - [5. 弹幕抓取与评论互动](#5-弹幕抓取与评论互动)
-  - [6. 书架、阅读历史与播放进度](#6-书架阅读历史与播放进度)
-  - [7. 账号登录与会话持久化](#7-账号登录与会话持久化)
-  - [8. 演职人员与用户主页、作品多 Tab 检索](#8-演职人员与用户主页作品多-tab-检索)
-  - [9. 剧集追更与通知中心](#9-剧集追更与通知中心)
-  - [10. 表情包与评论图片上传](#10-表情包与评论图片上传)
-  - [11. 负反馈与不感兴趣推荐过滤](#11-负反馈与不感兴趣推荐过滤)
-  - [12. 跨页去重流式遍历](#12-跨页去重流式遍历)
+  - [5. 小说正文、漫画图片与有声听书解密](#5-小说正文漫画图片与有声听书解密)
+  - [6. 弹幕抓取与评论互动](#6-弹幕抓取与评论互动)
+  - [7. 书架、阅读历史与播放进度](#7-书架阅读历史与播放进度)
+  - [8. 账号登录与会话持久化](#8-账号登录与会话持久化)
+  - [9. 演职人员与用户主页、作品多 Tab 检索](#9-演职人员与用户主页作品多-tab-检索)
+  - [10. 剧集追更与通知中心](#10-剧集追更与通知中心)
+  - [11. 表情包与评论图片上传](#11-表情包与评论图片上传)
+  - [12. 负反馈与不感兴趣推荐过滤](#12-负反馈与不感兴趣推荐过滤)
 - [配置选项与依赖注入](#配置选项与依赖注入)
   - [PhoenixReadApiOptions 配置表](#phoenixreadapioptions-配置表)
   - [与 IHttpClientFactory 集成](#与-ihttpclientfactory-集成)
@@ -53,6 +53,10 @@
 - 📺 **媒体播放解析**
   - 高画质视频播放直链解析与备选码率（720p / 1080p 等）列表；
   - 针对 CENC 加密媒体，自动提取 AES-128 内容解密密钥，便于播放内核或外部工具（如 FFmpeg）解密。
+- 📖 **小说、漫画与有声听书**
+  - 小说详情、全量章节目录浏览，以及单章/批量正文获取（自动解密并提取纯文本）；
+  - 漫画详情、话次目录浏览，以及话次图片列表获取与图片自动下载解密；
+  - 有声听书（真人讲书与 AI 智能朗读）播放地址与解密密钥解析、原文高亮时间轴及章节级在线/离线音色列表查询。
 - 💬 **弹幕与社区互动**
   - 分集弹幕按毫秒时间窗口抓取、自动合并与去重；
   - 剧评与分集评论浏览（支持最热/最新排序）、多级嵌套回复树分页获取；
@@ -197,13 +201,27 @@ foreach (ActorLeaderboardItem actor in actorBoard.Items.Take(5))
     Console.WriteLine($"TOP {actor.Position}: {actor.Name} ({actor.Popularity}) - 代表作: {actor.RepresentativeWork}");
 }
 
-// 首页发现频道流式瀑布流（DiscoverPage，支持综合、真人剧、漫剧、社区、小说、听书、漫画、推荐各频道）
-DiscoverPage discover = await client.GetDiscoverPageAsync(
-    channel: DiscoverChannel.Comprehensive,
-    subType: DramaType.LiveDrama,
+// 小说排行榜（支持主/子分类自动映射、男女切换与“换一换”）与漫画排行榜（推荐榜/男生榜/女生榜）
+NovelLeaderboardPage novelBoard = await client.GetNovelLeaderboardAsync(
+    type: NovelLeaderboardType.Reputation,
+    category: NovelLeaderboardCategory.All,
+    audience: AudienceChannel.Male,
+    cancellationToken: cts.Token
+);
+IReadOnlyList<Comic> comicBoard = await client.GetComicLeaderboardAsync(
+    ComicLeaderboardType.Recommend,
+    cts.Token
+);
+
+// 首页发现频道流式瀑布流（11 个频道均有独立强类型方法）
+DiscoverPage<ComprehensiveDiscoverItem> discover = await client.GetComprehensiveDiscoverPageAsync(
+    type: DramaType.LiveDrama,
     cursor: null,
     cancellationToken: cts.Token
 );
+DiscoverPage<Novel> novelDiscover = await client.GetNovelDiscoverPageAsync(cancellationToken: cts.Token);
+DiscoverPage<Comic> comicDiscover = await client.GetComicDiscoverPageAsync(ComicHotCategory.Urban, cancellationToken: cts.Token);
+DiscoverPage<CommunityDiscoverItem> communityDiscover = await client.GetCommunityDiscoverPageAsync(cancellationToken: cts.Token);
 Console.WriteLine($"发现频道条目数: {discover.Items.Count}, 下一页游标: {discover.Cursor}");
 
 // 短剧动态多维筛选面板与组合矩阵筛选
@@ -239,7 +257,7 @@ foreach (Drama drama in newDramas.Items)
 
 // 短剧排行榜（支持热播榜、推荐榜、新剧榜、热搜榜，支持按总榜/女频/男频频道细分）
 // 注：热播榜、新剧榜、热搜榜为固定指标排序，支持常规 offset 偏移；
-// 推荐榜（Recommend）为个性化推荐流，SDK 内部会自动维持会话并自动注入历史已看排重（也可直接调用 EnumerateShortDramaLeaderboardAsync）。
+// 推荐榜（Recommend）为个性化推荐流，跨页可通过 sessionId 与 seenIds 显式传递排重。
 ShortDramaLeaderboardPage rankBoard = await client.GetShortDramaLeaderboardAsync(
     type: ShortDramaLeaderboardType.HotPlay,
     channel: AudienceChannel.Female,
@@ -420,7 +438,68 @@ if (!string.IsNullOrEmpty(media.DecryptionKey))
 
 ---
 
-### 5. 弹幕抓取与评论互动
+### 5. 小说正文、漫画图片与有声听书解密
+
+客户端内置了小说、漫画与有声听书的完整读取与解密流程（完整可运行示例见 `PhoenixReadApi.Sample` 下的 `SampleNovelDemo.cs`、`SampleComicDemo.cs`、`SampleAudiobookDemo.cs`）：
+
+```csharp
+// 1. 小说：搜索 → 详情 → 单章/批量正文解密（自动完成 V1 密钥协商与 AES-128-CBC + GZip 解压）
+SearchPage<BookSearchItem> novelSearch = await client.SearchBooksAsync("关于南朝贵公子是我冒充的这回事", cancellationToken: cts.Token);
+if (novelSearch.Items.Select(static x => x.Value as Novel).OfType<Novel>().FirstOrDefault() is { } matchedNovel)
+{
+    NovelDetails novelDetails = await client.GetNovelDetailsAsync(matchedNovel.Id, cts.Token);
+    IReadOnlyList<Novel> sameAuthor = await client.GetNovelSameAuthorNovelsAsync(matchedNovel.Id, cts.Token);
+    IReadOnlyList<Novel> relatedNovels = await client.GetNovelRelatedNovelsAsync(matchedNovel.Id, cts.Token);
+    IReadOnlyList<NovelAdaptationItem> adaptations = await client.GetNovelAdaptationsAsync(matchedNovel.Id, cts.Token);
+    NovelChapterContent firstChapter = await client.GetNovelChapterContentAsync(novelDetails.Novel.Id, novelDetails.Chapters[0], cts.Token);
+    Console.WriteLine($"首章《{firstChapter.Title}》（{firstChapter.Content.Length} 字）");
+
+    // 批量获取后续章节（单批最多 20 章，跳过缺失或业务失败项并保持输入顺序）
+    IReadOnlyList<NovelChapterContent> batch = await client.GetBatchNovelChapterContentsAsync(
+        novelDetails.Novel.Id,
+        novelDetails.Chapters.Skip(1).Take(3),
+        cts.Token
+    );
+}
+
+// 2. 漫画：搜索 → 详情 → 话次图片列表解密 → 下载并自动执行 AES-256-GCM 解密（不会向 CDN 发送 Cookie/Token）
+SearchPage<BookSearchItem> comicSearch = await client.SearchBooksAsync("叛逆小厨娘", cancellationToken: cts.Token);
+if (comicSearch.Items.Select(static x => x.Value as Comic).OfType<Comic>().FirstOrDefault() is { } matchedComic)
+{
+    ComicDetails comicDetails = await client.GetComicDetailsAsync(matchedComic.Id, cts.Token);
+    ComicChapterContent chapter = await client.GetComicChapterContentAsync(comicDetails.Comic.Id, comicDetails.Chapters[0], cts.Token);
+    if (chapter.Images.Count > 0)
+    {
+        byte[] imageBytes = await client.DownloadComicImageAsync(chapter, chapter.Images[0], cts.Token);
+        await File.WriteAllBytesAsync("page_001.jpg", imageBytes, cts.Token);
+    }
+}
+
+// 3. 有声听书：真人讲书传 toneId = 0（无时间轴），AI 智能朗读传原著小说 ID 与正整数 toneId
+SearchPage<Audiobook> audioSearch = await client.SearchAudiobooksAsync("请君入我怀", cancellationToken: cts.Token);
+if (audioSearch.Items.FirstOrDefault() is { } matchedAudio)
+{
+    AudiobookDetails audioDetails = await client.GetAudiobookDetailsAsync(matchedAudio.Id, cts.Token);
+    AudiobookRecommendations audioRecs = await client.GetAudiobookRecommendationsAsync(matchedAudio.Id, cts.Token);
+    int toneId = audioDetails.Audiobook.ToneIds.FirstOrDefault();
+
+    // 解析播放直链与 CENC AES-128 解密密钥（支持 mp4/opus、m4a/aac）
+    AudiobookMedia media = await client.ResolveAudiobookMediaAsync(audioDetails.Audiobook.Id, audioDetails.Chapters[0], toneId, cts.Token);
+    // 获取原文高亮时间轴（标题哨兵 start_para == 10000 自动标记为 IsTitle = true；真人讲书返回空列表）
+    IReadOnlyList<AudiobookTimepoint> timepoints = await client.GetAudiobookTimepointsAsync(audioDetails.Audiobook.Id, audioDetails.Chapters[0], toneId, cts.Token);
+    // 批量获取章节级在线/离线 TTS 音色列表（含名称、性别倾向与时长）
+    IReadOnlyList<AudiobookChapterTones> tones = await client.GetBatchAudiobookTonesAsync(audioDetails.Chapters.Take(2).Select(static c => c.Id), cts.Token);
+}
+```
+
+> **提示**：
+> - 服务端对紧贴连发的 `/reading/reader/batch_full/v` 请求可能静默截断返回条数，建议适当增加间隔或合并为单批（最多 20 章/话）。
+> - 请勿将 `ComicChapterContent.EncryptionKey`、`AudiobookMedia.DecryptionKey` 或 `PlaybackMedia.DecryptionKey` 写入日志或异常消息；调用 `client.Logout()` 会同步擦除内存中的内容密钥。
+> - 听书的“边听边读”原文可直接复用 `GetNovelChapterContentAsync` 获取；真人讲书切换 AI 朗读时可通过 `Audiobook.RelatedNovelId` 获取原著小说 ID。
+
+---
+
+### 6. 弹幕抓取与评论互动
 
 #### 抓取分集弹幕
 
@@ -486,7 +565,7 @@ if (reviews.Items.FirstOrDefault() is { } firstReview)
 
 ---
 
-### 6. 书架、阅读历史与播放进度
+### 7. 书架、阅读历史与播放进度
 
 ```csharp
 // 查询个人短剧观看历史（另有 GetVideoAlbumHistoryAsync / GetShortVideoHistoryAsync / GetPostHistoryAsync / GetBookHistoryAsync / GetAudiobookHistoryAsync）
@@ -521,7 +600,7 @@ PostFavoritePage postFavorites = await client.GetPostFavoritesAsync(count: 20, c
 
 ---
 
-### 7. 账号登录与会话持久化
+### 8. 账号登录与会话持久化
 
 `PhoenixReadApi` 提供两种登录方式：网页扫码登录与手机短信验证码登录。
 
@@ -604,7 +683,7 @@ await client.ResetDeviceAsync(cts.Token);
 
 ---
 
-### 8. 演职人员与用户主页、作品多 Tab 检索
+### 9. 演职人员与用户主页、作品多 Tab 检索
 
 红果短剧为演职人员和创作者提供了专业的主页展示，包括角色标签、蓝V认证、红果号、粉丝/关注/获赞统计、荣誉勋章以及专属作品聚合：
 
@@ -684,7 +763,7 @@ CommentPage videoComments = await client.GetCommentsAsync(CommentTarget.FromShor
 
 ---
 
-### 9. 剧集追更与通知中心
+### 10. 剧集追更与通知中心
 
 ```csharp
 // 开启某部短剧的追更提醒
@@ -714,7 +793,7 @@ await client.ClearNoticesAsync(cts.Token);
 
 ---
 
-### 10. 表情包与评论图片上传
+### 11. 表情包与评论图片上传
 
 ```csharp
 // 获取评论表情包列表（isCollected: false 为热门表情包，true 为用户已收藏表情包）
@@ -742,7 +821,7 @@ Console.WriteLine($"图片上传成功，ImageId: {uploaded.ImageId}, WebUri: {u
 
 ---
 
-### 11. 负反馈与不感兴趣推荐过滤
+### 12. 负反馈与不感兴趣推荐过滤
 
 ```csharp
 // 获取客户端负反馈长按选项卡（卡片类型 2 为短剧负反馈）
@@ -765,27 +844,6 @@ bool success = await client.SubmitDislikeAsync(
     option: chosenOption,
     cancellationToken: cts.Token
 );
-```
-
----
-
-### 12. 跨页去重流式遍历
-
-对于推荐流、题材分类库或排行榜，客户端提供了基于 `IAsyncEnumerable<T>` 的流式遍历接口。底层自动维护已访问 ID 集合以实现跨页去重，并支持随时取消：
-
-```csharp
-// 流式消费真人短剧推荐，跨页自动去重
-await foreach (Drama drama in client.EnumerateRecommendationsAsync(type: DramaType.LiveDrama, cancellationToken: cts.Token))
-{
-    Console.WriteLine($"流式接收: 《{drama.Title}》 (ID: {drama.Id})");
-    // 处理达到数量或条件后直接 break 退出
-}
-
-// 客户端还提供以下流式遍历接口：
-// - client.EnumerateNewDramaRecommendationsAsync(...) // 流式遍历今日上新/新剧专区
-// - client.EnumerateTagDramasAsync(...)               // 流式遍历指定题材标签下的全部短剧
-// - client.EnumerateShortDramaLeaderboardAsync(...)   // 流式遍历排行榜（自动保持会话与已曝光去重）
-// - client.EnumerateActorLeaderboardAsync(...)        // 流式遍历演员排行榜
 ```
 
 ---

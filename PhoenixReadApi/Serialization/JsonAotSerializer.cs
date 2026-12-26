@@ -2,13 +2,16 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using PhoenixReadApi.Internal.Contracts.App;
+using PhoenixReadApi.Internal.Contracts.App.Audiobook;
 using PhoenixReadApi.Internal.Contracts.App.Authentication;
 using PhoenixReadApi.Internal.Contracts.App.Book;
 using PhoenixReadApi.Internal.Contracts.App.Catalog;
 using PhoenixReadApi.Internal.Contracts.App.Circle;
+using PhoenixReadApi.Internal.Contracts.App.Comic;
 using PhoenixReadApi.Internal.Contracts.App.Comment;
 using PhoenixReadApi.Internal.Contracts.App.Comment.Emoticon;
 using PhoenixReadApi.Internal.Contracts.App.Danmaku;
+using PhoenixReadApi.Internal.Contracts.App.Discover;
 using PhoenixReadApi.Internal.Contracts.App.Drama;
 using PhoenixReadApi.Internal.Contracts.App.Follow;
 using PhoenixReadApi.Internal.Contracts.App.Interaction;
@@ -39,15 +42,28 @@ namespace PhoenixReadApi.Internal.Serialization;
 [JsonSerializable(typeof(AppAlbumPayload))]
 [JsonSerializable(typeof(AppAlbumSeasonItemDto))]
 [JsonSerializable(typeof(AppArticleActionPayload))]
+[JsonSerializable(typeof(AppAudiobookEncryptInfoData))]
+[JsonSerializable(typeof(AppAudiobookPlayInfoData))]
+[JsonSerializable(typeof(AppAudiobookRecommendResponse))]
+[JsonSerializable(typeof(AppAudiobookTimepointData))]
+[JsonSerializable(typeof(AppAudiobookTimepointItemData))]
+[JsonSerializable(typeof(AppAudiobookVideoItemData))]
+[JsonSerializable(typeof(AppAudiobookVideoMetaData))]
+[JsonSerializable(typeof(AppAudiobookVideoModelData))]
+[JsonSerializable(typeof(AppChapterToneInfoData))]
+[JsonSerializable(typeof(AppTtsInfoData))]
+[JsonSerializable(typeof(AppTtsToneData))]
 [JsonSerializable(typeof(AppBookShelfAddPayload))]
 [JsonSerializable(typeof(AppBookShelfDeletePayload))]
 [JsonSerializable(typeof(AppPlanCellChangeData))]
 [JsonSerializable(typeof(AppBookmallCellChangeResponse))]
 [JsonSerializable(typeof(AppBookmallCellDto))]
 [JsonSerializable(typeof(AppBookmallCellViewDto))]
+[JsonSerializable(typeof(AppBookmallPictureData))]
 [JsonSerializable(typeof(AppBookmallTabData))]
 [JsonSerializable(typeof(AppBookmallTabItemDto))]
 [JsonSerializable(typeof(AppBookmallTabResponse))]
+[JsonSerializable(typeof(IReadOnlyList<AppBookmallPictureData>))]
 [JsonSerializable(typeof(AppBusinessParameter))]
 [JsonSerializable(typeof(AppCatalogPayload))]
 [JsonSerializable(typeof(AppCircleFeedData))]
@@ -141,9 +157,18 @@ namespace PhoenixReadApi.Internal.Serialization;
 [JsonSerializable(typeof(AppMediaVariantDto))]
 [JsonSerializable(typeof(AppMultiMediaPayload))]
 [JsonSerializable(typeof(AppMultiPlaybackEntry))]
+[JsonSerializable(typeof(AppBookChapterContentData))]
+[JsonSerializable(typeof(AppComicChapterPayloadData))]
+[JsonSerializable(typeof(AppComicImageData))]
+[JsonSerializable(typeof(AppComicRecData))]
+[JsonSerializable(typeof(AppRecommendCellData))]
+[JsonSerializable(typeof(AppRecommendDataPlanData))]
+[JsonSerializable(typeof(AppRecommendVideoData))]
 [JsonSerializable(typeof(AppNovelBookDto))]
 [JsonSerializable(typeof(AppNovelCategoryFrontData))]
 [JsonSerializable(typeof(AppNovelCategoryFrontResponse))]
+[JsonSerializable(typeof(AppRegisterKeyData))]
+[JsonSerializable(typeof(AppRegisterKeyPayload))]
 [JsonSerializable(typeof(AppPlanCellDto))]
 [JsonSerializable(typeof(AppPlanResponse))]
 [JsonSerializable(typeof(AppPlaybackModel))]
@@ -239,6 +264,11 @@ namespace PhoenixReadApi.Internal.Serialization;
 // 2. App 统一响应包装容器 (AppResponse<T>, A-Z)
 // ============================================================================
 [JsonSerializable(typeof(AppResponse<AppAlbumData>))]
+[JsonSerializable(typeof(AppResponse<AppAudiobookTimepointData>))]
+[JsonSerializable(typeof(AppResponse<IReadOnlyList<AppAudiobookPlayInfoData>>))]
+[JsonSerializable(typeof(AppResponse<IReadOnlyList<AppChapterToneInfoData>>))]
+[JsonSerializable(typeof(IReadOnlyList<AppAudiobookPlayInfoData>))]
+[JsonSerializable(typeof(IReadOnlyList<AppChapterToneInfoData>))]
 [JsonSerializable(typeof(AppResponse<AppCatalogData>))]
 [JsonSerializable(typeof(AppResponse<AppCircleFeedData>))]
 [JsonSerializable(typeof(AppResponse<AppCirclePostData>))]
@@ -285,7 +315,12 @@ namespace PhoenixReadApi.Internal.Serialization;
 [JsonSerializable(typeof(AppResponse<Dictionary<string, AppPlayerSeriesEntry>>))]
 [JsonSerializable(typeof(AppResponse<AppBookDirectoryData>))]
 [JsonSerializable(typeof(AppResponse<AppComicDetailData>))]
+[JsonSerializable(typeof(AppResponse<AppRecommendDataPlanData>))]
+[JsonSerializable(typeof(AppResponse<IReadOnlyList<AppRecommendCellData>>))]
 [JsonSerializable(typeof(AppResponse<AppBookDetailInfoDto>))]
+[JsonSerializable(typeof(AppResponse<AppRegisterKeyData>))]
+[JsonSerializable(typeof(Dictionary<string, AppBookChapterContentData>))]
+[JsonSerializable(typeof(AppResponse<Dictionary<string, AppBookChapterContentData>>))]
 [JsonSerializable(typeof(AppResponse<IReadOnlyList<AppBookDetailInfoDto>>))]
 [JsonSerializable(typeof(AppResponse<IReadOnlyList<AppHotSearchPlanCellDto>>))]
 [JsonSerializable(typeof(AppResponse<List<AppHotSearchPlanCellDto>>))]

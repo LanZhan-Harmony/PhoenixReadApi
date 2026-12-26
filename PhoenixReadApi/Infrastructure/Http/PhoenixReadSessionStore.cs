@@ -33,6 +33,8 @@ internal sealed class PhoenixReadSessionStore
     );
     private readonly string? _sessionStateFilePath;
     private readonly Lock _sessionFileLock = new();
+    private readonly Lock _callbackLock = new();
+    private readonly List<Action> _sessionClearedCallbacks = [];
     private volatile string? _cachedCookieHeader;
 
     internal string Cdid { get; set; } = string.Empty;
@@ -109,6 +111,7 @@ internal sealed class PhoenixReadSessionStore
         {
             DeleteSessionSnapshot();
         }
+        NotifySessionCleared();
     }
 
     internal void SaveAuthenticatedUser(AuthenticatedUser user)
@@ -141,6 +144,35 @@ internal sealed class PhoenixReadSessionStore
         UserDescription = string.Empty;
         UserMaskedPhone = string.Empty;
         DeleteSessionSnapshot();
+        NotifySessionCleared();
+    }
+
+    internal void RegisterSessionClearedCallback(Action callback)
+    {
+        ArgumentNullException.ThrowIfNull(callback);
+        lock (_callbackLock)
+        {
+            _sessionClearedCallbacks.Add(callback);
+        }
+    }
+
+    private void NotifySessionCleared()
+    {
+        Action[] callbacks;
+        lock (_callbackLock)
+        {
+            if (_sessionClearedCallbacks.Count == 0)
+            {
+                return;
+            }
+
+            callbacks = [.. _sessionClearedCallbacks];
+        }
+
+        foreach (Action callback in callbacks)
+        {
+            callback();
+        }
     }
 
     internal void ApplySession(HttpRequestMessage request)

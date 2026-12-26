@@ -125,16 +125,17 @@ public sealed class NewFeatureIntegrationTests
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
 
-        DiscoverPage page = await SharedScenario.Client.GetDiscoverPageAsync(
-            DiscoverChannel.Comprehensive,
-            cursor: null,
-            cancellationToken: timeout.Token
-        );
+        DiscoverPage<ComprehensiveDiscoverItem> page =
+            await SharedScenario.Client.GetComprehensiveDiscoverPageAsync(
+                type: null,
+                cursor: null,
+                cancellationToken: timeout.Token
+            );
 
         await Assert.That(page).IsNotNull();
         await Assert.That(page.Items).IsNotNull();
         await Assert.That(page.Items.Count > 0).IsTrue();
-        foreach (DiscoverItem item in page.Items)
+        foreach (ComprehensiveDiscoverItem item in page.Items)
         {
             if (item.Value is Drama drama)
             {

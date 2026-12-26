@@ -47,4 +47,10 @@ public sealed class Audiobook
 
     /// <summary>收听或阅读热度数值。</summary>
     public long ListenCount { get; init; }
+
+    /// <summary>该作品支持的 AI 智能朗读音色 ID 列表（来自 <c>tones</c> 字段）。</summary>
+    public IReadOnlyList<int> ToneIds { get; init; } = [];
+
+    /// <summary>是否支持 AI 智能朗读（对应 <c>tts_status == "1"</c>）。</summary>
+    public bool SupportsTextToSpeech { get; init; }
 }

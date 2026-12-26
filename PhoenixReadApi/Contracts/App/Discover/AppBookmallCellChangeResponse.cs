@@ -3,7 +3,7 @@ using PhoenixReadApi.Internal.Contracts.App.Search;
 using PhoenixReadApi.Internal.Contracts.Shared.Drama;
 using PhoenixReadApi.Internal.Serialization;
 
-namespace PhoenixReadApi.Internal.Contracts.App.Catalog;
+namespace PhoenixReadApi.Internal.Contracts.App.Discover;
 
 /// <summary>书城瀑布流 cell/change 动态翻页响应模型。</summary>
 internal sealed class AppBookmallCellChangeResponse
@@ -55,4 +55,10 @@ internal sealed class AppBookmallCellViewDto
 
     [JsonPropertyName("post_data")]
     public IReadOnlyList<AppSearchPostDto> PostData { get; init; } = [];
+
+    [JsonPropertyName("picture_data")]
+    public IReadOnlyList<AppBookmallPictureData> PictureData { get; init; } = [];
+
+    [JsonPropertyName("show_gender_type")]
+    public bool ShowGenderType { get; init; }
 }

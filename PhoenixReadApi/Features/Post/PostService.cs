@@ -204,6 +204,11 @@ internal sealed class PostService : PhoenixFeatureService
         {
             if (!string.IsNullOrWhiteSpace(d.SeriesId))
             {
+                ReleaseStatus status =
+                    d.VideoContentType == 1002 || (d.EpisodeCount == 0 && d.Subscribed.HasValue)
+                        ? ReleaseStatus.Upcoming
+                        : DramaMapper.ReleaseStatusFromValue(d.SeriesStatus);
+
                 relatedDramas.Add(
                     new Drama
                     {
@@ -212,6 +217,7 @@ internal sealed class PostService : PhoenixFeatureService
                         CoverUrl = d.CoverUrl,
                         Description = d.Introduction,
                         EpisodeCount = Math.Max(0, d.EpisodeCount),
+                        Status = status,
                     }
                 );
             }

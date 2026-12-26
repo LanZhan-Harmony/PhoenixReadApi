@@ -234,20 +234,18 @@ public sealed class CatalogTests
             await Assert.That(page2.Items.Count > 0).IsTrue();
         }
 
-        // 3. 流式遍历新剧推荐（女频频道）
-        int streamedCount = 0;
-        await foreach (
-            Drama drama in SharedScenario.Client.EnumerateNewDramaRecommendationsAsync(
+        // 3. 女频频道新剧推荐分页
+        NewDramaRecommendationPage femalePage =
+            await SharedScenario.Client.GetNewDramaRecommendationsAsync(
                 AudienceChannel.Female,
-                pageSize: 10,
-                maxPages: 2,
+                offset: 0,
+                limit: 10,
                 cancellationToken: timeout.Token
-            )
-        )
+            );
+        await Assert.That(femalePage.Items.Count > 0).IsTrue();
+        foreach (Drama drama in femalePage.Items)
         {
             await SharedScenario.AssertValidDrama(drama);
-            streamedCount++;
         }
-        await Assert.That(streamedCount > 0).IsTrue();
     }
 }

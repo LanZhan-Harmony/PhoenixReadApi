@@ -19,6 +19,9 @@ internal sealed class AppComicDetailData
 {
     [JsonPropertyName("comic_data")]
     public AppBookDetailInfoDto? ComicData { get; init; }
+
+    [JsonPropertyName("rec_data")]
+    public AppComicRecData? RecData { get; init; }
 }
 
 internal sealed class AppBookDetailInfoDto
@@ -125,6 +128,14 @@ internal sealed class AppBookDetailInfoDto
     [JsonPropertyName("related_novel_bookid")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string RelatedNovelBookId { get; init; } = string.Empty;
+
+    [JsonPropertyName("tones")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Tones { get; init; } = string.Empty;
+
+    [JsonPropertyName("tts_status")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string TtsStatus { get; init; } = string.Empty;
 }
 
 internal sealed class AppBookAuthorInfoDto

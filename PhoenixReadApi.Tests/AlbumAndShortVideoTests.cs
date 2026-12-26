@@ -2769,7 +2769,26 @@ public sealed class AlbumAndShortVideoTests
                       "content": { "pure_text": "正文2" },
                       "user_info": { "id": "102", "name": "作者2" }
                     },
-                    "stat": { "digg_count": 22 }
+                    "stat": { "digg_count": 22 },
+                    "expand": {
+                      "videos": [
+                        {
+                          "series_id": "7653099072013749273",
+                          "title": "屠龙：策",
+                          "episode_cnt": 75,
+                          "series_status": 1,
+                          "video_content_type": 1
+                        },
+                        {
+                          "series_id": "7656731454444948504",
+                          "title": "屠龙：策2",
+                          "episode_cnt": 0,
+                          "series_status": 1,
+                          "video_content_type": 1002,
+                          "subscribed": false
+                        }
+                      ]
+                    }
                   }
                 ]
               }
@@ -2812,6 +2831,9 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(posts[0].LikeCount).IsEqualTo(11);
         await Assert.That(posts[1].Id).IsEqualTo("7480614199597777445");
         await Assert.That(posts[1].Title).IsEqualTo("帖子2");
+        await Assert.That(posts[1].RelatedDramas.Count).IsEqualTo(2);
+        await Assert.That(posts[1].RelatedDramas[0].Status).IsEqualTo(ReleaseStatus.Completed);
+        await Assert.That(posts[1].RelatedDramas[1].Status).IsEqualTo(ReleaseStatus.Upcoming);
     }
 
     [Test]

@@ -354,6 +354,9 @@ internal sealed partial class DramaService : PhoenixFeatureService
                 {
                     Drama = drama,
                     Episodes = episodes,
+                    AlbumId = videoData.EffectiveAlbumId,
+                    IsMultiSeason = videoData.IsMultiSeason,
+                    SeasonIndex = videoData.SeasonIndex > 0 ? videoData.SeasonIndex : 1,
                     SourceNovel = MapSourceNovel(entry.RelateBook),
                 };
             }

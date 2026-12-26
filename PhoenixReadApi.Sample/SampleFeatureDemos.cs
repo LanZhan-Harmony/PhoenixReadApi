@@ -177,24 +177,14 @@ internal static partial class SampleSteps
         }
 
         // ==========================================
-        // 功能展示 5: App 首页发现频道流式瀑布流 (DiscoverPage)
+        // 功能展示 5: App 首页发现频道流式瀑布流 (DiscoverPage<T>)
         // ==========================================
-        Console.WriteLine("\n--- [功能展示 5: 首页发现频道流式瀑布流 (DiscoverPage)] ---");
-        DiscoverPage? discoverPage = await TryAsync("GetDiscoverPageAsync", () =>
-            client.GetDiscoverPageAsync(
-                DiscoverChannel.LiveDrama,
-                subType: null,
-                cursor: null,
-                cancellationToken: cancellationToken
-            )
+        Console.WriteLine("\n--- [功能展示 5: 首页发现频道流式瀑布流 (DiscoverPage<T>)] ---");
+        DiscoverPage<Drama>? discoverPage = await TryAsync("GetLiveDramaDiscoverPageAsync", () =>
+            client.GetLiveDramaDiscoverPageAsync(cursor: null, cancellationToken: cancellationToken)
         );
-        List<Drama> discoverDramas = discoverPage
-            ?.Items.Select(static i => i.Value)
-            .OfType<Drama>()
-            .ToList()
-            ?? [];
-        PrintCount("  综合频道发现条目数量", discoverPage?.Items.Count);
-        PrintCount("  综合频道短剧数量", discoverDramas.Count);
+        IReadOnlyList<Drama> discoverDramas = discoverPage?.Items ?? [];
+        PrintCount("  真人剧发现频道数量", discoverDramas.Count);
         if (discoverDramas.Count > 0)
         {
             foreach (Drama drama in discoverDramas.Take(3))
