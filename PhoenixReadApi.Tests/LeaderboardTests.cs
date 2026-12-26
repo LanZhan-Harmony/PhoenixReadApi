@@ -397,6 +397,68 @@ public sealed class LeaderboardTests
         );
     }
 
+    [Test]
+    public async Task ShortDramaLeaderboardDetectsAiGeneratedFromVideoCategoryTypeAndAiBoard()
+    {
+        const string planJson =
+            """{"code":"0","data":[{"cell_id_str":"rank_cell","cell_selector":{"outer_row":{"items":[]}}}]}""";
+        const string rankJson = """
+            {
+              "code": "0",
+              "data": {
+                "has_more": false,
+                "next_offset": 2,
+                "cell_view": {
+                  "cell_data": [
+                    {
+                      "video_data": [
+                        {
+                          "series_id": "9001",
+                          "title": "仅带video_category_type的AI剧",
+                          "content_type": 1004,
+                          "video_category_type": "ai_video",
+                          "sub_title_list": [{ "content": "古装", "data_type": 3 }]
+                        },
+                        {
+                          "series_id": "9002",
+                          "title": "缺省全部AI标记的预约AI剧",
+                          "content_type": 1007,
+                          "sub_title_list": [{ "content": "古代", "data_type": 3 }]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+            """;
+
+        using RecordingHandler handler = new(uri =>
+            uri.AbsolutePath.Contains("/reading/bookapi/plan/", StringComparison.Ordinal)
+                ? planJson
+                : rankJson
+        );
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        // 非 AiDrama 分类下：9001 应通过 video_category_type="ai_video" 识别为 true，9002 为 false
+        ShortDramaLeaderboardPage allPage = await client.GetShortDramaLeaderboardAsync(
+            ShortDramaLeaderboardCategory.All,
+            ShortDramaLeaderboardType.Recommend
+        );
+        await Assert.That(allPage.Items[0].IsAiGenerated).IsTrue();
+        await Assert.That(allPage.Items[1].IsAiGenerated).IsFalse();
+
+        // AiDrama 分类下（如预约榜）：即使服务端缺省全部字段也应兜底为 true
+        ShortDramaLeaderboardPage aiReservation = await client.GetShortDramaLeaderboardAsync(
+            ShortDramaLeaderboardCategory.AiDrama,
+            ShortDramaLeaderboardType.Reservation
+        );
+        await Assert.That(aiReservation.Items[0].IsAiGenerated).IsTrue();
+        await Assert.That(aiReservation.Items[1].IsAiGenerated).IsTrue();
+        await Assert.That(aiReservation.Items[1].Status).IsEqualTo(ReleaseStatus.Upcoming);
+    }
+
     private sealed class RecordingHandler(Func<Uri, string> responder) : HttpMessageHandler
     {
         public List<Uri> Requests { get; } = [];

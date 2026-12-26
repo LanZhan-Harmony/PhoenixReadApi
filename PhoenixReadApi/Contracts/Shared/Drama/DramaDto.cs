@@ -284,6 +284,10 @@ internal sealed class DramaDto
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string AiLogoImageUrl { get; init; } = string.Empty;
 
+    [JsonPropertyName("video_category_type")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string VideoCategoryType { get; init; } = string.Empty;
+
     [JsonIgnore]
     public string EffectiveAlbumId =>
         !string.IsNullOrWhiteSpace(RelatedAlbumId) && RelatedAlbumId != "0" ? RelatedAlbumId
@@ -636,6 +640,10 @@ internal sealed class DramaVideoDetailDto
     [JsonPropertyName("ai_logo_image_url")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string AiLogoImageUrl { get; init; } = string.Empty;
+
+    [JsonPropertyName("video_category_type")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string VideoCategoryType { get; init; } = string.Empty;
 
     [JsonIgnore]
     public string EffectiveAlbumId =>

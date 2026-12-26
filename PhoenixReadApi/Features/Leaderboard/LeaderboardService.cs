@@ -162,6 +162,7 @@ internal sealed partial class LeaderboardService : PhoenixFeatureService
         List<Drama> items = [];
         HashSet<string> localSeen = [with(StringComparer.Ordinal)];
         bool isReservationBoard = type == ShortDramaLeaderboardType.Reservation;
+        bool isAiDramaBoard = category == ShortDramaLeaderboardCategory.AiDrama;
 
         foreach (AppShortRankCellItemDto cell in data.CellView.CellData)
         {
@@ -173,7 +174,9 @@ internal sealed partial class LeaderboardService : PhoenixFeatureService
                     continue;
                 }
 
-                if (isReservationBoard && drama.Status != ReleaseStatus.Upcoming)
+                bool forceUpcoming = isReservationBoard && drama.Status != ReleaseStatus.Upcoming;
+                bool forceAi = isAiDramaBoard && !drama.IsAiGenerated;
+                if (forceUpcoming || forceAi)
                 {
                     drama = new Drama
                     {
@@ -185,7 +188,7 @@ internal sealed partial class LeaderboardService : PhoenixFeatureService
                         Category = drama.Category,
                         Tags = drama.Tags,
                         Remark = drama.Remark,
-                        Status = ReleaseStatus.Upcoming,
+                        Status = forceUpcoming ? ReleaseStatus.Upcoming : drama.Status,
                         EpisodeCount = drama.EpisodeCount,
                         OnlineDate = drama.OnlineDate,
                         CreatedAtUnixSeconds = drama.CreatedAtUnixSeconds,
@@ -194,7 +197,7 @@ internal sealed partial class LeaderboardService : PhoenixFeatureService
                         PlayCount = drama.PlayCount,
                         LikeCount = drama.LikeCount,
                         FavoriteCount = drama.FavoriteCount,
-                        IsAiGenerated = drama.IsAiGenerated,
+                        IsAiGenerated = forceAi || drama.IsAiGenerated,
                         TrailerVideoIds = drama.TrailerVideoIds,
                     };
                 }

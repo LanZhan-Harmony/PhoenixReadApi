@@ -160,8 +160,18 @@ internal static class DramaMapper
         bool isAiGenerated =
             value.AiUsageType > 0
             || !string.IsNullOrWhiteSpace(value.AiLogoImageUrl)
+            || string.Equals(
+                value.VideoCategoryType,
+                "ai_video",
+                StringComparison.OrdinalIgnoreCase
+            )
             || (detail?.AiUsageType ?? 0) > 0
             || !string.IsNullOrWhiteSpace(detail?.AiLogoImageUrl)
+            || string.Equals(
+                detail?.VideoCategoryType,
+                "ai_video",
+                StringComparison.OrdinalIgnoreCase
+            )
             || (albumInfo?.AiUsageType ?? 0) > 0
             || !string.IsNullOrWhiteSpace(albumInfo?.AiLogoImageUrl)
             || HasAiSubtitleBadge(value.Subtitles)
