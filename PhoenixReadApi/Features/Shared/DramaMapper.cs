@@ -97,7 +97,11 @@ internal static class DramaMapper
             albumInfo?.Intro
         );
         string cover = ResolveCover(value);
+        IReadOnlyList<DramaSecondaryInfoDto> v2SecondaryInfos = value.SecondaryInfoList;
+        string recMetricText = value.RecTextItem?.RecommendText ?? string.Empty;
         string score = ValueNormalizer.First(
+            ExtractSecondaryScoreV2(v2SecondaryInfos),
+            ExtractScoreFromRecMetric(recMetricText),
             value.FinalScoreV2,
             value.FinalScore,
             value.Score,
@@ -147,8 +151,21 @@ internal static class DramaMapper
         long followCount =
             value.FollowedCount > 0 ? value.FollowedCount
             : (detail?.FollowedCount ?? 0) > 0 ? detail!.FollowedCount
-            : albumInfo?.FollowedCount ?? 0;
-        long likeCount = value.DiggCount > 0 ? value.DiggCount : (detail?.DiggCount ?? 0);
+            : albumInfo?.FollowedCount > 0 ? albumInfo.FollowedCount
+            : ExtractSecondaryFavoriteCount(v2SecondaryInfos, recMetricText);
+        long likeCount =
+            value.DiggCount > 0 ? value.DiggCount
+            : (detail?.DiggCount ?? 0) > 0 ? detail!.DiggCount
+            : ExtractSecondaryLikeCount(v2SecondaryInfos);
+        bool isAiGenerated =
+            value.AiUsageType > 0
+            || !string.IsNullOrWhiteSpace(value.AiLogoImageUrl)
+            || (detail?.AiUsageType ?? 0) > 0
+            || !string.IsNullOrWhiteSpace(detail?.AiLogoImageUrl)
+            || (albumInfo?.AiUsageType ?? 0) > 0
+            || !string.IsNullOrWhiteSpace(albumInfo?.AiLogoImageUrl)
+            || HasAiSubtitleBadge(value.Subtitles)
+            || HasAiSubtitleBadge(detail?.Subtitles);
 
         return new Drama
         {
@@ -169,13 +186,7 @@ internal static class DramaMapper
             PlayCount = playCount,
             FavoriteCount = followCount,
             LikeCount = likeCount,
-            IsAiGenerated =
-                value.AiUsageType > 0
-                || !string.IsNullOrWhiteSpace(value.AiLogoImageUrl)
-                || (detail?.AiUsageType ?? 0) > 0
-                || !string.IsNullOrWhiteSpace(detail?.AiLogoImageUrl)
-                || (albumInfo?.AiUsageType ?? 0) > 0
-                || !string.IsNullOrWhiteSpace(albumInfo?.AiLogoImageUrl),
+            IsAiGenerated = isAiGenerated,
             TrailerVideoIds = ValueNormalizer.ExtractTrailerVideoIds(value.SubscribeItem?.Schema),
         };
     }
@@ -735,6 +746,193 @@ internal static class DramaMapper
         }
     }
 
+    private static string ExtractSecondaryScoreV2(IReadOnlyList<DramaSecondaryInfoDto>? infos)
+    {
+        if (infos is null)
+        {
+            return string.Empty;
+        }
+
+        foreach (DramaSecondaryInfoDto item in infos)
+        {
+            if (string.IsNullOrWhiteSpace(item.Content))
+            {
+                continue;
+            }
+
+            string text = item.Content.Trim();
+            if (item.RecType != 21 && !text.StartsWith("评分", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (text.StartsWith("评分", StringComparison.Ordinal))
+            {
+                text = text[2..].Trim();
+            }
+
+            if (text.EndsWith('分'))
+            {
+                text = text[..^1].Trim();
+            }
+
+            if (
+                text.Length > 0
+                && double.TryParse(
+                    text,
+                    NumberStyles.Float,
+                    CultureInfo.InvariantCulture,
+                    out double score
+                )
+                && !double.IsNaN(score)
+                && !double.IsInfinity(score)
+                && score is > 0 and <= 10
+            )
+            {
+                return text;
+            }
+        }
+
+        return string.Empty;
+    }
+
+    private static string ExtractScoreFromRecMetric(string? recMetric)
+    {
+        if (string.IsNullOrWhiteSpace(recMetric))
+        {
+            return string.Empty;
+        }
+
+        string text = recMetric.Trim();
+        if (!text.EndsWith('分'))
+        {
+            return string.Empty;
+        }
+
+        text = text[..^1].Trim();
+        return
+            text.Length > 0
+            && double.TryParse(
+                text,
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out double score
+            )
+            && !double.IsNaN(score)
+            && !double.IsInfinity(score)
+            && score is > 0 and <= 10
+            ? text
+            : string.Empty;
+    }
+
+    private static long ExtractSecondaryLikeCount(IReadOnlyList<DramaSecondaryInfoDto>? infos)
+    {
+        if (infos is null)
+        {
+            return 0;
+        }
+
+        foreach (DramaSecondaryInfoDto item in infos)
+        {
+            string text = (item.Content ?? string.Empty).Trim();
+            if (text.Contains("点赞", StringComparison.Ordinal))
+            {
+                long count = ValueNormalizer.Heat(text);
+                if (count > 0)
+                {
+                    return count;
+                }
+            }
+        }
+
+        return 0;
+    }
+
+    private static long ExtractSecondaryFavoriteCount(
+        IReadOnlyList<DramaSecondaryInfoDto>? infos,
+        string? recMetric
+    )
+    {
+        if (infos is not null)
+        {
+            foreach (DramaSecondaryInfoDto item in infos)
+            {
+                string text = (item.Content ?? string.Empty).Trim();
+                if (
+                    item.RecType == 5
+                    || text.Contains("收藏", StringComparison.Ordinal)
+                    || text.Contains("预约", StringComparison.Ordinal)
+                )
+                {
+                    long count = ValueNormalizer.Heat(text);
+                    if (count > 0)
+                    {
+                        return count;
+                    }
+                }
+            }
+        }
+
+        if (
+            !string.IsNullOrWhiteSpace(recMetric)
+            && recMetric.Contains("收藏", StringComparison.Ordinal)
+        )
+        {
+            return ValueNormalizer.Heat(recMetric);
+        }
+
+        return 0;
+    }
+
+    private static string ExtractSecondaryHeat(
+        IReadOnlyList<DramaSecondaryInfoDto>? infos,
+        string? recMetric
+    )
+    {
+        if (infos is not null)
+        {
+            foreach (DramaSecondaryInfoDto item in infos)
+            {
+                string text = (item.Content ?? string.Empty).Trim();
+                if (item.RecType == 50 || text.Contains("热度", StringComparison.Ordinal))
+                {
+                    return text;
+                }
+            }
+        }
+
+        if (
+            !string.IsNullOrWhiteSpace(recMetric)
+            && recMetric.Contains("热度", StringComparison.Ordinal)
+        )
+        {
+            return recMetric.Trim();
+        }
+
+        return string.Empty;
+    }
+
+    private static bool HasAiSubtitleBadge(IReadOnlyList<DramaSubtitleDto>? subtitles)
+    {
+        if (subtitles is null)
+        {
+            return false;
+        }
+
+        foreach (DramaSubtitleDto sub in subtitles)
+        {
+            if (
+                sub.DataType == 32
+                && string.Equals(sub.Content?.Trim(), "AI剧", StringComparison.OrdinalIgnoreCase)
+            )
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static string ExtractSecondaryScore(IReadOnlyList<DramaSecondaryInfoDto>? infos)
     {
         if (infos is null)
@@ -858,6 +1056,7 @@ internal static class DramaMapper
         string explicitHeat = ValueNormalizer.First(
             data.HotScoreData?.Text,
             data.VideoDetail?.HotScoreData?.Text,
+            ExtractSecondaryHeat(data.SecondaryInfoList, data.RecTextItem?.RecommendText),
             data.RecText,
             data.VideoDetail?.RecText,
             data.AlbumInfo?.HotScoreText
@@ -993,6 +1192,20 @@ internal static class DramaMapper
                 }
             }
         }
+
+        foreach (DramaSecondaryInfoDto item in data.SecondaryInfoList ?? [])
+        {
+            string label = (item.Content ?? string.Empty).Trim();
+            if (
+                label.StartsWith("预计", StringComparison.Ordinal)
+                && label.Contains("上线", StringComparison.Ordinal)
+            )
+            {
+                string date = DateNormalizer.Normalize(label);
+                return date.Length > 0 ? date : label;
+            }
+        }
+
         return string.Empty;
     }
 }

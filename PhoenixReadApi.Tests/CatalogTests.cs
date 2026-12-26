@@ -171,6 +171,7 @@ public sealed class CatalogTests
 
         // 验证推荐榜第一页与第二页分页不重复
         ShortDramaLeaderboardPage page1 = await SharedScenario.Client.GetShortDramaLeaderboardAsync(
+            ShortDramaLeaderboardCategory.All,
             ShortDramaLeaderboardType.Recommend,
             offset: 0,
             cancellationToken: timeout.Token
@@ -182,6 +183,7 @@ public sealed class CatalogTests
         {
             ShortDramaLeaderboardPage page2 =
                 await SharedScenario.Client.GetShortDramaLeaderboardAsync(
+                    ShortDramaLeaderboardCategory.All,
                     ShortDramaLeaderboardType.Recommend,
                     offset: page1.NextOffset,
                     cancellationToken: timeout.Token

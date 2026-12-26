@@ -255,12 +255,16 @@ foreach (Drama drama in newDramas.Items)
     Console.WriteLine($"新剧推荐: 《{drama.Title}》, 集数: {drama.EpisodeCount}, 评分: {drama.Score}");
 }
 
-// 短剧排行榜（支持热播榜、推荐榜、新剧榜、热搜榜，支持按总榜/女频/男频频道细分）
-// 注：热播榜、新剧榜、热搜榜为固定指标排序，支持常规 offset 偏移；
-// 推荐榜（Recommend）为个性化推荐流，跨页可通过 sessionId 与 seenIds 显式传递排重。
+// 短剧排行榜（新版 5 大分类 × 10 种榜单，动态互斥筛选面板）
+IReadOnlyList<ShortDramaFilterGroup> rankFilters = await client.GetShortDramaLeaderboardFiltersAsync(
+    category: ShortDramaLeaderboardCategory.All,
+    type: ShortDramaLeaderboardType.Recommend,
+    cancellationToken: cts.Token
+);
 ShortDramaLeaderboardPage rankBoard = await client.GetShortDramaLeaderboardAsync(
+    category: ShortDramaLeaderboardCategory.All,
     type: ShortDramaLeaderboardType.HotPlay,
-    channel: AudienceChannel.Female,
+    filterItemId: "gender_female",
     offset: 0,
     cancellationToken: cts.Token
 );

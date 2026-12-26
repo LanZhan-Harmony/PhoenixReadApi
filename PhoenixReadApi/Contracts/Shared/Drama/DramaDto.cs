@@ -179,6 +179,9 @@ internal sealed class DramaDto
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string RecText { get; init; } = string.Empty;
 
+    [JsonPropertyName("rec_text_item")]
+    public DramaRecTextItemDto? RecTextItem { get; init; }
+
     [JsonPropertyName("rec_tags")]
     public IReadOnlyList<DramaRecTagDto> RecTags { get; init; } = [];
 
@@ -257,6 +260,9 @@ internal sealed class DramaDto
 
     [JsonPropertyName("secondary_infos")]
     public IReadOnlyList<DramaSecondaryInfoDto> SecondaryInfos { get; init; } = [];
+
+    [JsonPropertyName("secondary_info_list")]
+    public IReadOnlyList<DramaSecondaryInfoDto> SecondaryInfoList { get; init; } = [];
 
     [JsonPropertyName("video_relate_book")]
     public DramaRelateBookContainerDto RelateBook { get; init; } = new();
@@ -540,6 +546,9 @@ internal sealed class DramaVideoDetailDto
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string RecText { get; init; } = string.Empty;
 
+    [JsonPropertyName("rec_text_item")]
+    public DramaRecTextItemDto? RecTextItem { get; init; }
+
     [JsonPropertyName("rec_tags")]
     public IReadOnlyList<DramaRecTagDto> RecTags { get; init; } = [];
 
@@ -607,6 +616,9 @@ internal sealed class DramaVideoDetailDto
     [JsonPropertyName("secondary_infos")]
     public IReadOnlyList<DramaSecondaryInfoDto> SecondaryInfos { get; init; } = [];
 
+    [JsonPropertyName("secondary_info_list")]
+    public IReadOnlyList<DramaSecondaryInfoDto> SecondaryInfoList { get; init; } = [];
+
     [JsonPropertyName("video_relate_book")]
     public DramaRelateBookContainerDto RelateBook { get; init; } = new();
 
@@ -642,9 +654,20 @@ internal sealed class DramaSecondaryInfoDto
     [JsonConverter(typeof(FlexibleIntConverter))]
     public int DataType { get; init; }
 
+    [JsonPropertyName("rec_type")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int RecType { get; init; }
+
     [JsonPropertyName("schema")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string Schema { get; init; } = string.Empty;
+}
+
+internal sealed class DramaRecTextItemDto
+{
+    [JsonPropertyName("RecommendText")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string RecommendText { get; init; } = string.Empty;
 }
 
 internal sealed class DramaRelateBookContainerDto

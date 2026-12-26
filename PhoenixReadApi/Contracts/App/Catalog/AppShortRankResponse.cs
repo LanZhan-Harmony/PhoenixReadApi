@@ -4,16 +4,6 @@ using PhoenixReadApi.Internal.Serialization;
 
 namespace PhoenixReadApi.Internal.Contracts.App.Catalog;
 
-internal sealed class AppShortRankResponse
-{
-    [JsonPropertyName("code")]
-    [JsonConverter(typeof(FlexibleStringConverter))]
-    public string Code { get; init; } = string.Empty;
-
-    [JsonPropertyName("data")]
-    public AppShortRankDataContainer Data { get; init; } = new();
-}
-
 internal sealed class AppShortRankDataContainer
 {
     [JsonPropertyName("has_more")]
@@ -40,14 +30,42 @@ internal sealed class AppShortRankCellViewDto
     public AppShortRankCellSelectorDto? CellSelector { get; init; }
 }
 
+internal sealed class AppShortRankPlanCellDto
+{
+    [JsonPropertyName("cell_id_str")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string CellIdStr { get; init; } = string.Empty;
+
+    [JsonPropertyName("cell_id")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string CellId { get; init; } = string.Empty;
+
+    [JsonPropertyName("cell_selector")]
+    public AppShortRankCellSelectorDto? CellSelector { get; init; }
+
+    [JsonIgnore]
+    public string EffectiveCellId => !string.IsNullOrWhiteSpace(CellIdStr) ? CellIdStr : CellId;
+}
+
 internal sealed class AppShortRankCellSelectorDto
 {
     [JsonPropertyName("outer_row")]
     public AppShortRankSelectorRowDto? OuterRow { get; init; }
+
+    [JsonPropertyName("inner_rows")]
+    public IReadOnlyList<AppShortRankSelectorRowDto>? InnerRows { get; init; }
 }
 
 internal sealed class AppShortRankSelectorRowDto
 {
+    [JsonPropertyName("row_name")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string RowName { get; init; } = string.Empty;
+
+    [JsonPropertyName("type")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Type { get; init; } = string.Empty;
+
     [JsonPropertyName("items")]
     public IReadOnlyList<AppShortRankSelectorItemDto> Items { get; init; } = [];
 }
@@ -67,6 +85,9 @@ internal sealed class AppShortRankSelectorItemDto
 
     [JsonPropertyName("sub_cell_selector")]
     public AppShortRankCellSelectorDto? SubCellSelector { get; init; }
+
+    [JsonPropertyName("panel_selector")]
+    public AppShortRankCellSelectorDto? PanelSelector { get; init; }
 }
 
 internal sealed class AppShortRankCellItemDto

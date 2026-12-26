@@ -13,23 +13,51 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _discover.GetComprehensivePageAsync(type, cursor, cancellationToken);
 
+    /// <summary>获取“真人剧”发现频道的动态筛选分组（全部主题、全部设定、全部背景）。</summary>
+    /// <remarks>
+    /// 服务端 UI 规则为大类内互斥、大类间可组合；协议层允许最多同时传入 10 项（不做客户端硬拦截）。
+    /// 可将各选项的 <see cref="ShortDramaFilterItem.Value"/> 传入 <see cref="GetLiveDramaDiscoverPageAsync"/> 的 <c>filterItemIds</c> 参数。
+    /// 注意：部分同名标签（如“脑洞”、“奇幻”、“玄幻”）在真人剧与漫剧频道下的 ID 不同，请勿混用。
+    /// </remarks>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>真人剧发现频道筛选分组列表。</returns>
+    public Task<IReadOnlyList<ShortDramaFilterGroup>> GetLiveDramaDiscoverFiltersAsync(
+        CancellationToken cancellationToken = default
+    ) => _discover.GetLiveDramaFiltersAsync(cancellationToken);
+
     /// <summary>获取“真人剧”发现频道的流式内容列表。</summary>
-    /// <param name="cursor">分页游标。</param>
+    /// <param name="filterItemIds">可选的筛选选项 ID 列表（来自 <see cref="GetLiveDramaDiscoverFiltersAsync"/>，如 <c>"cate_165"</c>）；为空或 <see langword="null"/> 表示不筛选。</param>
+    /// <param name="cursor">分页游标（续传时沿用游标内的筛选条件）。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>真人短剧发现页结果。</returns>
     public Task<DiscoverPage<Drama>> GetLiveDramaDiscoverPageAsync(
+        IEnumerable<string>? filterItemIds = null,
         string? cursor = null,
         CancellationToken cancellationToken = default
-    ) => _discover.GetLiveDramaPageAsync(cursor, cancellationToken);
+    ) => _discover.GetLiveDramaPageAsync(filterItemIds, cursor, cancellationToken);
+
+    /// <summary>获取“漫剧”发现频道的动态筛选分组（全部主题、全部设定、全部背景）。</summary>
+    /// <remarks>
+    /// 服务端 UI 规则为大类内互斥、大类间可组合；协议层允许最多同时传入 10 项（不做客户端硬拦截）。
+    /// 可将各选项的 <see cref="ShortDramaFilterItem.Value"/> 传入 <see cref="GetMotionComicDiscoverPageAsync"/> 的 <c>filterItemIds</c> 参数。
+    /// 注意：部分同名标签（如“脑洞”、“奇幻”、“玄幻”）在漫剧与真人剧频道下的 ID 不同，请勿混用。
+    /// </remarks>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>漫剧发现频道筛选分组列表。</returns>
+    public Task<IReadOnlyList<ShortDramaFilterGroup>> GetMotionComicDiscoverFiltersAsync(
+        CancellationToken cancellationToken = default
+    ) => _discover.GetMotionComicFiltersAsync(cancellationToken);
 
     /// <summary>获取“漫剧”发现频道的流式内容列表。</summary>
-    /// <param name="cursor">分页游标。</param>
+    /// <param name="filterItemIds">可选的筛选选项 ID 列表（来自 <see cref="GetMotionComicDiscoverFiltersAsync"/>，如 <c>"cate_598"</c>、<c>"cate_452"</c>）；为空或 <see langword="null"/> 表示不筛选。</param>
+    /// <param name="cursor">分页游标（续传时沿用游标内的筛选条件）。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>漫剧发现页结果。</returns>
     public Task<DiscoverPage<Drama>> GetMotionComicDiscoverPageAsync(
+        IEnumerable<string>? filterItemIds = null,
         string? cursor = null,
         CancellationToken cancellationToken = default
-    ) => _discover.GetMotionComicPageAsync(cursor, cancellationToken);
+    ) => _discover.GetMotionComicPageAsync(filterItemIds, cursor, cancellationToken);
 
     /// <summary>获取“社区”发现频道的流式内容列表（图文帖子与短视频）。</summary>
     /// <param name="cursor">分页游标。</param>

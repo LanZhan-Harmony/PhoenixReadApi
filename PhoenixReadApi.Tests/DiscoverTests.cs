@@ -516,6 +516,203 @@ public sealed class DiscoverTests
     }
 
     [Test]
+    public async Task LiveDramaAndMotionComicFiltersParseDistinctIdsAndPropagateSelectedItems()
+    {
+        const string liveTabJson = """
+            {
+              "code": "0",
+              "data": {
+                "tab_item": [
+                  {
+                    "tab_type": 38,
+                    "bookstore_id": 7641597620900610110,
+                    "session_id": "sess_live",
+                    "client_template": "12",
+                    "cell_data": [
+                      {
+                        "cell_id_str": "7641597426175836222",
+                        "show_type": 506,
+                        "cell_selector": {
+                          "inner_rows": [
+                            {
+                              "row_name": "全部主题",
+                              "type": "category_dim_theme",
+                              "items": [
+                                { "show_name": "悬疑", "selector_item_id": "cate_165" },
+                                { "show_name": "脑洞", "selector_item_id": "cate_262" }
+                              ]
+                            },
+                            {
+                              "row_name": "全部设定",
+                              "type": "category_dim_role",
+                              "items": [
+                                { "show_name": "系统", "selector_item_id": "cate_19" }
+                              ]
+                            },
+                            {
+                              "row_name": "全部背景",
+                              "type": "category_dim_epoch",
+                              "items": [
+                                { "show_name": "都市", "selector_item_id": "cate_1" }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+
+        const string motionTabJson = """
+            {
+              "code": "0",
+              "data": {
+                "tab_item": [
+                  {
+                    "tab_type": 32,
+                    "bookstore_id": 7529494394383106110,
+                    "session_id": "sess_mc",
+                    "client_template": "12",
+                    "cell_data": [
+                      {
+                        "cell_id_str": "7529494301202448446",
+                        "show_type": 506,
+                        "cell_selector": {
+                          "inner_rows": [
+                            {
+                              "row_name": "全部主题",
+                              "type": "category_dim_theme",
+                              "items": [
+                                { "show_name": "脑洞", "selector_item_id": "cate_755" }
+                              ]
+                            },
+                            {
+                              "row_name": "全部设定",
+                              "type": "category_dim_role",
+                              "items": [
+                                { "show_name": "异能", "selector_item_id": "cate_598" }
+                              ]
+                            },
+                            {
+                              "row_name": "全部背景",
+                              "type": "category_dim_epoch",
+                              "items": [
+                                { "show_name": "架空", "selector_item_id": "cate_452" }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+
+        const string changeJson = """
+            {
+              "code": "0",
+              "data": {
+                "has_more": true,
+                "next_offset": 6,
+                "session_id": "sess_filtered",
+                "cell_view": {
+                  "cell_data": [
+                    { "video_data": [{ "series_id_str": "5001", "series_title": "筛选短剧A" }] }
+                  ]
+                }
+              }
+            }
+            """;
+
+        using RecordingHandler handler = new(uri =>
+        {
+            if (uri.AbsolutePath.Contains("/bookmall/cell/change/v", StringComparison.Ordinal))
+            {
+                return changeJson;
+            }
+            return uri.Query.Contains("tab_type=32", StringComparison.Ordinal)
+                ? motionTabJson
+                : liveTabJson;
+        });
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        // 1. 同名“脑洞”在真人剧与漫剧下应保留各自不同的 ID
+        IReadOnlyList<ShortDramaFilterGroup> liveFilters =
+            await client.GetLiveDramaDiscoverFiltersAsync();
+        IReadOnlyList<ShortDramaFilterGroup> mcFilters =
+            await client.GetMotionComicDiscoverFiltersAsync();
+        await Assert.That(liveFilters.Count).IsEqualTo(3);
+        await Assert.That(liveFilters[0].Key).IsEqualTo("category_dim_theme");
+        await Assert.That(liveFilters[0].Items[1].Value).IsEqualTo("cate_262");
+        await Assert.That(mcFilters[0].Items[0].Value).IsEqualTo("cate_755");
+
+        // 2. 真人剧组合筛选（命中缓存，不重复请求 tab/v），支持去重去空与游标续传
+        DiscoverPage<Drama> livePage1 = await client.GetLiveDramaDiscoverPageAsync([
+            " cate_165 ",
+            "",
+            "cate_19",
+            "cate_165",
+            "cate_1",
+        ]);
+        await Assert.That(livePage1.Items.Count).IsEqualTo(1);
+        await Assert.That(livePage1.Items[0].Title).IsEqualTo("筛选短剧A");
+        await Assert.That(handler.Requests.Count).IsEqualTo(3);
+        string liveQuery1 = Uri.UnescapeDataString(handler.Requests[2].Query);
+        await Assert
+            .That(
+                liveQuery1.Contains(
+                    "selected_items=cate_165,cate_19,cate_1",
+                    StringComparison.Ordinal
+                )
+            )
+            .IsTrue();
+        await Assert
+            .That(liveQuery1.Contains("plan_id=7641597620900610110", StringComparison.Ordinal))
+            .IsTrue();
+        await Assert
+            .That(liveQuery1.Contains("cell_id=7641597426175836222", StringComparison.Ordinal))
+            .IsTrue();
+        await Assert
+            .That(liveQuery1.Contains("unlimited_selector_change_type=2", StringComparison.Ordinal))
+            .IsTrue();
+
+        DiscoverPage<Drama> livePage2 = await client.GetLiveDramaDiscoverPageAsync(
+            cursor: livePage1.Cursor
+        );
+        await Assert.That(livePage2.Items.Count).IsEqualTo(1);
+        string liveQuery2 = Uri.UnescapeDataString(handler.Requests[3].Query);
+        await Assert
+            .That(
+                liveQuery2.Contains(
+                    "selected_items=cate_165,cate_19,cate_1",
+                    StringComparison.Ordinal
+                )
+            )
+            .IsTrue();
+        await Assert.That(liveQuery2.Contains("offset=6", StringComparison.Ordinal)).IsTrue();
+
+        // 3. 漫剧组合筛选
+        DiscoverPage<Drama> mcPage = await client.GetMotionComicDiscoverPageAsync([
+            "cate_598",
+            "cate_452",
+        ]);
+        await Assert.That(mcPage.Items.Count).IsEqualTo(1);
+        string mcQuery = Uri.UnescapeDataString(handler.Requests[4].Query);
+        await Assert
+            .That(mcQuery.Contains("selected_items=cate_598,cate_452", StringComparison.Ordinal))
+            .IsTrue();
+        await Assert
+            .That(mcQuery.Contains("plan_id=7529494394383106110", StringComparison.Ordinal))
+            .IsTrue();
+    }
+
+    [Test]
     public async Task InvalidComicCategoryThrowsArgumentOutOfRangeException()
     {
         using RecordingHandler handler = new(_ => """{"code":"0","data":{}}""");

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using PhoenixReadApi.Internal.Contracts.App.Catalog;
 using PhoenixReadApi.Internal.Contracts.App.Search;
 using PhoenixReadApi.Internal.Contracts.Shared.Drama;
 using PhoenixReadApi.Internal.Serialization;
@@ -44,6 +45,10 @@ internal sealed class AppBookmallTabItemDto
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string ClientTemplate { get; init; } = string.Empty;
 
+    [JsonPropertyName("bookstore_id")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string BookstoreId { get; init; } = string.Empty;
+
     [JsonPropertyName("has_more")]
     public bool HasMore { get; init; }
 
@@ -53,6 +58,9 @@ internal sealed class AppBookmallTabItemDto
 
     [JsonPropertyName("cell_data")]
     public IReadOnlyList<AppBookmallCellDto> CellData { get; init; } = [];
+
+    [JsonPropertyName("cell_selector")]
+    public AppShortRankCellSelectorDto? CellSelector { get; init; }
 }
 
 internal sealed class AppBookmallCellDto
@@ -103,4 +111,7 @@ internal sealed class AppBookmallCellDto
 
     [JsonPropertyName("cell_data")]
     public IReadOnlyList<AppBookmallCellDto> CellData { get; init; } = [];
+
+    [JsonPropertyName("cell_selector")]
+    public AppShortRankCellSelectorDto? CellSelector { get; init; }
 }

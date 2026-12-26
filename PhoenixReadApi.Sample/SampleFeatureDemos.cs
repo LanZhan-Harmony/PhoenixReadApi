@@ -105,25 +105,27 @@ internal static partial class SampleSteps
         }
 
         // ==========================================
-        // 功能展示 3: 短剧排行榜 (多榜单与受众细分)
+        // 功能展示 3: 短剧排行榜 (新版多分类与互斥筛选面板)
         // ==========================================
         Console.WriteLine("\n--- [功能展示 3: 短剧排行榜 (热播榜·女频 vs 热播榜·男频)] ---");
         ShortDramaLeaderboardPage? leaderboard = await TryAsync(
-            "GetShortDramaLeaderboardAsync(HotPlay, Female)",
+            "GetShortDramaLeaderboardAsync(HotPlay, gender_female)",
             () =>
                 client.GetShortDramaLeaderboardAsync(
+                    category: ShortDramaLeaderboardCategory.All,
                     type: ShortDramaLeaderboardType.HotPlay,
-                    channel: AudienceChannel.Female,
+                    filterItemId: "gender_female",
                     offset: 0,
                     cancellationToken: cancellationToken
                 )
         );
         ShortDramaLeaderboardPage? leaderboard2 = await TryAsync(
-            "GetShortDramaLeaderboardAsync(HotPlay, Male)",
+            "GetShortDramaLeaderboardAsync(HotPlay, gender_male)",
             () =>
                 client.GetShortDramaLeaderboardAsync(
+                    category: ShortDramaLeaderboardCategory.All,
                     type: ShortDramaLeaderboardType.HotPlay,
-                    channel: AudienceChannel.Male,
+                    filterItemId: "gender_male",
                     offset: 0,
                     cancellationToken: cancellationToken
                 )

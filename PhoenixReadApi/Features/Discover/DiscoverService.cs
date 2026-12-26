@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using PhoenixReadApi.Internal.Contracts.App.Catalog;
 using PhoenixReadApi.Internal.Contracts.App.Discover;
 using PhoenixReadApi.Internal.Contracts.App.Search;
 using PhoenixReadApi.Internal.Contracts.Shared.Drama;
@@ -46,6 +47,8 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
     private readonly Lock _comicMetaLock = new();
     private string _cachedComicCellId = string.Empty;
     private string _cachedComicPlanId = string.Empty;
+    private readonly Lock _dramaFilterMetaLock = new();
+    private readonly Dictionary<int, DramaTabFilterMeta> _dramaTabFilterMeta = [];
 
     internal DiscoverService(PhoenixReadClientRuntime runtime)
         : base(runtime) { }
@@ -108,29 +111,25 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
             .ConfigureAwait(false);
     }
 
+    internal Task<IReadOnlyList<ShortDramaFilterGroup>> GetLiveDramaFiltersAsync(
+        CancellationToken cancellationToken
+    ) => GetDramaTabFiltersAsync(LiveDramaTabType, cancellationToken);
+
+    internal Task<IReadOnlyList<ShortDramaFilterGroup>> GetMotionComicFiltersAsync(
+        CancellationToken cancellationToken
+    ) => GetDramaTabFiltersAsync(MotionComicTabType, cancellationToken);
+
     internal Task<DiscoverPage<Drama>> GetLiveDramaPageAsync(
+        IEnumerable<string>? filterItemIds,
         string? cursor,
         CancellationToken cancellationToken
-    ) =>
-        GetStandardDramaTabPageAsync(
-            LiveDramaTabType,
-            clientReqType: "4",
-            clientTemplate: "12",
-            cursor,
-            cancellationToken
-        );
+    ) => GetFilteredDramaTabPageAsync(LiveDramaTabType, filterItemIds, cursor, cancellationToken);
 
     internal Task<DiscoverPage<Drama>> GetMotionComicPageAsync(
+        IEnumerable<string>? filterItemIds,
         string? cursor,
         CancellationToken cancellationToken
-    ) =>
-        GetStandardDramaTabPageAsync(
-            MotionComicTabType,
-            clientReqType: "4",
-            clientTemplate: "12",
-            cursor,
-            cancellationToken
-        );
+    ) => GetFilteredDramaTabPageAsync(MotionComicTabType, filterItemIds, cursor, cancellationToken);
 
     internal async Task<DiscoverPage<CommunityDiscoverItem>> GetCommunityPageAsync(
         string? cursor,
@@ -509,6 +508,182 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
         };
     }
 
+    private async Task<IReadOnlyList<ShortDramaFilterGroup>> GetDramaTabFiltersAsync(
+        int tabType,
+        CancellationToken cancellationToken
+    )
+    {
+        DramaTabFilterMeta? meta = await EnsureDramaTabFilterMetaAsync(tabType, cancellationToken)
+            .ConfigureAwait(false);
+        return meta?.Filters ?? [];
+    }
+
+    private async Task<DiscoverPage<Drama>> GetFilteredDramaTabPageAsync(
+        int tabType,
+        IEnumerable<string>? filterItemIds,
+        string? cursor,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!string.IsNullOrWhiteSpace(cursor))
+        {
+            return await FetchChangePageAsync<Drama>(
+                    cursor,
+                    static (cellData, cellView, items, seen) =>
+                        ExtractDramasFromChange(cellData, cellView, items, seen),
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+
+        List<string> normalizedIds = NormalizeFilterItemIds(filterItemIds);
+        if (normalizedIds.Count == 0)
+        {
+            return await GetStandardDramaTabPageAsync(
+                    tabType,
+                    clientReqType: "4",
+                    clientTemplate: "12",
+                    cursor: null,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+
+        DramaTabFilterMeta? meta = await EnsureDramaTabFilterMetaAsync(tabType, cancellationToken)
+            .ConfigureAwait(false);
+        if (meta is null || string.IsNullOrWhiteSpace(meta.CellId))
+        {
+            return new DiscoverPage<Drama>();
+        }
+
+        DiscoverCellChangeState initialState = new()
+        {
+            CellId = meta.CellId,
+            PlanId = meta.PlanId,
+            TabType = tabType.ToString(CultureInfo.InvariantCulture),
+            ShowType = "506",
+            ClientTemplate = "12",
+            SelectedItems = string.Join(',', normalizedIds),
+            Offset = 0,
+            Limit = 0,
+        };
+
+        AppBookmallCellChangeResponse response = await FetchCellChangeCoreAsync(
+                initialState,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+
+        List<Drama> items = [];
+        HashSet<string> seen = [with(StringComparer.Ordinal)];
+        ExtractDramasFromChange(response.Data.CellData, response.Data.CellView, items, seen);
+        return BuildNextPage(initialState, response.Data, items, filterIds: string.Empty);
+    }
+
+    private async Task<DramaTabFilterMeta?> EnsureDramaTabFilterMetaAsync(
+        int tabType,
+        CancellationToken cancellationToken
+    )
+    {
+        lock (_dramaFilterMetaLock)
+        {
+            if (_dramaTabFilterMeta.TryGetValue(tabType, out DramaTabFilterMeta? cached))
+            {
+                return cached;
+            }
+        }
+
+        AppBookmallTabItemDto? tab = await FetchTabAsync(
+                tabType,
+                clientReqType: "4",
+                clientTemplate: "12",
+                selectedItems: string.Empty,
+                cancellationToken
+            )
+            .ConfigureAwait(false);
+        return tab is null ? null : CacheDramaTabFilterMeta(tabType, tab);
+    }
+
+    private DramaTabFilterMeta? CacheDramaTabFilterMeta(int tabType, AppBookmallTabItemDto tab)
+    {
+        AppBookmallCellDto? selectorCell = tab.CellData.FirstOrDefault(static c =>
+            c.CellSelector?.InnerRows is { Count: > 0 }
+        );
+        if (selectorCell is null)
+        {
+            return null;
+        }
+
+        string cellId = ResolveCellId(selectorCell);
+        if (string.IsNullOrWhiteSpace(cellId))
+        {
+            return null;
+        }
+
+        List<ShortDramaFilterGroup> groups = [];
+        foreach (AppShortRankSelectorRowDto row in selectorCell.CellSelector!.InnerRows!)
+        {
+            List<ShortDramaFilterItem> items = [];
+            foreach (AppShortRankSelectorItemDto option in row.Items ?? [])
+            {
+                if (
+                    !string.IsNullOrWhiteSpace(option.ShowName)
+                    && !string.IsNullOrWhiteSpace(option.SelectorItemId)
+                )
+                {
+                    items.Add(
+                        new ShortDramaFilterItem
+                        {
+                            Name = option.ShowName,
+                            Value = option.SelectorItemId,
+                        }
+                    );
+                }
+            }
+
+            if (items.Count > 0)
+            {
+                groups.Add(
+                    new ShortDramaFilterGroup
+                    {
+                        Key = row.Type,
+                        Name = row.RowName,
+                        Items = items,
+                    }
+                );
+            }
+        }
+
+        DramaTabFilterMeta meta = new(cellId, tab.BookstoreId ?? string.Empty, groups);
+        lock (_dramaFilterMetaLock)
+        {
+            _dramaTabFilterMeta[tabType] = meta;
+        }
+
+        return meta;
+    }
+
+    private static List<string> NormalizeFilterItemIds(IEnumerable<string>? filterItemIds)
+    {
+        if (filterItemIds is null)
+        {
+            return [];
+        }
+
+        List<string> result = [];
+        HashSet<string> seen = [with(StringComparer.Ordinal)];
+        foreach (string? raw in filterItemIds)
+        {
+            string trimmed = (raw ?? string.Empty).Trim();
+            if (trimmed.Length > 0 && seen.Add(trimmed))
+            {
+                result.Add(trimmed);
+            }
+        }
+
+        return result;
+    }
+
     private async Task<DiscoverPage<Drama>> GetStandardDramaTabPageAsync(
         int tabType,
         string clientReqType,
@@ -536,6 +711,11 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
                 cancellationToken
             )
             .ConfigureAwait(false);
+
+        if (tab is not null)
+        {
+            CacheDramaTabFilterMeta(tabType, tab);
+        }
 
         List<Drama> items = [];
         HashSet<string> seen = [with(StringComparer.Ordinal)];
@@ -835,6 +1015,7 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
         if (!string.IsNullOrWhiteSpace(state.SelectedItems))
         {
             query.Add(new("selected_items", state.SelectedItems));
+            query.Add(new("unlimited_selector_change_type", "2"));
         }
 
         if (!string.IsNullOrWhiteSpace(state.CategoryId))
@@ -1786,6 +1967,12 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
             throw new ArgumentException("分页游标无效。", nameof(cursor), exception);
         }
     }
+
+    private sealed record DramaTabFilterMeta(
+        string CellId,
+        string PlanId,
+        IReadOnlyList<ShortDramaFilterGroup> Filters
+    );
 
     private sealed record DiscoverCellChangeState
     {

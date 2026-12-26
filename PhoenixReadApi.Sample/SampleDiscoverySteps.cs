@@ -27,6 +27,7 @@ internal static partial class SampleSteps
             "GetShortDramaLeaderboardAsync(Recommend)",
             () =>
                 client.GetShortDramaLeaderboardAsync(
+                    ShortDramaLeaderboardCategory.All,
                     ShortDramaLeaderboardType.Recommend,
                     offset: 0,
                     cancellationToken: cancellationToken

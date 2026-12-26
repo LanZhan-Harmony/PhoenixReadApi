@@ -212,6 +212,191 @@ public sealed class LeaderboardTests
             .IsTrue();
     }
 
+    [Test]
+    public async Task ShortDramaLeaderboardFiltersAndV2FieldMappingWork()
+    {
+        const string planJson = """
+            {
+              "code": "0",
+              "data": [
+                {
+                  "cell_id_str": "7470092475068071998",
+                  "cell_selector": {
+                    "outer_row": {
+                      "items": [
+                        {
+                          "show_name": "全部",
+                          "selector_item_id": "all",
+                          "sub_cell_selector": {
+                            "outer_row": {
+                              "items": [
+                                {
+                                  "show_name": "推荐榜",
+                                  "selector_item_id": "ranklist_hot_sc",
+                                  "panel_selector": {
+                                    "inner_rows": [
+                                      {
+                                        "row_name": "综合",
+                                        "items": [
+                                          { "show_name": "总榜", "selector_item_id": "" },
+                                          { "show_name": "女频", "selector_item_id": "gender_female" }
+                                        ]
+                                      },
+                                      {
+                                        "row_name": "时代背景",
+                                        "items": [
+                                          { "show_name": "乡村", "selector_item_id": "cate_11" }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "show_name": "臻果榜",
+                                  "selector_item_id": "ranklist_prestige",
+                                  "panel_selector": {
+                                    "inner_rows": [
+                                      {
+                                        "row_name": "综合",
+                                        "items": [
+                                          { "show_name": "女频", "selector_item_id": "gender_female" }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+            """;
+
+        const string rankJson = """
+            {
+              "code": "0",
+              "data": {
+                "has_more": true,
+                "next_offset": 10,
+                "session_id": "v2_sess",
+                "cell_view": {
+                  "cell_data": [
+                    {
+                      "video_data": [
+                        {
+                          "series_id": "8001",
+                          "title": "测试AI预约剧",
+                          "score": "8.2",
+                          "content_type": 1007,
+                          "rec_text_item": { "RecommendText": "3965万期待" },
+                          "sub_title_list": [
+                            { "content": "AI剧", "data_type": 32 },
+                            { "content": "古装", "data_type": 3 }
+                          ],
+                          "secondary_info_list": [
+                            { "content": "评分9.4", "rec_type": 21 },
+                            { "content": "4866万热度", "rec_type": 50 },
+                            { "content": "494.9万人预约", "rec_type": 5 },
+                            { "content": "456.3万次点赞", "rec_type": 0 },
+                            { "content": "预计1月15日上线", "rec_type": 0 }
+                          ],
+                          "subscribe_item": {
+                            "schema": "dragon8662://videoDetail?book_id=9001,9002&player_container_type=pugc_trailer_video"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+            """;
+
+        using RecordingHandler handler = new(uri =>
+            uri.AbsolutePath.Contains("/reading/bookapi/plan/", StringComparison.Ordinal)
+                ? planJson
+                : rankJson
+        );
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        // 1. 获取动态筛选面板（推荐榜有 2 组；臻果榜因服务端忽略返回空列表）
+        IReadOnlyList<ShortDramaFilterGroup> recFilters =
+            await client.GetShortDramaLeaderboardFiltersAsync(
+                ShortDramaLeaderboardCategory.All,
+                ShortDramaLeaderboardType.Recommend
+            );
+        await Assert.That(recFilters.Count).IsEqualTo(2);
+        await Assert.That(recFilters[0].Name).IsEqualTo("综合");
+        await Assert.That(recFilters[1].Items[0].Value).IsEqualTo("cate_11");
+
+        IReadOnlyList<ShortDramaFilterGroup> prestigeFilters =
+            await client.GetShortDramaLeaderboardFiltersAsync(
+                ShortDramaLeaderboardCategory.All,
+                ShortDramaLeaderboardType.Prestige
+            );
+        await Assert.That(prestigeFilters.Count).IsEqualTo(0);
+
+        // 2. 验证预约榜 v2 字段映射与 Upcoming 兜底
+        ShortDramaLeaderboardPage page = await client.GetShortDramaLeaderboardAsync(
+            ShortDramaLeaderboardCategory.All,
+            ShortDramaLeaderboardType.Reservation,
+            filterItemId: "cate_11"
+        );
+        await Assert.That(page.Items.Count).IsEqualTo(1);
+        Drama d = page.Items[0];
+        await Assert.That(d.Status).IsEqualTo(ReleaseStatus.Upcoming);
+        await Assert.That(d.IsAiGenerated).IsTrue();
+        await Assert.That(d.Score).IsEqualTo(9.4);
+        await Assert.That(d.Heat).IsEqualTo(48660000);
+        await Assert.That(d.FavoriteCount).IsEqualTo(4949000);
+        await Assert.That(d.LikeCount).IsEqualTo(4563000);
+        await Assert.That(d.OnlineDate).IsEqualTo("预计1月15日上线");
+        await Assert.That(d.TrailerVideoIds.Count).IsEqualTo(2);
+        await Assert
+            .That(
+                handler
+                    .Requests[1]
+                    .Query.Contains(
+                        "sub_selected_items=ranklist_subscribe",
+                        StringComparison.Ordinal
+                    )
+            )
+            .IsTrue();
+        await Assert
+            .That(
+                handler
+                    .Requests[1]
+                    .Query.Contains("panel_selected_items=cate_11", StringComparison.Ordinal)
+            )
+            .IsTrue();
+
+        // 3. 验证非法组合校验
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await client.GetShortDramaLeaderboardAsync(
+                ShortDramaLeaderboardCategory.SeriesAlbum,
+                ShortDramaLeaderboardType.HotPlay
+            )
+        );
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await client.GetShortDramaLeaderboardAsync(
+                ShortDramaLeaderboardCategory.MotionComic,
+                ShortDramaLeaderboardType.MustWatch
+            )
+        );
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await client.GetShortDramaLeaderboardAsync(
+                ShortDramaLeaderboardCategory.LiveDrama,
+                ShortDramaLeaderboardType.NewSeason
+            )
+        );
+    }
+
     private sealed class RecordingHandler(Func<Uri, string> responder) : HttpMessageHandler
     {
         public List<Uri> Requests { get; } = [];
@@ -222,7 +407,7 @@ public sealed class LeaderboardTests
         )
         {
             Uri uri = request.RequestUri!;
-            if (uri.AbsolutePath.StartsWith("/reading/bookapi/bookmall/", StringComparison.Ordinal))
+            if (uri.AbsolutePath.StartsWith("/reading/bookapi/", StringComparison.Ordinal))
             {
                 Requests.Add(uri);
                 return Task.FromResult(
