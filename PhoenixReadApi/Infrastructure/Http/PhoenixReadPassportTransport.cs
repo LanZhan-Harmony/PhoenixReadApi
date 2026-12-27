@@ -78,7 +78,13 @@ internal sealed class PhoenixReadPassportTransport
         {
             CharSet = "utf-8",
         };
-        PhoenixReadRequestSigner.SignPassport(request, body, DateTimeOffset.UtcNow);
+        requestUri = AppRequestV5Signer.Sign(
+            request,
+            requestUri,
+            body,
+            _deviceManager.DeviceId,
+            DateTimeOffset.UtcNow
+        );
         using HttpResponseMessage response = await _http
             .SendAsync(request, cancellationToken)
             .ConfigureAwait(false);

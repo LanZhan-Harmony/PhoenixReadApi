@@ -234,7 +234,7 @@ internal static class PhoenixReadPlaybackSigner
                 }
 
                 int totalLen = prefixByteCount + ticketBytesWritten + suffixByteCount;
-                PhoenixReadRequestSigner.Sm3(buffer.Slice(0, totalLen), querySm3);
+                Sm3.Compute(buffer.Slice(0, totalLen), querySm3);
 
                 uint iv = GetIV(0x20230928u, querySm3);
                 iv = GetIV(iv, bodyMd5);

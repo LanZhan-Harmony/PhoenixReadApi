@@ -200,6 +200,10 @@ public sealed class AudiobookTests
                       "data": {
                         "book_id": "10001",
                         "book_name": "测试有声书",
+                        "listen_count": 3158,
+                        "read_count": 29773,
+                        "read_count_all": 6319724,
+                        "shelf_cnt_history": 1343513,
                         "tones": "4,1,80",
                         "tts_status": "1"
                       }
@@ -241,6 +245,9 @@ public sealed class AudiobookTests
         await Assert.That(tones[0].OfflineTones[0].IsOffline).IsTrue();
 
         AudiobookDetails details = await client.GetAudiobookDetailsAsync("10001");
+        await Assert.That(details.Audiobook.ListenCount).IsEqualTo(3158);
+        await Assert.That(details.Audiobook.TotalListenCount).IsEqualTo(6319724);
+        await Assert.That(details.Audiobook.FavoriteCount).IsEqualTo(1343513);
         await Assert.That(details.Audiobook.SupportsTextToSpeech).IsTrue();
         await Assert.That(details.Audiobook.ToneIds.SequenceEqual([4, 1, 80])).IsTrue();
     }

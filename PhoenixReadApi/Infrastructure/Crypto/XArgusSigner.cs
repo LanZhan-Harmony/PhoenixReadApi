@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using PhoenixReadApi.Internal.Infrastructure.Runtime;
 
 namespace PhoenixReadApi.Internal.Infrastructure.Crypto;
 
@@ -377,7 +378,7 @@ internal static class XArgusSigner
     private static byte[] PrecomputePlaybackDevice()
     {
         List<byte> list = [with(32)];
-        Bytes(list, 1, "NX551J"u8);
+        Bytes(list, 1, Encoding.UTF8.GetBytes(PhoenixReadDeviceProfile.DeviceModel));
         Varint(list, 2, 8196);
         Varint(list, 4, 0x80e0d800UL);
         return [.. list];
@@ -396,7 +397,7 @@ internal static class XArgusSigner
     private static byte[] ComputeStaticEnvironment()
     {
         List<byte> list = [with(16)];
-        Bytes(list, 1uL, "NX551J"u8);
+        Bytes(list, 1uL, Encoding.UTF8.GetBytes(PhoenixReadDeviceProfile.DeviceModel));
         Varint(list, 2uL, 8196uL);
         Varint(list, 4uL, 2162227200uL);
         return [.. list];
@@ -448,15 +449,10 @@ internal static class XArgusSigner
         return result;
     }
 
-    private static byte[] Sm3(ReadOnlySpan<byte> input)
-    {
-        byte[] result = new byte[32];
-        PhoenixReadRequestSigner.Sm3(input, result);
-        return result;
-    }
+    private static byte[] Sm3(ReadOnlySpan<byte> input) => Crypto.Sm3.Compute(input);
 
     private static void Sm3(ReadOnlySpan<byte> input, Span<byte> destination) =>
-        PhoenixReadRequestSigner.Sm3(input, destination);
+        Crypto.Sm3.Compute(input, destination);
 
     private static string GetQueryValue(string query, string key)
     {

@@ -42,6 +42,12 @@ public sealed class Comic
     /// <summary>作品评分（无评分时为 0）。</summary>
     public double Score { get; init; }
 
-    /// <summary>全网累计阅读量或在读人数。</summary>
+    /// <summary>当前在读人数（近 14 日 UV，对应 <c>read_count</c>）。</summary>
     public long ReadCount { get; init; }
+
+    /// <summary>历史累计总阅读量或人气（对应 <c>read_count_all</c>；列表接口未返回时为 0）。</summary>
+    public long TotalReadCount { get; init; }
+
+    /// <summary>累计收藏 / 加入书架人数（对应 <c>shelf_cnt_history</c>；列表接口未返回时为 0）。</summary>
+    public long FavoriteCount { get; init; }
 }

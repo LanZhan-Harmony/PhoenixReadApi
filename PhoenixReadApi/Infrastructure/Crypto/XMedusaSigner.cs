@@ -25,6 +25,7 @@ internal static class XMedusaSigner
     private static readonly byte[] StaticEncKey = MD5.HashData(V5SignKey.AsSpan(0, 16));
     private static readonly byte[] StaticEncIv = MD5.HashData(V5SignKey.AsSpan(16, 16));
     private static readonly byte[] StaticFlags = Convert.FromHexString("0800000000000000");
+    private static readonly byte[] StaticDeviceFlags = new byte[8];
 
     private static readonly byte[] StaticBugfixStr = [.. "v04.10.03.04-bugfix"u8];
     private static readonly byte[] StaticVersionMlStr = [.. "v04.10.03-ml-android"u8];
@@ -180,6 +181,309 @@ internal static class XMedusaSigner
     private static readonly long s_processSeed = RandomNumberGenerator.GetInt32(0, int.MaxValue);
     private static readonly long s_pid = 3000L + (s_processSeed % 25000L);
     private static readonly long s_ppid = 500L + ((s_processSeed / 25000L) % 700L);
+    private static long s_medusaCounter = 20L + (s_processSeed % 100L);
+
+    private static readonly uint[] F13V5Iv =
+    [
+        0x79E0F2FBu,
+        0xC8B52570u,
+        0xEBC2F8CDu,
+        0x7C104D93u,
+    ];
+    private static readonly uint[] F13V5Final =
+    [
+        0x19BE4866u,
+        0xE85986B4u,
+        0xE19B326Eu,
+        0x71D1D7D4u,
+    ];
+    private static readonly byte[] F13V5Pad = [0x84, 0x96, 0x77, 0x9D, 0xD4, 0x15, 0x0B, 0xF8];
+    private static readonly uint[] F13V5K =
+    [
+        0xA7AEFE20u,
+        0x7149F1D6u,
+        0x47E4CA07u,
+        0xE9B58F67u,
+        0x93B924DEu,
+        0xC614D0F5u,
+        0x38AFE0EFu,
+        0xB2BBAD73u,
+        0xE24444C3u,
+        0x9D3AEC9Bu,
+        0xDF7B37E4u,
+        0xD8B16D40u,
+        0xF8AC31B8u,
+        0x76B9A90Bu,
+        0x31D833EEu,
+        0x953FCE64u,
+        0x6A6B2B48u,
+        0x8C138276u,
+        0x6D24A010u,
+        0x18DA124Bu,
+        0xBBEB82EEu,
+        0x39F7EA56u,
+        0x149F4FE1u,
+        0x229946BCu,
+        0x0327F309u,
+        0xF4F50E66u,
+        0x62D569AAu,
+        0x78419F92u,
+        0x4DB088A7u,
+        0x7430A018u,
+        0xF31D88F4u,
+        0x2F4ED651u,
+        0x9B13FE59u,
+        0x45C5910Du,
+        0x374BF0ECu,
+        0xD5A5B69Eu,
+        0xEFACEB16u,
+        0x714F4811u,
+        0x4C98233Bu,
+        0xC9E6E7B1u,
+        0xD0623B3Fu,
+        0xDF5E4F6Fu,
+        0xCCB31244u,
+        0xADDAB856u,
+        0x6FAF9C9Eu,
+        0x62804E10u,
+        0x6FA7E29Du,
+        0x7E429D51u,
+        0xCDB31E01u,
+        0xB339E419u,
+        0xE497A8A3u,
+        0xEBECA6BCu,
+        0x1746CD57u,
+        0xFBF4F54Au,
+        0xD5EA2A8Bu,
+        0xB4F02ED2u,
+        0x0512B192u,
+        0xEFAD4D29u,
+        0xD59BEC05u,
+        0x2A1436E2u,
+        0xFAEA73C1u,
+        0x1EBDBAE8u,
+        0x8FF257BDu,
+        0x2D59351Du,
+    ];
+    private static readonly int[] F13V5Order =
+    [
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+        0, 10, 5, 14, 3, 4, 15, 13, 6, 1, 12, 8, 9, 7, 11, 2,
+        8, 10, 3, 1, 14, 3, 7, 2, 5, 0, 13, 9, 11, 4, 15, 12,
+        8, 9, 15, 10, 2, 6, 5, 13, 13, 1, 7, 3, 11, 14, 4, 12,
+    ];
+    private static readonly int[] F13V5Shift =
+    [
+        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+        5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+    ];
+
+    /// <summary>尝试计算通用 V5 请求的 field13（支持分支 5 与分支 12）。</summary>
+    internal static byte[]? TryHashF13V5(
+        ReadOnlySpan<byte> querySm3,
+        ReadOnlySpan<byte> bodyMd5,
+        uint timestamp
+    )
+    {
+        Span<byte> tsLe = stackalloc byte[4];
+        BinaryPrimitives.WriteUInt32LittleEndian(tsLe, timestamp);
+        uint variant = GetIv(GetIv(GetIv(0x20230928u, querySm3), bodyMd5), tsLe) & 15u;
+        if (variant == 12)
+        {
+            return HashF13V5(querySm3, bodyMd5, timestamp);
+        }
+
+        if (variant == 5)
+        {
+            byte[] f13 = new byte[20];
+            HashF13V5HeadMd5(querySm3, bodyMd5, timestamp, f13.AsSpan(0, 16));
+            HashF13Tail(f13.AsSpan(0, 16), f13.AsSpan(16, 4));
+            return f13;
+        }
+
+        return null;
+    }
+
+    private static uint GetIv(uint iv, ReadOnlySpan<byte> data)
+    {
+        uint value = iv;
+        for (int i = 0; i < data.Length; i++)
+        {
+            byte b = data[i];
+            if ((i & 1) == 0)
+            {
+                value = (value >> 4) ^ value ^ (value << 6) ^ b;
+            }
+            else
+            {
+                value = ~((value >> 7) ^ value ^ (b | (value << 12)));
+            }
+        }
+        return value;
+    }
+
+    private static void HashF13V5HeadMd5(
+        ReadOnlySpan<byte> querySm3,
+        ReadOnlySpan<byte> bodyMd5,
+        uint timestamp,
+        Span<byte> destination
+    )
+    {
+        Span<byte> input = stackalloc byte[52];
+        querySm3[..32].CopyTo(input[..32]);
+        bodyMd5[..16].CopyTo(input.Slice(32, 16));
+        BinaryPrimitives.WriteUInt32LittleEndian(input.Slice(48, 4), timestamp);
+
+        Span<byte> pad = stackalloc byte[8];
+        int rorCount = (int)((unchecked(timestamp - 1u)) & 7u);
+        for (int i = 0; i < 8; i++)
+        {
+            byte v = F13V5Pad[i];
+            pad[i] = rorCount == 0 ? v : (byte)((v >> rorCount) | (v << (8 - rorCount)));
+        }
+
+        Span<uint> m =
+        [
+            BinaryPrimitives.ReadUInt32LittleEndian(input.Slice(36, 4)),
+            BinaryPrimitives.ReadUInt32LittleEndian(input.Slice(32, 4)),
+            BinaryPrimitives.ReadUInt32LittleEndian(pad.Slice(0, 4)),
+            BinaryPrimitives.ReadUInt32LittleEndian(input.Slice(24, 4)),
+            BinaryPrimitives.ReadUInt32LittleEndian(input.Slice(40, 4)),
+            BinaryPrimitives.ReadUInt32LittleEndian(input.Slice(28, 4)),
+            BinaryPrimitives.ReadUInt32LittleEndian(pad.Slice(4, 4)),
+            BinaryPrimitives.ReadUInt32LittleEndian(input.Slice(44, 4)),
+            BinaryPrimitives.ReadUInt32LittleEndian(input.Slice(0, 4)),
+            BinaryPrimitives.ReadUInt32LittleEndian(input.Slice(4, 4)),
+            BinaryPrimitives.ReadUInt32LittleEndian(input.Slice(8, 4)),
+            0x1A0u,
+            BinaryPrimitives.ReadUInt32LittleEndian(input.Slice(48, 4)),
+            BinaryPrimitives.ReadUInt32LittleEndian(input.Slice(16, 4)),
+            BinaryPrimitives.ReadUInt32LittleEndian(input.Slice(20, 4)),
+            BinaryPrimitives.ReadUInt32LittleEndian(input.Slice(12, 4)),
+        ];
+
+        int ivShift = (int)((unchecked(timestamp + 2u)) & 31u);
+        Span<uint> iv =
+        [
+            BitOperations.RotateRight(F13V5Iv[0], ivShift),
+            BitOperations.RotateRight(F13V5Iv[1], ivShift),
+            BitOperations.RotateRight(F13V5Iv[2], ivShift),
+            BitOperations.RotateRight(F13V5Iv[3], ivShift),
+        ];
+
+        uint a = iv[0];
+        uint b = iv[1];
+        uint c = iv[2];
+        uint d = iv[3];
+
+        for (int i = 0; i < 64; i++)
+        {
+            uint f = (i / 16) switch
+            {
+                0 => d ^ (b & (c ^ d)),
+                1 => c ^ (d & (b ^ c)),
+                2 => b ^ c ^ d,
+                _ => c ^ (b | ~d),
+            };
+            int kShift = (int)((unchecked(timestamp + 3u + (uint)(i / 16))) & 31u);
+            uint k = BitOperations.RotateRight(F13V5K[i], kShift);
+            uint x = unchecked(a + f + m[F13V5Order[i]] + k);
+            uint nextB = unchecked(b + BitOperations.RotateLeft(x, F13V5Shift[i]));
+            a = d;
+            d = c;
+            c = b;
+            b = nextB;
+        }
+
+        int finalShift = (int)((unchecked(timestamp + 8u)) & 31u);
+        Span<uint> state = [a, b, c, d];
+        for (int i = 0; i < 4; i++)
+        {
+            uint word = unchecked(iv[i] + state[i]) ^ BitOperations.RotateRight(F13V5Final[i], finalShift);
+            BinaryPrimitives.WriteUInt32LittleEndian(destination.Slice(i * 4, 4), word);
+        }
+    }
+
+    /// <summary>为通用 V5 App 请求生成真机布局（全零风险标志）的 X-Medusa 签名。</summary>
+    internal static string SignAppRequestV5(
+        ReadOnlySpan<byte> querySm3,
+        ReadOnlySpan<byte> f13,
+        uint timestamp,
+        string deviceId,
+        string appVersion,
+        string model,
+        string brand,
+        string osVersion,
+        string channel,
+        uint msgRandom,
+        uint keyRandom,
+        uint packRandom
+    )
+    {
+        long nextCount = Interlocked.Increment(ref s_medusaCounter);
+        uint effectiveMsg = msgRandom & 0x7FFFFFFFu;
+        uint effectiveKey = keyRandom & 0x7FFFFFFFu;
+        uint effectivePack = packRandom & 0x7FFFFFFFu;
+        long uptime = Math.Max(1L, timestamp - (ProcessStartMs / 1000L));
+        long nowMillis = (timestamp * 1000L) + (effectiveMsg % 1000u);
+
+        byte[] deviceInfo = EncodeDeviceInfo(
+            deviceId,
+            ProcessStartMs,
+            nowMillis,
+            osVersion,
+            model,
+            brand
+        );
+
+        string effectiveAppVersion = string.IsNullOrEmpty(appVersion) ? "!notset!" : appVersion;
+        byte[] env = EncodeProto(
+            (1, ProtoVal.Sint(uptime)),
+            (6, ProtoVal.Bytes(StaticBugfixStr)),
+            (7, ProtoVal.Sint(s_pid)),
+            (8, ProtoVal.Str(string.IsNullOrEmpty(channel) ? PhoenixReadDeviceProfile.Channel : channel)),
+            (12, ProtoVal.Bytes(deviceInfo)),
+            (13, ProtoVal.Bytes([])),
+            (14, ProtoVal.Str(effectiveAppVersion)),
+            (15, ProtoVal.Sint(s_ppid)),
+            (18, ProtoVal.Sint(timestamp + 766353820L)),
+            (19, ProtoVal.Sint(timestamp + 16L)),
+            (20, ProtoVal.Sint(timestamp - 1072050540L))
+        );
+
+        byte[] sub15 = EncodeProto(
+            (1, ProtoVal.Sint(nextCount)),
+            (2, ProtoVal.Sint(5)),
+            (3, ProtoVal.Sint(694367)),
+            (5, ProtoVal.Sint(694367))
+        );
+
+        byte[] message = EncodeProto(
+            (1, ProtoVal.Bytes(V5Magic)),
+            (2, ProtoVal.Sint(5)),
+            (3, ProtoVal.Sint(effectiveMsg)),
+            (4, ProtoVal.Bytes(StaticAppIdBytes)),
+            (5, ProtoVal.Str(deviceId)),
+            (6, ProtoVal.Bytes(StaticV5LicenseBytes)),
+            (7, ProtoVal.Str(appVersion)),
+            (8, ProtoVal.Bytes(StaticVersionMlStr)),
+            (9, ProtoVal.Sint(0x040A0300)),
+            (10, ProtoVal.Bytes(StaticDeviceFlags)),
+            (12, ProtoVal.Sint(timestamp)),
+            (13, ProtoVal.Bytes(f13.ToArray())),
+            (14, ProtoVal.Bytes(querySm3[..6].ToArray())),
+            (15, ProtoVal.Bytes(sub15)),
+            (17, ProtoVal.Sint(timestamp)),
+            (20, ProtoVal.Bytes(StaticNoneStr)),
+            (21, ProtoVal.Sint(369)),
+            (23, ProtoVal.Bytes(env)),
+            (24, ProtoVal.Bytes(StaticTag24Json))
+        );
+
+        return SealMedusaV5(message, StaticDeviceFlags, querySm3, f13, timestamp, effectiveKey, effectivePack);
+    }
 
     /// <summary>为 V5 播放请求生成 X-Medusa 签名。</summary>
     public static string SignV5(
@@ -248,7 +552,7 @@ internal static class XMedusaSigner
 
         byte[] queryBytes = Encoding.UTF8.GetBytes(queryStr);
         byte[] querySm3 = new byte[32];
-        PhoenixReadRequestSigner.Sm3(queryBytes, querySm3);
+        Sm3.Compute(queryBytes, querySm3);
 
         byte[] bodyMd5 = gzipBody.Length > 0 ? MD5.HashData(gzipBody) : new byte[16];
         byte[] f13 = HashF13V5(querySm3, bodyMd5, timestamp);
@@ -302,6 +606,19 @@ internal static class XMedusaSigner
             (24, ProtoVal.Bytes(StaticTag24Json))
         );
 
+        return SealMedusaV5(message, flags, querySm3, f13, timestamp, nonce, packRand);
+    }
+
+    private static string SealMedusaV5(
+        byte[] message,
+        byte[] flags,
+        ReadOnlySpan<byte> querySm3,
+        ReadOnlySpan<byte> f13,
+        uint timestamp,
+        uint nonce,
+        uint packRand
+    )
+    {
         Span<byte> nonceLe = stackalloc byte[4];
         BinaryPrimitives.WriteUInt32LittleEndian(nonceLe, nonce);
 
@@ -311,7 +628,7 @@ internal static class XMedusaSigner
         V5SignKey.CopyTo(sm3KeyInput[(V5SignKey.Length + 4)..]);
 
         Span<byte> keySm3 = stackalloc byte[32];
-        PhoenixReadRequestSigner.Sm3(sm3KeyInput, keySm3);
+        Sm3.Compute(sm3KeyInput, keySm3);
 
         uint high = (nonce >> 16) & 255;
         uint seedVal = ~(((high << 11) | (nonce >> 24)) ^ (high >> 5) ^ high);

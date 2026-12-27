@@ -30,7 +30,7 @@ public sealed class BookDetailsExtensionsTests
                       "code": 0,
                       "message": "ok",
                       "data": {
-                        "book_info": {"book_id": "100", "book_name": "测试小说"},
+                        "book_info": {"book_id": "100", "book_name": "测试小说", "read_count": 29773, "read_count_all": 6319724, "shelf_cnt_history": 1343513},
                         "item_data_list": [{"item_id": "101", "title": "第1章"}]
                       }
                     }
@@ -119,6 +119,9 @@ public sealed class BookDetailsExtensionsTests
 
         NovelDetails details = await client.GetNovelDetailsAsync("100");
         await Assert.That(details.Novel.Title).IsEqualTo("测试小说");
+        await Assert.That(details.Novel.ReadCount).IsEqualTo(29773);
+        await Assert.That(details.Novel.TotalReadCount).IsEqualTo(6319724);
+        await Assert.That(details.Novel.FavoriteCount).IsEqualTo(1343513);
         // 主详情不应额外请求推荐或同作者接口
         await Assert.That(paths.Contains("/reading/bookapi/plan/v:version/")).IsFalse();
         await Assert
@@ -205,7 +208,7 @@ public sealed class BookDetailsExtensionsTests
                       "code": 0,
                       "message": "ok",
                       "data": {
-                        "comic_data": {"book_id": "500", "book_name": "测试漫画"},
+                        "comic_data": {"book_id": "500", "book_name": "测试漫画", "read_count": 2800, "read_count_all": 2475785, "shelf_cnt_history": 276776},
                         "rec_data": {
                           "rec_comic_data": [{"book_id": "501", "book_name": "推荐漫画A"}],
                           "rec_book_data": [{"book_id": "502", "book_name": "同类小说A"}]
@@ -261,6 +264,9 @@ public sealed class BookDetailsExtensionsTests
         );
 
         ComicDetails details = await client.GetComicDetailsAsync("500");
+        await Assert.That(details.Comic.ReadCount).IsEqualTo(2800);
+        await Assert.That(details.Comic.TotalReadCount).IsEqualTo(2475785);
+        await Assert.That(details.Comic.FavoriteCount).IsEqualTo(276776);
         await Assert.That(details.RecommendedComics.Count).IsEqualTo(1);
         await Assert.That(details.RecommendedComics[0].Title).IsEqualTo("推荐漫画A");
         await Assert.That(details.RelatedNovels.Count).IsEqualTo(1);

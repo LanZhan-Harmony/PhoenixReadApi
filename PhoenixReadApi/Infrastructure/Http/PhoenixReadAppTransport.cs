@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
@@ -17,6 +18,9 @@ internal sealed class PhoenixReadAppTransport
     private readonly PhoenixReadHttpTransport _http;
     private readonly PhoenixReadApiOptions _options;
     private readonly PhoenixReadPassportTransport _passportTransport;
+    private readonly ConcurrentDictionary<string, byte> _nativeSignerPaths = new(
+        StringComparer.Ordinal
+    );
     private long _deviceCooldownUntilUnixMilliseconds;
 
     internal PhoenixReadDeviceManager DeviceManager { get; }
@@ -55,8 +59,9 @@ internal sealed class PhoenixReadAppTransport
         request.Headers.TryAddWithoutValidation("X-XS-From-Web", "0");
         request.Headers.TryAddWithoutValidation("Sdk-Version", "2");
         SessionStore.ApplySession(request);
-        PhoenixReadRequestSigner.SignPlayer(
+        requestUri = AppRequestV5Signer.Sign(
             request,
+            requestUri,
             [],
             DeviceManager.DeviceId,
             DateTimeOffset.UtcNow
@@ -104,8 +109,9 @@ internal sealed class PhoenixReadAppTransport
             CharSet = "utf-8",
         };
         SessionStore.ApplySession(request);
-        PhoenixReadRequestSigner.SignPlayer(
+        requestUri = AppRequestV5Signer.Sign(
             request,
+            requestUri,
             body,
             DeviceManager.DeviceId,
             DateTimeOffset.UtcNow
@@ -272,8 +278,7 @@ internal sealed class PhoenixReadAppTransport
 
         await AwaitDeviceCooldownAsync(cancellationToken).ConfigureAwait(false);
 
-        int rotations = 0;
-        bool useNativeSigner = false;
+        bool useNativeSigner = !isBookmallTab && _nativeSignerPaths.ContainsKey(path);
         while (true)
         {
             Uri requestUri = BuildAppRequestUri(path, query);
@@ -288,8 +293,9 @@ internal sealed class PhoenixReadAppTransport
             {
                 if (!useNativeSigner || !TryApplyNativeSigner(request, requestUri, []))
                 {
-                    PhoenixReadRequestSigner.SignPlayer(
+                    requestUri = AppRequestV5Signer.Sign(
                         request,
+                        requestUri,
                         [],
                         DeviceManager.DeviceId,
                         DateTimeOffset.UtcNow
@@ -302,26 +308,21 @@ internal sealed class PhoenixReadAppTransport
                 .ConfigureAwait(false);
             using (response)
             {
-                if (!isBookmallTab && (bytes.Length == 0 || (int)response.StatusCode == 403))
+                if (
+                    !isBookmallTab
+                    && !useNativeSigner
+                    && (bytes.Length == 0 || (int)response.StatusCode == 403)
+                    && _options.EnableNativeSignerFallback
+                    && NativeMetasecSigner.IsAvailable
+                )
                 {
-                    if (rotations < 2)
-                    {
-                        rotations++;
-                        await DeviceManager
-                            .EnsureRegisteredAsync(forceNew: true, cancellationToken)
-                            .ConfigureAwait(false);
-                        continue;
-                    }
+                    useNativeSigner = true;
+                    continue;
+                }
 
-                    if (
-                        !useNativeSigner
-                        && _options.EnableNativeSignerFallback
-                        && NativeMetasecSigner.IsAvailable
-                    )
-                    {
-                        useNativeSigner = true;
-                        continue;
-                    }
+                if (useNativeSigner && response.IsSuccessStatusCode && bytes.Length > 0)
+                {
+                    _nativeSignerPaths.TryAdd(path, 0);
                 }
 
                 if (!response.IsSuccessStatusCode)
@@ -387,8 +388,9 @@ internal sealed class PhoenixReadAppTransport
             SessionStore.ApplySession(request);
             if (!useNativeSigner || !TryApplyNativeSigner(request, requestUri, []))
             {
-                PhoenixReadRequestSigner.SignPlayer(
+                requestUri = AppRequestV5Signer.Sign(
                     request,
+                    requestUri,
                     [],
                     DeviceManager.DeviceId,
                     DateTimeOffset.UtcNow
@@ -478,8 +480,9 @@ internal sealed class PhoenixReadAppTransport
             {
                 if (!useNativeSigner || !TryApplyNativeSigner(request, requestUri, []))
                 {
-                    PhoenixReadRequestSigner.SignPlayer(
+                    requestUri = AppRequestV5Signer.Sign(
                         request,
+                        requestUri,
                         [],
                         DeviceManager.DeviceId,
                         DateTimeOffset.UtcNow
@@ -562,8 +565,9 @@ internal sealed class PhoenixReadAppTransport
         SessionStore.ApplySession(request);
 
         request.Content = content;
-        PhoenixReadRequestSigner.SignPlayer(
+        requestUri = AppRequestV5Signer.Sign(
             request,
+            requestUri,
             [],
             DeviceManager.DeviceId,
             DateTimeOffset.UtcNow
@@ -623,12 +627,9 @@ internal sealed class PhoenixReadAppTransport
             "/reading/bookapi/bookmall/tab/",
             StringComparison.Ordinal
         );
-        bool isPassport =
-            path.Contains("/passport/", StringComparison.Ordinal)
-            || path.Contains("/novel/articleapi/do_action", StringComparison.Ordinal)
-            || path.Contains("/reading/bookapi/read_history/update", StringComparison.Ordinal);
+        bool isPassport = path.Contains("/passport/", StringComparison.Ordinal);
 
-        if (!commentRequest && !isPassport && !isBookmallTab)
+        if (!isPassport && !isBookmallTab)
         {
             await DeviceManager
                 .EnsureRegisteredAsync(forceNew: false, cancellationToken)
@@ -637,8 +638,7 @@ internal sealed class PhoenixReadAppTransport
 
         await AwaitDeviceCooldownAsync(cancellationToken).ConfigureAwait(false);
 
-        int rotations = 0;
-        bool useNativeSigner = false;
+        bool useNativeSigner = !isBookmallTab && _nativeSignerPaths.ContainsKey(path);
         while (true)
         {
             DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -674,25 +674,19 @@ internal sealed class PhoenixReadAppTransport
                 CharSet = "utf-8",
             };
 
-            if (commentRequest)
-            {
-                PhoenixReadRequestSigner.SignComment(
-                    request,
-                    PhoenixReadRequestSigner.CreateCommentNonce(),
-                    now
-                );
-            }
-            else if (isPassport)
-            {
-                PhoenixReadRequestSigner.SignPassport(request, body, now);
-            }
-            else if (isBookmallTab)
+            if (isBookmallTab)
             {
                 // Bookmall Tab does not require Gorgon/Argus signatures
             }
             else if (!useNativeSigner || !TryApplyNativeSigner(request, requestUri, body))
             {
-                PhoenixReadRequestSigner.SignPlayer(request, body, DeviceManager.DeviceId, now);
+                requestUri = AppRequestV5Signer.Sign(
+                    request,
+                    requestUri,
+                    body,
+                    DeviceManager.DeviceId,
+                    now
+                );
             }
 
             (HttpResponseMessage response, byte[] bytes) = await _http
@@ -701,30 +695,20 @@ internal sealed class PhoenixReadAppTransport
             using (response)
             {
                 if (
-                    !commentRequest
-                    && !isPassport
-                    && !isBookmallTab
+                    !isBookmallTab
+                    && !useNativeSigner
                     && (bytes.Length == 0 || (int)response.StatusCode == 403)
+                    && _options.EnableNativeSignerFallback
+                    && NativeMetasecSigner.IsAvailable
                 )
                 {
-                    if (rotations < 2)
-                    {
-                        rotations++;
-                        await DeviceManager
-                            .EnsureRegisteredAsync(forceNew: true, cancellationToken)
-                            .ConfigureAwait(false);
-                        continue;
-                    }
+                    useNativeSigner = true;
+                    continue;
+                }
 
-                    if (
-                        !useNativeSigner
-                        && _options.EnableNativeSignerFallback
-                        && NativeMetasecSigner.IsAvailable
-                    )
-                    {
-                        useNativeSigner = true;
-                        continue;
-                    }
+                if (useNativeSigner && response.IsSuccessStatusCode && bytes.Length > 0)
+                {
+                    _nativeSignerPaths.TryAdd(path, 0);
                 }
 
                 if (!response.IsSuccessStatusCode)

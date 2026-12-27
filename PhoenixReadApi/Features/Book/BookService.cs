@@ -598,7 +598,9 @@ internal sealed class BookService : PhoenixFeatureService
             StatusText = statusText,
             CoverUrl = ValueNormalizer.First(info.DetailPageThumbUrl, info.ThumbUrl),
             Score = ValueNormalizer.Score(ValueNormalizer.First(info.FinalScoreV2, info.Score)),
-            ReadCount = Math.Max(0, Math.Max(info.ReadCount, info.ReadCountAll)),
+            ReadCount = Math.Max(0, info.ReadCount),
+            TotalReadCount = Math.Max(0, info.ReadCountAll),
+            FavoriteCount = Math.Max(0, info.ShelfCntHistory),
             SerialCount = Math.Max(0, info.SerialCount),
             WordCount = Math.Max(0, info.WordNumber),
             Tags = SplitTags(info.Tags),
@@ -644,10 +646,19 @@ internal sealed class BookService : PhoenixFeatureService
             ),
             ReadCount = Math.Max(
                 0,
-                Math.Max(
-                    Math.Max(primary?.ReadCount ?? 0, primary?.ReadCountAll ?? 0),
-                    Math.Max(fallback?.ReadCount ?? 0, fallback?.ReadCountAll ?? 0)
-                )
+                (primary?.ReadCount ?? 0) > 0 ? primary!.ReadCount : fallback?.ReadCount ?? 0
+            ),
+            TotalReadCount = Math.Max(
+                0,
+                (primary?.ReadCountAll ?? 0) > 0
+                    ? primary!.ReadCountAll
+                    : fallback?.ReadCountAll ?? 0
+            ),
+            FavoriteCount = Math.Max(
+                0,
+                (primary?.ShelfCntHistory ?? 0) > 0
+                    ? primary!.ShelfCntHistory
+                    : fallback?.ShelfCntHistory ?? 0
             ),
             SerialCount = Math.Max(
                 0,
@@ -697,10 +708,22 @@ internal sealed class BookService : PhoenixFeatureService
             ),
             ListenCount = Math.Max(
                 0,
-                Math.Max(
-                    Math.Max(primary?.ListenCount ?? 0, primary?.ReadCount ?? 0),
-                    Math.Max(fallback?.ListenCount ?? 0, fallback?.ReadCount ?? 0)
-                )
+                (primary?.ListenCount ?? 0) > 0 ? primary!.ListenCount
+                : (fallback?.ListenCount ?? 0) > 0 ? fallback!.ListenCount
+                : (primary?.ReadCount ?? 0) > 0 ? primary!.ReadCount
+                : fallback?.ReadCount ?? 0
+            ),
+            TotalListenCount = Math.Max(
+                0,
+                (primary?.ReadCountAll ?? 0) > 0
+                    ? primary!.ReadCountAll
+                    : fallback?.ReadCountAll ?? 0
+            ),
+            FavoriteCount = Math.Max(
+                0,
+                (primary?.ShelfCntHistory ?? 0) > 0
+                    ? primary!.ShelfCntHistory
+                    : fallback?.ShelfCntHistory ?? 0
             ),
             Score = ValueNormalizer.Score(
                 ValueNormalizer.First(

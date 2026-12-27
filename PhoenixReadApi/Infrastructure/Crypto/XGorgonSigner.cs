@@ -111,12 +111,15 @@ internal static class XGorgonSigner
         return Convert.ToHexStringLower(signature);
     }
 
-    /// <summary>为播放或 video_tab 请求生成 X-Gorgon 签名。</summary>
-    public static string SignPlayback(
+    /// <summary>为 V5 通用请求生成 X-Gorgon 签名（支持自定义 SDK 码与标志位，必须与 X-Medusa field10 保持一致）。</summary>
+    public static string SignV5(
         string query,
         ReadOnlySpan<byte> body,
         uint timestamp,
-        uint random
+        uint random,
+        uint sdkVersion = 0x040A0300u,
+        byte flag4 = 0x00,
+        byte flag5 = 0x00
     )
     {
         Span<byte> queryMd5 = stackalloc byte[16];
@@ -133,18 +136,18 @@ internal static class XGorgonSigner
         queryMd5[..4].CopyTo(input[..4]);
         bodyMd5[..4].CopyTo(input[4..8]);
         input[8..12].Clear();
-        BinaryPrimitives.WriteUInt32LittleEndian(input[12..16], 67503104);
+        BinaryPrimitives.WriteUInt32LittleEndian(input[12..16], sdkVersion);
         BinaryPrimitives.WriteUInt32BigEndian(input[16..20], timestamp);
 
         Span<byte> key =
         [
             0x4A,
-            0x08,
+            flag4,
             0x16,
             (byte)((random >> 8) & 0xFF),
             0x47,
             0x6C,
-            0x00,
+            flag5,
             (byte)(random & 0xFF),
         ];
         Rc4(input, key);
@@ -165,11 +168,19 @@ internal static class XGorgonSigner
         signature[1] = 0x04;
         signature[2] = (byte)(random & 0xFF);
         signature[3] = (byte)((random >> 8) & 0xFF);
-        signature[4] = 0x08;
-        signature[5] = 0x00;
+        signature[4] = flag4;
+        signature[5] = flag5;
         output.CopyTo(signature[6..]);
         return Convert.ToHexStringLower(signature);
     }
+
+    /// <summary>为播放或 video_tab 请求生成 X-Gorgon 签名。</summary>
+    public static string SignPlayback(
+        string query,
+        ReadOnlySpan<byte> body,
+        uint timestamp,
+        uint random
+    ) => SignV5(query, body, timestamp, random, 67503104u, 0x08, 0x00);
 
     private static void HashQuery(string query, Span<byte> destination)
     {

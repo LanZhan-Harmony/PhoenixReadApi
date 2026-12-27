@@ -45,8 +45,14 @@ public sealed class Audiobook
     /// <summary>作品评分（无评分时为 0）。</summary>
     public double Score { get; init; }
 
-    /// <summary>收听或阅读热度数值。</summary>
+    /// <summary>当前在听人数。</summary>
     public long ListenCount { get; init; }
+
+    /// <summary>历史累计总收听量（对于 AI 听书，该值为原著小说的总阅读量；列表接口未返回时为 0）。</summary>
+    public long TotalListenCount { get; init; }
+
+    /// <summary>累计收藏 / 加入书架人数（对于 AI 听书，该值为原著小说的累计收藏人数；列表接口未返回时为 0）。</summary>
+    public long FavoriteCount { get; init; }
 
     /// <summary>该作品支持的 AI 智能朗读音色 ID 列表（来自 <c>tones</c> 字段）。</summary>
     public IReadOnlyList<int> ToneIds { get; init; } = [];

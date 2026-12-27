@@ -1478,7 +1478,7 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
                     book.CoverUrl,
                     string.Empty
                 ),
-                ListenCount = Math.Max(book.ListenCount, book.ReadCount),
+                ListenCount = book.ListenCount > 0 ? book.ListenCount : book.ReadCount,
                 Score = ValueNormalizer.Score(book.Score),
                 SerialCount = book.SerialCount,
                 Tags = CollectBookTags(book),

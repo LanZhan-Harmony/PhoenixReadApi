@@ -93,6 +93,10 @@ internal sealed class AppBookDetailInfoDto
     [JsonConverter(typeof(FlexibleLongConverter))]
     public long ReadCountAll { get; init; }
 
+    [JsonPropertyName("shelf_cnt_history")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long ShelfCntHistory { get; init; }
+
     [JsonPropertyName("listen_count")]
     [JsonConverter(typeof(FlexibleLongConverter))]
     public long ListenCount { get; init; }

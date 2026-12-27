@@ -127,6 +127,7 @@ internal sealed partial class NativeMetasecSigner : IDisposable
         return null;
     }
 
+    private readonly Lock _signLock = new();
     private nint _handle;
 
     private NativeMetasecSigner(string config)
@@ -166,16 +167,26 @@ internal sealed partial class NativeMetasecSigner : IDisposable
 
         Span<byte> err = stackalloc byte[512];
         Span<byte> outText = stackalloc byte[4096];
-        int rc = Native.ms_signer_sign_text(
-            _handle,
-            url,
-            body,
-            (nuint)body.Length,
-            outText,
-            (nuint)outText.Length,
-            err,
-            (nuint)err.Length
-        );
+        int rc;
+        lock (_signLock)
+        {
+            if (_handle == 0)
+            {
+                headers = default;
+                return false;
+            }
+
+            rc = Native.ms_signer_sign_text(
+                _handle,
+                url,
+                body,
+                (nuint)body.Length,
+                outText,
+                (nuint)outText.Length,
+                err,
+                (nuint)err.Length
+            );
+        }
         if (rc != 0)
         {
             headers = default;
