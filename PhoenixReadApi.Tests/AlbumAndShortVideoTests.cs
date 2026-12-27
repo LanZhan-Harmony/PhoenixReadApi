@@ -475,9 +475,14 @@ public sealed class AlbumAndShortVideoTests
                 if (path.Contains("/read_history/list/v"))
                 {
                     if (query.Contains("book_type=0"))
+                    {
                         return novelHistoryJson;
+                    }
+
                     if (query.Contains("book_type=1"))
+                    {
                         return audioHistoryJson;
+                    }
                 }
                 if (path.Contains("/read_history/update/v"))
                 {
@@ -513,10 +518,15 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(capturedDeleteBody).IsNotNull();
         await Assert.That(capturedDeleteBody!.Contains("\"book_type\":2")).IsTrue();
         await Assert.That(capturedDeleteBody.Contains("\"book_type\":1")).IsTrue();
-        await Assert
-            .That(capturedDeleteBody.Contains("\"listen_book_id\":\"7450063007658298393\""))
-            .IsTrue();
+        await Assert.That(capturedDeleteBody.Contains("\"listen_book_id\"")).IsFalse();
         await Assert.That(capturedDeleteBody.Contains("\"book_type\":5")).IsTrue();
+
+        capturedDeleteBody = null;
+        await client.DeleteHistoryAsync([
+            HistoryDeleteEntry.FromAudiobook(audioPage.Items[0].Target.Id),
+        ]);
+        await Assert.That(capturedDeleteBody).IsNotNull();
+        await Assert.That(capturedDeleteBody!.Contains("\"listen_book_id\"")).IsFalse();
     }
 
     [Test]
@@ -561,13 +571,27 @@ public sealed class AlbumAndShortVideoTests
             (req, body) =>
             {
                 string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+                // 只记录评论接口，排除校时等附带请求。
+                if (!path.StartsWith("/novel/commentapi/", StringComparison.Ordinal))
+                {
+                    return okJson;
+                }
                 requests.Add((path, body ?? string.Empty));
                 if (path.Contains("/comment/list/"))
+                {
                     return danmakuListJson;
+                }
+
                 if (path.Contains("/comment/add/"))
+                {
                     return addCommentJson;
+                }
+
                 if (path.Contains("/reply/add/"))
+                {
                     return addReplyJson;
+                }
+
                 return okJson;
             }
         );
@@ -623,6 +647,7 @@ public sealed class AlbumAndShortVideoTests
         await client.DeleteReplyAsync(postTarget, "7712451462601130776");
         await client.DeleteCommentAsync(postTarget, "7712448761013797694");
 
+        await Assert.That(requests.Count).IsEqualTo(10);
         await Assert.That(requests[1].Body.Contains("\"offset\":42121")).IsTrue();
         await Assert.That(requests[1].Body.Contains("\"data_type\":20")).IsTrue();
         await Assert.That(requests[2].Body.Contains("\"group_type\":1")).IsTrue();
@@ -772,11 +797,20 @@ public sealed class AlbumAndShortVideoTests
             {
                 string path = req.RequestUri?.AbsolutePath ?? string.Empty;
                 if (path.Contains("/bookshelf/list/v"))
+                {
                     return bookShelfJson;
+                }
+
                 if (path.Contains("/bookshelf/video/list/v"))
+                {
                     return videoShelfJson;
+                }
+
                 if (path.Contains("/ugc/booklist/get/v"))
+                {
                     return postFavoriteJson;
+                }
+
                 return "{}";
             }
         );
@@ -904,11 +938,20 @@ public sealed class AlbumAndShortVideoTests
                 string path = req.RequestUri?.AbsolutePath ?? string.Empty;
                 string query = req.RequestUri?.Query ?? string.Empty;
                 if (path.Contains("/bookmall/cell/change/"))
+                {
                     return cellChangeJson;
+                }
+
                 if (path.Contains("/plan/v") && query.Contains("detail_page_more_related"))
+                {
                     return planRelatedJson;
+                }
+
                 if (path.Contains("/plan/v") && query.Contains("series_end_"))
+                {
                     return playbackEndJson;
+                }
+
                 return "{}";
             }
         );
@@ -2172,11 +2215,20 @@ public sealed class AlbumAndShortVideoTests
             {
                 string path = req.RequestUri?.AbsolutePath ?? string.Empty;
                 if (path.Contains("device_register"))
+                {
                     return registerJson;
+                }
+
                 if (path.Contains("/search/tab/v"))
+                {
                     return searchVideoJson;
+                }
+
                 if (path.Contains("/novel/player/video_detail/v1"))
+                {
                     return shortVideoDetailJson;
+                }
+
                 if (path.Contains("/directory/all_items/v"))
                 {
                     string q = req.RequestUri?.Query ?? string.Empty;
@@ -2191,11 +2243,20 @@ public sealed class AlbumAndShortVideoTests
                     return directoryJson;
                 }
                 if (path.Contains("/comic_tab/comic_detail/v"))
+                {
                     return comicDetailJson;
+                }
+
                 if (path.Contains("/audio/detail/"))
+                {
                     return audioDetailJson;
+                }
+
                 if (path.Contains("/bookapi/multi-detail/v"))
+                {
                     return multiDetailJson;
+                }
+
                 return "{}";
             }
         );

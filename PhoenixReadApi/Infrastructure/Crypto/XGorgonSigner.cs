@@ -124,7 +124,6 @@ internal static class XGorgonSigner
     {
         Span<byte> queryMd5 = stackalloc byte[16];
         HashQuery(query, queryMd5);
-
         Span<byte> bodyMd5 = stackalloc byte[16];
         bodyMd5.Clear();
         if (!body.IsEmpty)
@@ -132,6 +131,19 @@ internal static class XGorgonSigner
             MD5.HashData(body, bodyMd5);
         }
 
+        return SignV5Hashes(queryMd5, bodyMd5, timestamp, random, sdkVersion, flag4, flag5);
+    }
+
+    internal static string SignV5Hashes(
+        ReadOnlySpan<byte> queryMd5,
+        ReadOnlySpan<byte> bodyMd5,
+        uint timestamp,
+        uint random,
+        uint sdkVersion,
+        byte flag4,
+        byte flag5
+    )
+    {
         Span<byte> input = stackalloc byte[20];
         queryMd5[..4].CopyTo(input[..4]);
         bodyMd5[..4].CopyTo(input[4..8]);
@@ -184,12 +196,6 @@ internal static class XGorgonSigner
 
     private static void HashQuery(string query, Span<byte> destination)
     {
-        if (query.Length == 0)
-        {
-            MD5.HashData([], destination);
-            return;
-        }
-
         int maxByteCount = Encoding.UTF8.GetMaxByteCount(query.Length);
         if (maxByteCount <= 512)
         {

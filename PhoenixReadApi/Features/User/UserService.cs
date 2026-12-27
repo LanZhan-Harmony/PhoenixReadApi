@@ -224,26 +224,31 @@ internal sealed class UserService : PhoenixFeatureService
 
         AppUgcUser? ugc = ugcResponse?.Data?.UgcUser;
 
-        HashSet<int> tabTypes =
-        [
-            .. (metadata.Tabs ?? [])
-                .Where(static tab => tab is not null)
-                .Select(static tab => tab.Type),
-        ];
-
-        // If tabs has 23 or 16 or 8 (Works - 短剧作品), or tab name contains "作品", load that tab
-        int worksTabType = 0;
+        HashSet<int> tabTypes = [];
+        List<UserProfileTab> availableTabs = new(metadata.Tabs?.Count ?? 0);
+        int? firstWorksTab = null;
         foreach (AppUserProfileTab? tab in metadata.Tabs ?? [])
         {
-            if (
-                tab is not null
-                && (tab.Type is 23 or 16 or 8 || tab.Name?.Contains("作品") == true)
-            )
+            if (tab is null)
             {
-                worksTabType = tab.Type;
-                break;
+                continue;
             }
+
+            tabTypes.Add(tab.Type);
+            if (tab.Type is 23 or 16 or 8 || tab.Name?.Contains("作品") == true)
+            {
+                firstWorksTab ??= tab.Type;
+            }
+            availableTabs.Add(
+                new UserProfileTab
+                {
+                    Type = ResolveTabType(tab),
+                    Name = tab.Name ?? string.Empty,
+                    Total = tab.Total,
+                }
+            );
         }
+        int worksTabType = firstWorksTab ?? 0;
         Task<UserWorkPage> worksTask =
             worksTabType != 0
                 ? GetWorksAsync(user.Id, new UserWorksQuery { Count = PageSize }, cancellationToken)
@@ -290,25 +295,25 @@ internal sealed class UserService : PhoenixFeatureService
             userInfo?.BaseInfo?.Introduction
         );
 
-        IReadOnlyList<string> actorRoles = ugc?.UserTag?.SubTitleList?.Select(static s => s.Text)
-            .Where(static s => !string.IsNullOrWhiteSpace(s))
-            .ToList()
-            ?? [];
-
-        IReadOnlyList<string> badges = ugc?.UserTag?.UserTitleInfo?.Select(static t => t.ZhTitle)
-            .Where(static s => !string.IsNullOrWhiteSpace(s))
-            .ToList()
-            ?? [];
-
-        IReadOnlyList<UserHonor> honors =
-            ugc?.UserTag?.HonorTagBriefInfo?.HonorTagDetailList?.Select(static h => new UserHonor
+        IReadOnlyList<string> actorRoles = MapLabels(ugc?.UserTag?.SubTitleList, static s =>
+            s.Text
+        );
+        IReadOnlyList<string> badges = MapLabels(ugc?.UserTag?.UserTitleInfo, static t =>
+            t.ZhTitle
+        );
+        var details = ugc?.UserTag?.HonorTagBriefInfo?.HonorTagDetailList;
+        List<UserHonor> honors = new(details?.Count ?? 0);
+        foreach (var detail in details ?? [])
+        {
+            honors.Add(
+                new UserHonor
                 {
-                    Name = h.Name,
-                    IconUrl = h.ImgUrl,
-                    SmallIconUrl = h.SmallImgUrl,
-                })
-                .ToList()
-            ?? [];
+                    Name = detail.Name,
+                    IconUrl = detail.ImgUrl,
+                    SmallIconUrl = detail.SmallImgUrl,
+                }
+            );
+        }
 
         bool isBlueVip = ugc?.UserTag?.IsBlueVip ?? false;
         bool isActor =
@@ -322,18 +327,6 @@ internal sealed class UserService : PhoenixFeatureService
         );
 
         string bgCover = ValueNormalizer.First(ugc?.BgCover, ugcResponse?.Data?.BgCover);
-
-        IReadOnlyList<UserProfileTab> availableTabs =
-        [
-            .. (metadata.Tabs ?? [])
-                .Where(static t => t is not null)
-                .Select(static t => new UserProfileTab
-                {
-                    Type = ResolveTabType(t),
-                    Name = t.Name,
-                    Total = t.Total,
-                }),
-        ];
 
         return new UserProfile
         {
@@ -456,6 +449,28 @@ internal sealed class UserService : PhoenixFeatureService
         return response.Data;
     }
 
+    private static IReadOnlyList<string> MapLabels<T>(
+        IReadOnlyList<T>? items,
+        Func<T, string> select
+    )
+    {
+        if (items is not { Count: > 0 })
+        {
+            return [];
+        }
+
+        List<string> labels = new(items.Count);
+        for (int i = 0; i < items.Count; i++)
+        {
+            string text = select(items[i]);
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                labels.Add(text);
+            }
+        }
+        return labels;
+    }
+
     private static IReadOnlyList<UserWork> MapWorks(AppUserProfileData? data)
     {
         if (data is null)
@@ -463,7 +478,7 @@ internal sealed class UserService : PhoenixFeatureService
             return [];
         }
 
-        List<UserWork> result = [];
+        List<UserWork> result = new(data.Items?.Count ?? 0);
         HashSet<string> seen = [with(StringComparer.Ordinal)];
         foreach (AppUserWorkRecord? record in data.Items ?? [])
         {
@@ -525,11 +540,10 @@ internal sealed class UserService : PhoenixFeatureService
                 }
 
                 AppUserVideoCommon common = record.Video.Common;
-                IReadOnlyList<string> tags = record
-                    .Video.Expand?.SubTitleList?.Select(static s => s.Text)
-                    .Where(static s => !string.IsNullOrWhiteSpace(s))
-                    .ToList()
-                    ?? [];
+                IReadOnlyList<string> tags = MapLabels(
+                    record.Video.Expand?.SubTitleList,
+                    static s => s.Text
+                );
 
                 long hot = record.Video.Stat?.Hot ?? 0;
                 long viewCount = record.Video.Stat?.ViewCount ?? 0;

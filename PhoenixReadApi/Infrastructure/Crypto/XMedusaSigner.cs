@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Numerics;
 using System.Security.Cryptography;
@@ -183,13 +184,7 @@ internal static class XMedusaSigner
     private static readonly long s_ppid = 500L + ((s_processSeed / 25000L) % 700L);
     private static long s_medusaCounter = 20L + (s_processSeed % 100L);
 
-    private static readonly uint[] F13V5Iv =
-    [
-        0x79E0F2FBu,
-        0xC8B52570u,
-        0xEBC2F8CDu,
-        0x7C104D93u,
-    ];
+    private static readonly uint[] F13V5Iv = [0x79E0F2FBu, 0xC8B52570u, 0xEBC2F8CDu, 0x7C104D93u];
     private static readonly uint[] F13V5Final =
     [
         0x19BE4866u,
@@ -267,43 +262,169 @@ internal static class XMedusaSigner
     ];
     private static readonly int[] F13V5Order =
     [
-        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
-        0, 10, 5, 14, 3, 4, 15, 13, 6, 1, 12, 8, 9, 7, 11, 2,
-        8, 10, 3, 1, 14, 3, 7, 2, 5, 0, 13, 9, 11, 4, 15, 12,
-        8, 9, 15, 10, 2, 6, 5, 13, 13, 1, 7, 3, 11, 14, 4, 12,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        0,
+        10,
+        5,
+        14,
+        3,
+        4,
+        15,
+        13,
+        6,
+        1,
+        12,
+        8,
+        9,
+        7,
+        11,
+        2,
+        8,
+        10,
+        3,
+        1,
+        14,
+        3,
+        7,
+        2,
+        5,
+        0,
+        13,
+        9,
+        11,
+        4,
+        15,
+        12,
+        8,
+        9,
+        15,
+        10,
+        2,
+        6,
+        5,
+        13,
+        13,
+        1,
+        7,
+        3,
+        11,
+        14,
+        4,
+        12,
     ];
     private static readonly int[] F13V5Shift =
     [
-        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
-        5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
-        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
-        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+        7,
+        12,
+        17,
+        22,
+        7,
+        12,
+        17,
+        22,
+        7,
+        12,
+        17,
+        22,
+        7,
+        12,
+        17,
+        22,
+        5,
+        9,
+        14,
+        20,
+        5,
+        9,
+        14,
+        20,
+        5,
+        9,
+        14,
+        20,
+        5,
+        9,
+        14,
+        20,
+        4,
+        11,
+        16,
+        23,
+        4,
+        11,
+        16,
+        23,
+        4,
+        11,
+        16,
+        23,
+        4,
+        11,
+        16,
+        23,
+        6,
+        10,
+        15,
+        21,
+        6,
+        10,
+        15,
+        21,
+        6,
+        10,
+        15,
+        21,
+        6,
+        10,
+        15,
+        21,
     ];
 
     /// <summary>尝试计算通用 V5 请求的 field13（支持分支 5 与分支 12）。</summary>
-    internal static byte[]? TryHashF13V5(
+    internal static bool TryHashF13V5(
         ReadOnlySpan<byte> querySm3,
         ReadOnlySpan<byte> bodyMd5,
-        uint timestamp
+        uint timestamp,
+        Span<byte> destination
     )
     {
+        if (destination.Length < 20)
+        {
+            throw new ArgumentException("field13 缓冲区至少需要 20 字节。", nameof(destination));
+        }
+
         Span<byte> tsLe = stackalloc byte[4];
         BinaryPrimitives.WriteUInt32LittleEndian(tsLe, timestamp);
         uint variant = GetIv(GetIv(GetIv(0x20230928u, querySm3), bodyMd5), tsLe) & 15u;
         if (variant == 12)
         {
-            return HashF13V5(querySm3, bodyMd5, timestamp);
+            HashF13V5(querySm3, bodyMd5, timestamp, destination);
+            return true;
         }
 
         if (variant == 5)
         {
-            byte[] f13 = new byte[20];
-            HashF13V5HeadMd5(querySm3, bodyMd5, timestamp, f13.AsSpan(0, 16));
-            HashF13Tail(f13.AsSpan(0, 16), f13.AsSpan(16, 4));
-            return f13;
+            HashF13V5HeadMd5(querySm3, bodyMd5, timestamp, destination[..16]);
+            HashF13Tail(destination[..16], destination.Slice(16, 4));
+            return true;
         }
 
-        return null;
+        return false;
     }
 
     private static uint GetIv(uint iv, ReadOnlySpan<byte> data)
@@ -401,7 +522,8 @@ internal static class XMedusaSigner
         Span<uint> state = [a, b, c, d];
         for (int i = 0; i < 4; i++)
         {
-            uint word = unchecked(iv[i] + state[i]) ^ BitOperations.RotateRight(F13V5Final[i], finalShift);
+            uint word =
+                unchecked(iv[i] + state[i]) ^ BitOperations.RotateRight(F13V5Final[i], finalShift);
             BinaryPrimitives.WriteUInt32LittleEndian(destination.Slice(i * 4, 4), word);
         }
     }
@@ -429,7 +551,9 @@ internal static class XMedusaSigner
         long uptime = Math.Max(1L, timestamp - (ProcessStartMs / 1000L));
         long nowMillis = (timestamp * 1000L) + (effectiveMsg % 1000u);
 
-        byte[] deviceInfo = EncodeDeviceInfo(
+        ProtoWriter deviceInfo = new(stackalloc byte[384]);
+        WriteDeviceInfo(
+            ref deviceInfo,
             deviceId,
             ProcessStartMs,
             nowMillis,
@@ -439,50 +563,57 @@ internal static class XMedusaSigner
         );
 
         string effectiveAppVersion = string.IsNullOrEmpty(appVersion) ? "!notset!" : appVersion;
-        byte[] env = EncodeProto(
-            (1, ProtoVal.Sint(uptime)),
-            (6, ProtoVal.Bytes(StaticBugfixStr)),
-            (7, ProtoVal.Sint(s_pid)),
-            (8, ProtoVal.Str(string.IsNullOrEmpty(channel) ? PhoenixReadDeviceProfile.Channel : channel)),
-            (12, ProtoVal.Bytes(deviceInfo)),
-            (13, ProtoVal.Bytes([])),
-            (14, ProtoVal.Str(effectiveAppVersion)),
-            (15, ProtoVal.Sint(s_ppid)),
-            (18, ProtoVal.Sint(timestamp + 766353820L)),
-            (19, ProtoVal.Sint(timestamp + 16L)),
-            (20, ProtoVal.Sint(timestamp - 1072050540L))
+        ProtoWriter env = new(stackalloc byte[512]);
+        env.WriteSigned(1, uptime);
+        env.WriteBytes(6, StaticBugfixStr);
+        env.WriteSigned(7, s_pid);
+        env.WriteString(
+            8,
+            string.IsNullOrEmpty(channel) ? PhoenixReadDeviceProfile.Channel : channel
         );
+        env.WriteBytes(12, deviceInfo.WrittenSpan);
+        env.WriteString(14, effectiveAppVersion);
+        env.WriteSigned(15, s_ppid);
+        env.WriteSigned(18, timestamp + 766353820L);
+        env.WriteSigned(19, timestamp + 16L);
+        env.WriteSigned(20, timestamp - 1072050540L);
 
-        byte[] sub15 = EncodeProto(
-            (1, ProtoVal.Sint(nextCount)),
-            (2, ProtoVal.Sint(5)),
-            (3, ProtoVal.Sint(694367)),
-            (5, ProtoVal.Sint(694367))
+        ProtoWriter sub15 = new(stackalloc byte[32]);
+        sub15.WriteSigned(1, nextCount);
+        sub15.WriteSigned(2, 5);
+        sub15.WriteSigned(3, 694367);
+        sub15.WriteSigned(5, 694367);
+
+        ProtoWriter message = new(stackalloc byte[768]);
+        message.WriteBytes(1, V5Magic);
+        message.WriteSigned(2, 5);
+        message.WriteSigned(3, effectiveMsg);
+        message.WriteBytes(4, StaticAppIdBytes);
+        message.WriteString(5, deviceId);
+        message.WriteBytes(6, StaticV5LicenseBytes);
+        message.WriteString(7, appVersion);
+        message.WriteBytes(8, StaticVersionMlStr);
+        message.WriteSigned(9, 0x040A0300);
+        message.WriteBytes(10, StaticDeviceFlags);
+        message.WriteSigned(12, timestamp);
+        message.WriteBytes(13, f13);
+        message.WriteBytes(14, querySm3[..6]);
+        message.WriteBytes(15, sub15.WrittenSpan);
+        message.WriteSigned(17, timestamp);
+        message.WriteBytes(20, StaticNoneStr);
+        message.WriteSigned(21, 369);
+        message.WriteBytes(23, env.WrittenSpan);
+        message.WriteBytes(24, StaticTag24Json);
+
+        return SealMedusaV5(
+            message.WrittenSpan,
+            StaticDeviceFlags,
+            querySm3,
+            f13,
+            timestamp,
+            effectiveKey,
+            effectivePack
         );
-
-        byte[] message = EncodeProto(
-            (1, ProtoVal.Bytes(V5Magic)),
-            (2, ProtoVal.Sint(5)),
-            (3, ProtoVal.Sint(effectiveMsg)),
-            (4, ProtoVal.Bytes(StaticAppIdBytes)),
-            (5, ProtoVal.Str(deviceId)),
-            (6, ProtoVal.Bytes(StaticV5LicenseBytes)),
-            (7, ProtoVal.Str(appVersion)),
-            (8, ProtoVal.Bytes(StaticVersionMlStr)),
-            (9, ProtoVal.Sint(0x040A0300)),
-            (10, ProtoVal.Bytes(StaticDeviceFlags)),
-            (12, ProtoVal.Sint(timestamp)),
-            (13, ProtoVal.Bytes(f13.ToArray())),
-            (14, ProtoVal.Bytes(querySm3[..6].ToArray())),
-            (15, ProtoVal.Bytes(sub15)),
-            (17, ProtoVal.Sint(timestamp)),
-            (20, ProtoVal.Bytes(StaticNoneStr)),
-            (21, ProtoVal.Sint(369)),
-            (23, ProtoVal.Bytes(env)),
-            (24, ProtoVal.Bytes(StaticTag24Json))
-        );
-
-        return SealMedusaV5(message, StaticDeviceFlags, querySm3, f13, timestamp, effectiveKey, effectivePack);
     }
 
     /// <summary>为 V5 播放请求生成 X-Medusa 签名。</summary>
@@ -550,67 +681,90 @@ internal static class XMedusaSigner
                 ? deviceId
                 : ExtractParam(queryStr, "device_id") ?? deviceId;
 
-        byte[] queryBytes = Encoding.UTF8.GetBytes(queryStr);
-        byte[] querySm3 = new byte[32];
-        Sm3.Compute(queryBytes, querySm3);
+        Span<byte> querySm3 = stackalloc byte[32];
+        int byteCount = Encoding.UTF8.GetByteCount(queryStr);
+        byte[]? rented = null;
+        Span<byte> queryBytes =
+            byteCount <= 2048
+                ? stackalloc byte[byteCount]
+                : (rented = ArrayPool<byte>.Shared.Rent(byteCount));
+        try
+        {
+            int written = Encoding.UTF8.GetBytes(queryStr, queryBytes);
+            Sm3.Compute(queryBytes[..written], querySm3);
+        }
+        finally
+        {
+            if (rented is not null)
+            {
+                ArrayPool<byte>.Shared.Return(rented, clearArray: true);
+            }
+        }
 
-        byte[] bodyMd5 = gzipBody.Length > 0 ? MD5.HashData(gzipBody) : new byte[16];
-        byte[] f13 = HashF13V5(querySm3, bodyMd5, timestamp);
+        Span<byte> bodyMd5 = stackalloc byte[16];
+        if (gzipBody.Length == 0)
+        {
+            bodyMd5.Clear();
+        }
+        else
+        {
+            MD5.HashData(gzipBody, bodyMd5);
+        }
+
+        Span<byte> f13 = stackalloc byte[20];
+        HashF13V5(querySm3, bodyMd5, timestamp, f13);
 
         byte[] flags = StaticFlags;
         long started = startMs <= 0 ? ProcessStartMs : startMs;
 
         // Protobuf deviceInfo (emulator layout accepted by server with field 21 = 369)
-        byte[] deviceInfo = EncodeEmulatorDeviceInfo(effectiveDeviceId, started);
+        ProtoWriter deviceInfo = new(stackalloc byte[384]);
+        WriteEmulatorDeviceInfo(ref deviceInfo, effectiveDeviceId, started);
 
         // Protobuf env
-        byte[] env = EncodeProto(
-            (6, ProtoVal.Bytes(StaticBugfixStr)),
-            (7, ProtoVal.Sint(s_pid)),
-            (8, ProtoVal.Str(effectiveChannel)),
-            (12, ProtoVal.Bytes(deviceInfo)),
-            (13, ProtoVal.Bytes([])),
-            (14, ProtoVal.Str("!notset!")),
-            (15, ProtoVal.Sint(s_ppid)),
-            (18, ProtoVal.Sint(timestamp + 766353820L)),
-            (19, ProtoVal.Sint(timestamp + 16L)),
-            (20, ProtoVal.Sint(timestamp - 1072050540L))
-        );
+        ProtoWriter env = new(stackalloc byte[512]);
+        env.WriteBytes(6, StaticBugfixStr);
+        env.WriteSigned(7, s_pid);
+        env.WriteString(8, effectiveChannel);
+        env.WriteBytes(12, deviceInfo.WrittenSpan);
+        env.WriteString(14, "!notset!");
+        env.WriteSigned(15, s_ppid);
+        env.WriteSigned(18, timestamp + 766353820L);
+        env.WriteSigned(19, timestamp + 16L);
+        env.WriteSigned(20, timestamp - 1072050540L);
 
-        byte[] sub15 = EncodeProto(
-            (1, ProtoVal.Sint(694367)),
-            (2, ProtoVal.Sint(694367)),
-            (3, ProtoVal.Sint(694367)),
-            (5, ProtoVal.Sint(694367))
-        );
+        ProtoWriter sub15 = new(stackalloc byte[32]);
+        sub15.WriteSigned(1, 694367);
+        sub15.WriteSigned(2, 694367);
+        sub15.WriteSigned(3, 694367);
+        sub15.WriteSigned(5, 694367);
 
         // Protobuf message
-        byte[] message = EncodeProto(
-            (1, ProtoVal.Bytes(V5Magic)),
-            (2, ProtoVal.Sint(5)),
-            (3, ProtoVal.Sint(msgRandom)),
-            (4, ProtoVal.Bytes(StaticAppIdBytes)),
-            (5, ProtoVal.Str(effectiveDeviceId)),
-            (6, ProtoVal.Bytes(StaticV5LicenseBytes)),
-            (8, ProtoVal.Bytes(StaticVersionMlStr)),
-            (9, ProtoVal.Sint(0x040A0300)),
-            (10, ProtoVal.Bytes(flags)),
-            (12, ProtoVal.Sint(timestamp)),
-            (13, ProtoVal.Bytes(f13)),
-            (14, ProtoVal.Bytes(querySm3[..6])),
-            (15, ProtoVal.Bytes(sub15)),
-            (17, ProtoVal.Sint(timestamp)),
-            (20, ProtoVal.Bytes(StaticNoneStr)),
-            (21, ProtoVal.Sint(369)),
-            (23, ProtoVal.Bytes(env)),
-            (24, ProtoVal.Bytes(StaticTag24Json))
-        );
+        ProtoWriter message = new(stackalloc byte[768]);
+        message.WriteBytes(1, V5Magic);
+        message.WriteSigned(2, 5);
+        message.WriteSigned(3, msgRandom);
+        message.WriteBytes(4, StaticAppIdBytes);
+        message.WriteString(5, effectiveDeviceId);
+        message.WriteBytes(6, StaticV5LicenseBytes);
+        message.WriteBytes(8, StaticVersionMlStr);
+        message.WriteSigned(9, 0x040A0300);
+        message.WriteBytes(10, flags);
+        message.WriteSigned(12, timestamp);
+        message.WriteBytes(13, f13);
+        message.WriteBytes(14, querySm3[..6]);
+        message.WriteBytes(15, sub15.WrittenSpan);
+        message.WriteSigned(17, timestamp);
+        message.WriteBytes(20, StaticNoneStr);
+        message.WriteSigned(21, 369);
+        message.WriteBytes(23, env.WrittenSpan);
+        message.WriteBytes(24, StaticTag24Json);
 
-        return SealMedusaV5(message, flags, querySm3, f13, timestamp, nonce, packRand);
+        return SealMedusaV5(message.WrittenSpan, flags, querySm3, f13, timestamp, nonce, packRand);
     }
 
     private static string SealMedusaV5(
-        byte[] message,
+        ReadOnlySpan<byte> message,
         byte[] flags,
         ReadOnlySpan<byte> querySm3,
         ReadOnlySpan<byte> f13,
@@ -635,11 +789,11 @@ internal static class XMedusaSigner
         Span<byte> seedBytes = stackalloc byte[4];
         BinaryPrimitives.WriteUInt32LittleEndian(seedBytes, seedVal);
 
-        byte[] xorTransformed = XmXor(message, keySm3);
-        byte[] combined = new byte[flags.Length + xorTransformed.Length];
-        flags.CopyTo(combined, 0);
-        xorTransformed.CopyTo(combined, flags.Length);
-        Array.Reverse(combined);
+        byte[] packed = new byte[9 + flags.Length + message.Length + 2];
+        Span<byte> combined = packed.AsSpan(9, flags.Length + message.Length);
+        flags.CopyTo(combined);
+        XmXor(message, keySm3, combined[flags.Length..]);
+        combined.Reverse();
 
         for (int i = 0; i < combined.Length; i++)
         {
@@ -648,27 +802,24 @@ internal static class XMedusaSigner
 
         uint check = 0x18000001u | ((querySm3[0] & 63u) << 14) | ((f13[0] & 63u) << 8);
 
-        byte[] packed = new byte[1 + 4 + 4 + combined.Length + 2];
         packed[0] = 0xCA;
         BinaryPrimitives.WriteUInt32LittleEndian(packed.AsSpan(1, 4), packRand);
         BinaryPrimitives.WriteUInt32LittleEndian(packed.AsSpan(5, 4), check);
-        combined.CopyTo(packed, 9);
         packed[^2] = (byte)((nonce >> 16) & 0xFF);
         packed[^1] = (byte)((nonce >> 24) & 0xFF);
 
         byte[] encrypted = AesV3Encrypt(packed, StaticEncKey, StaticEncIv, timestamp);
 
-        byte[] prefix = new byte[4 + V5Magic.Length];
-        BinaryPrimitives.WriteUInt32LittleEndian(prefix.AsSpan(0, 4), 5);
-        V5Magic.CopyTo(prefix, 4);
+        byte[] result = new byte[4 + V5Magic.Length + 4 + encrypted.Length];
+        Span<byte> prefix = result.AsSpan(0, 4 + V5Magic.Length);
+        BinaryPrimitives.WriteUInt32LittleEndian(prefix, 5);
+        V5Magic.CopyTo(prefix[4..]);
 
         for (int i = 0; i < prefix.Length; i++)
         {
             prefix[i] ^= (byte)(timestamp >> ((i & 3) * 8));
         }
 
-        byte[] result = new byte[prefix.Length + 4 + encrypted.Length];
-        prefix.CopyTo(result, 0);
         result[prefix.Length] = (byte)(nonce & 0xFF);
         result[prefix.Length + 1] = (byte)((nonce >> 8) & 0xFF);
         result[prefix.Length + 2] = 0;
@@ -704,10 +855,10 @@ internal static class XMedusaSigner
         ulong Pick(int idx, ulong mod) =>
             BinaryPrimitives.ReadUInt32LittleEndian(hash.AsSpan(idx * 4, 4)) % mod;
 
-        float[] storageOptions = [106.83f, 108.57f, 229.36f, 233.91f, 487.62f];
+        ReadOnlySpan<float> storageOptions = [106.83f, 108.57f, 229.36f, 233.91f, 487.62f];
         storage = storageOptions[(int)Pick(0, 5)] + Pick(1, 400) / 1000f;
 
-        float[] memoryOptions = [5.37f, 7.42f, 11.18f, 15.07f];
+        ReadOnlySpan<float> memoryOptions = [5.37f, 7.42f, 11.18f, 15.07f];
         memory = memoryOptions[(int)Pick(2, 4)] + Pick(3, 90) / 1000f;
 
         freeStorage = storage * (0.25f + Pick(5, 500) / 1000f);
@@ -746,15 +897,23 @@ internal static class XMedusaSigner
 
     internal static byte[] EncodeEmulatorDeviceInfo(string deviceId, long launchMillis)
     {
+        ProtoWriter writer = new(stackalloc byte[384]);
+        WriteEmulatorDeviceInfo(ref writer, deviceId, launchMillis);
+        return writer.WrittenSpan.ToArray();
+    }
+
+    private static void WriteEmulatorDeviceInfo(
+        ref ProtoWriter writer,
+        string deviceId,
+        long launchMillis
+    )
+    {
         const string notSet = "!notset!";
         const int unsetInt = -999999;
 
-        List<(int Tag, ProtoVal Val)> fields =
-        [
-            (1, ProtoVal.Sint(1)),
-            (3, ProtoVal.Bytes(StaticAppIdBytes)),
-            (4, ProtoVal.Str(deviceId)),
-        ];
+        writer.WriteSigned(1, 1);
+        writer.WriteBytes(3, StaticAppIdBytes);
+        writer.WriteString(4, deviceId);
 
         for (int tag = 5; tag <= 40; tag++)
         {
@@ -767,7 +926,7 @@ internal static class XMedusaSigner
                 || (tag >= 30 && tag <= 37)
             )
             {
-                fields.Add((tag, ProtoVal.Str(notSet)));
+                writer.WriteString(tag, notSet);
             }
             else if (
                 (tag >= 7 && tag <= 10)
@@ -778,19 +937,17 @@ internal static class XMedusaSigner
                 || tag == 38
             )
             {
-                fields.Add((tag, ProtoVal.Sint(unsetInt)));
+                writer.WriteSigned(tag, unsetInt);
             }
             else if (tag >= 16 && tag <= 21)
             {
-                fields.Add((tag, ProtoVal.Flt(unsetInt)));
+                writer.WriteFloat(tag, unsetInt);
             }
             else if (tag == 26 || tag == 28 || tag == 40)
             {
-                fields.Add((tag, ProtoVal.Sint(launchMillis)));
+                writer.WriteSigned(tag, launchMillis);
             }
         }
-
-        return EncodeProto([.. fields]);
     }
 
     internal static byte[] EncodeDeviceInfo(
@@ -800,6 +957,29 @@ internal static class XMedusaSigner
         string osVersion,
         string deviceType,
         string? deviceBrand = null
+    )
+    {
+        ProtoWriter writer = new(stackalloc byte[384]);
+        WriteDeviceInfo(
+            ref writer,
+            deviceId,
+            launchMillis,
+            nowMillis,
+            osVersion,
+            deviceType,
+            deviceBrand
+        );
+        return writer.WrittenSpan.ToArray();
+    }
+
+    private static void WriteDeviceInfo(
+        ref ProtoWriter writer,
+        string deviceId,
+        long launchMillis,
+        long nowMillis,
+        string osVersion,
+        string deviceType,
+        string? deviceBrand
     )
     {
         string brand = string.IsNullOrEmpty(deviceBrand)
@@ -825,44 +1005,42 @@ internal static class XMedusaSigner
         const string noPerm = "!noperm!";
         const int noPermInt = -888888;
 
-        return EncodeProto(
-            (1, ProtoVal.Sint(1)),
-            (3, ProtoVal.Str(AppId)),
-            (4, ProtoVal.Str(deviceId)),
-            (5, ProtoVal.Str(notSet)),
-            (6, ProtoVal.Str(noPerm)),
-            (7, ProtoVal.Sint(noPermInt)),
-            (8, ProtoVal.Sint(noPermInt)),
-            (9, ProtoVal.Sint(2)),
-            (10, ProtoVal.Sint(noPermInt)),
-            (11, ProtoVal.Str(notSet)),
-            (12, ProtoVal.Str("Asia/Shanghai,8")),
-            (13, ProtoVal.Str("zh_CN")),
-            (14, ProtoVal.Sint(8)),
-            (16, ProtoVal.Flt(storage)),
-            (17, ProtoVal.Flt(freeStorage)),
-            (18, ProtoVal.Flt(memory)),
-            (19, ProtoVal.Flt(freeMemory)),
-            (20, ProtoVal.Flt(storage * 2f)),
-            (21, ProtoVal.Flt(freeStorage * 2f)),
-            (22, ProtoVal.Str(os)),
-            (23, ProtoVal.Sint(60)),
-            (24, ProtoVal.Sint(10)),
-            (25, ProtoVal.Sint(installMillis)),
-            (26, ProtoVal.Sint(launchMillis + 540L)),
-            (27, ProtoVal.Sint(installMillis)),
-            (28, ProtoVal.Sint(nowMillis)),
-            (29, ProtoVal.Sint(1)),
-            (30, ProtoVal.Str(model)),
-            (31, ProtoVal.Str(brand)),
-            (32, ProtoVal.Str(notSet)),
-            (33, ProtoVal.Str(notSet)),
-            (34, ProtoVal.Str(notSet)),
-            (35, ProtoVal.Str(brand)),
-            (36, ProtoVal.Str(notSet)),
-            (38, ProtoVal.Sint(3)),
-            (40, ProtoVal.Sint(launchMillis))
-        );
+        writer.WriteSigned(1, 1);
+        writer.WriteString(3, AppId);
+        writer.WriteString(4, deviceId);
+        writer.WriteString(5, notSet);
+        writer.WriteString(6, noPerm);
+        writer.WriteSigned(7, noPermInt);
+        writer.WriteSigned(8, noPermInt);
+        writer.WriteSigned(9, 2);
+        writer.WriteSigned(10, noPermInt);
+        writer.WriteString(11, notSet);
+        writer.WriteString(12, "Asia/Shanghai,8");
+        writer.WriteString(13, "zh_CN");
+        writer.WriteSigned(14, 8);
+        writer.WriteFloat(16, storage);
+        writer.WriteFloat(17, freeStorage);
+        writer.WriteFloat(18, memory);
+        writer.WriteFloat(19, freeMemory);
+        writer.WriteFloat(20, storage * 2f);
+        writer.WriteFloat(21, freeStorage * 2f);
+        writer.WriteString(22, os);
+        writer.WriteSigned(23, 60);
+        writer.WriteSigned(24, 10);
+        writer.WriteSigned(25, installMillis);
+        writer.WriteSigned(26, launchMillis + 540L);
+        writer.WriteSigned(27, installMillis);
+        writer.WriteSigned(28, nowMillis);
+        writer.WriteSigned(29, 1);
+        writer.WriteString(30, model);
+        writer.WriteString(31, brand);
+        writer.WriteString(32, notSet);
+        writer.WriteString(33, notSet);
+        writer.WriteString(34, notSet);
+        writer.WriteString(35, brand);
+        writer.WriteString(36, notSet);
+        writer.WriteSigned(38, 3);
+        writer.WriteSigned(40, launchMillis);
     }
 
     internal static byte[] HashF13V5(
@@ -871,6 +1049,23 @@ internal static class XMedusaSigner
         uint timestamp
     )
     {
+        byte[] result = new byte[20];
+        HashF13V5(querySm3, bodyMd5, timestamp, result);
+        return result;
+    }
+
+    private static void HashF13V5(
+        ReadOnlySpan<byte> querySm3,
+        ReadOnlySpan<byte> bodyMd5,
+        uint timestamp,
+        Span<byte> destination
+    )
+    {
+        if (destination.Length < 20)
+        {
+            throw new ArgumentException("field13 缓冲区至少需要 20 字节。", nameof(destination));
+        }
+
         const uint ivV1 = 0x9D4A97C2u;
         uint countV1 = (ivV1 + timestamp + 1) & 255;
         uint countV2 = ivV1 + timestamp;
@@ -965,15 +1160,13 @@ internal static class XMedusaSigner
             BinaryPrimitives.WriteUInt32BigEndian(ret.Slice(i * 4, 4), d[i] + initial[i]);
         }
 
-        byte[] f13Result = new byte[20];
-        Span<byte> folded = f13Result.AsSpan(0, 16);
+        Span<byte> folded = destination[..16];
         for (int i = 0; i < 16; i++)
         {
             folded[i] = (byte)(ret[i] ^ ret[16 + i]);
         }
 
-        HashF13Tail(folded, f13Result.AsSpan(16, 4));
-        return f13Result;
+        HashF13Tail(folded, destination.Slice(16, 4));
     }
 
     internal static void HashF13Tail(ReadOnlySpan<byte> head, Span<byte> destination)
@@ -1002,10 +1195,9 @@ internal static class XMedusaSigner
         return tail;
     }
 
-    internal static byte[] XmXor(byte[] data, ReadOnlySpan<byte> key)
+    private static void XmXor(ReadOnlySpan<byte> data, ReadOnlySpan<byte> key, Span<byte> encoded)
     {
         int n = data.Length;
-        byte[] encoded = new byte[n];
         for (int i = 0; i < n; i++)
         {
             int at = (i * 4) & 28;
@@ -1043,7 +1235,6 @@ internal static class XMedusaSigner
             ssum += encoded[i];
         }
         encoded[0] = (byte)((encoded[0] ^ encoded[1]) + ssum);
-        return encoded;
     }
 
     internal static byte[] AesV3Encrypt(byte[] source, byte[] key, byte[] iv, uint timestamp)
@@ -1234,64 +1425,6 @@ internal static class XMedusaSigner
         }
 
         rows.CopyTo(output);
-    }
-
-    private readonly record struct ProtoVal(int Type, long IntVal, byte[]? ByteVal)
-    {
-        public static ProtoVal Sint(long val) => new(1, val, null);
-
-        public static ProtoVal Str(string s) => new(2, 0, Encoding.UTF8.GetBytes(s));
-
-        public static ProtoVal Bytes(byte[] b) => new(2, 0, b);
-
-        public static ProtoVal Flt(float val) => new(3, BitConverter.SingleToInt32Bits(val), null);
-    }
-
-    private static byte[] EncodeProto(params (int Tag, ProtoVal Val)[] fields)
-    {
-        using MemoryStream ms = new();
-
-        void WriteVarint(ulong v)
-        {
-            while (v >= 0x80)
-            {
-                ms.WriteByte((byte)((v & 0x7F) | 0x80));
-                v >>= 7;
-            }
-            ms.WriteByte((byte)(v & 0x7F));
-        }
-
-        Span<byte> floatBytes = stackalloc byte[4];
-        foreach ((int tag, ProtoVal val) in fields)
-        {
-            if (val.Type == 1) // sint (zigzag)
-            {
-                long n = val.IntVal;
-                ulong z = n < 0 ? (ulong)(-n * 2 - 1) : (ulong)(n * 2);
-                WriteVarint((ulong)(tag << 3));
-                WriteVarint(z);
-            }
-            else if (val.Type == 2) // length-delimited
-            {
-                byte[] data = val.ByteVal ?? [];
-                if (data.Length == 0)
-                {
-                    continue; // 空内容整字段不写
-                }
-
-                WriteVarint((ulong)((tag << 3) | 2));
-                WriteVarint((ulong)data.Length);
-                ms.Write(data, 0, data.Length);
-            }
-            else if (val.Type == 3) // 32-bit fixed (wire type 5)
-            {
-                WriteVarint((ulong)((tag << 3) | 5));
-                BinaryPrimitives.WriteInt32LittleEndian(floatBytes, (int)val.IntVal);
-                ms.Write(floatBytes);
-            }
-        }
-
-        return ms.ToArray();
     }
 
     private static string? ExtractParam(string query, string key)

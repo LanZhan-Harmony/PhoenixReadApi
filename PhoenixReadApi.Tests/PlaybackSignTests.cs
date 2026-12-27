@@ -50,25 +50,30 @@ public sealed class PlaybackSignTests
 
         await Assert.That(signedUri.Query.StartsWith("?iid=", StringComparison.Ordinal)).IsTrue();
         await Assert.That(signedUri.Query.Contains("&ts=", StringComparison.Ordinal)).IsTrue();
-        await Assert.That(signedUri.Query.Contains("&_rticket=", StringComparison.Ordinal)).IsTrue();
+        await Assert
+            .That(signedUri.Query.Contains("&_rticket=", StringComparison.Ordinal))
+            .IsTrue();
         await Assert.That(req.Headers.Contains("x-khronos")).IsTrue();
         await Assert.That(req.Headers.Contains("x-gorgon")).IsTrue();
         await Assert.That(req.Headers.Contains("x-helios")).IsTrue();
         await Assert.That(req.Headers.Contains("x-medusa")).IsTrue();
         await Assert.That(req.Headers.GetValues("x-argus").First().Length).IsEqualTo(8);
         await Assert.That(req.Headers.GetValues("x-ladon").First().Length).IsEqualTo(8);
-        await Assert.That(req.Headers.GetValues("x-gorgon").First().Substring(8, 4)).IsEqualTo("0000");
+        await Assert
+            .That(req.Headers.GetValues("x-gorgon").First().Substring(8, 4))
+            .IsEqualTo("0000");
         await Assert.That(req.Headers.GetValues("x-medusa").First().Length).IsGreaterThan(800);
     }
 
     [Test]
     public async Task TestV5CarrierVectors()
     {
-        string path = @"D:\code\Python\hongguo\_gh_v5\signing-v5-carrier.json";
+        string path = Path.Combine(AppContext.BaseDirectory, "signing-v5-carrier.json");
         if (!File.Exists(path))
         {
-            return;
+            path = @"D:\code\Python\hongguo\_gh_v5\signing-v5-carrier.json";
         }
+        Skip.Unless(File.Exists(path), "未提供外部 signing-v5-carrier.json 向量。");
 
         string json = await File.ReadAllTextAsync(path);
         using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(json);
@@ -90,11 +95,12 @@ public sealed class PlaybackSignTests
     [Test]
     public async Task TestV5F13Vectors()
     {
-        string path = @"D:\code\Python\hongguo\_gh_v5\signing-v5-f13.json";
+        string path = Path.Combine(AppContext.BaseDirectory, "signing-v5-f13.json");
         if (!File.Exists(path))
         {
-            return;
+            path = @"D:\code\Python\hongguo\_gh_v5\signing-v5-f13.json";
         }
+        Skip.Unless(File.Exists(path), "未提供外部 signing-v5-f13.json 向量。");
 
         string json = await File.ReadAllTextAsync(path);
         using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(json);

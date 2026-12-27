@@ -642,13 +642,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
             }
         }
 
-        merged =
-        [
-            .. merged.OrderBy(
-                static d => d,
-                Comparer<Drama>.Create((left, right) => CompareSearchDrama(left, right, keyword))
-            ),
-        ];
+        SortSearchDramas(merged, keyword);
 
         return new SearchPage<Drama>
         {
@@ -1039,11 +1033,12 @@ internal sealed partial class SearchService : PhoenixFeatureService
                 continue;
             }
 
-            string key = SearchText(baseTitle) + ":" + unit;
+            string normalizedBase = SearchText(baseTitle);
+            string key = normalizedBase + ":" + unit;
 
             if (!groups.TryGetValue(key, out SeasonGroup? group))
             {
-                group = new SeasonGroup(baseTitle, SearchText(baseTitle), unit);
+                group = new SeasonGroup(baseTitle, normalizedBase, unit);
                 groups.Add(key, group);
             }
 
@@ -1169,33 +1164,93 @@ internal sealed partial class SearchService : PhoenixFeatureService
         return incomplete.Any(group => group.Known.Count < group.Maximum);
     }
 
-    private static int CompareSearchDrama(Drama left, Drama right, string query)
+    private readonly record struct SearchRankContext(
+        string NormalizedQuery,
+        string[] Words,
+        string NormalizedQueryBase
+    );
+
+    internal static void SortSearchDramas(List<Drama> dramas, string query)
     {
-        int leftRank = TitleRank(left.Title, query);
-
-        int rightRank = TitleRank(right.Title, query);
-
-        if (leftRank != rightRank)
+        if (dramas.Count < 2)
         {
-            return leftRank.CompareTo(rightRank);
+            return;
         }
 
-        if (
-            TryParseSeason(left.Title, out string leftBase, out int leftSeason, out string leftUnit)
-            && TryParseSeason(
-                right.Title,
-                out string rightBase,
-                out int rightSeason,
-                out string rightUnit
+        SearchRankContext context = CreateSearchRankContext(query);
+        (Drama Drama, int Rank)[] items = new (Drama, int)[dramas.Count];
+        Span<int> offsets = stackalloc int[6];
+        offsets.Clear();
+        Dictionary<(int Rank, string Title, string Unit), List<(int Season, int Index)>> groups =
+        [];
+
+        for (int i = 0; i < dramas.Count; i++)
+        {
+            Drama drama = dramas[i];
+            string title = drama.Title.Normalize(NormalizationForm.FormKC);
+            int rank = TitleRank(NormalizeSearchText(title, drama.Title), context);
+            items[i] = (drama, rank);
+            offsets[rank]++;
+            if (
+                TryParseNormalizedSeason(
+                    title,
+                    out string baseTitle,
+                    out int season,
+                    out string unit
+                )
             )
-            && leftUnit == rightUnit
-            && SearchText(leftBase) == SearchText(rightBase)
-        )
-        {
-            return leftSeason.CompareTo(rightSeason);
+            {
+                var key = (rank, SearchText(baseTitle), unit);
+                if (!groups.TryGetValue(key, out var group))
+                {
+                    groups[key] = group = [];
+                }
+                group.Add((season, i));
+            }
         }
 
-        return 0;
+        // 只交换同排名、同剧名、同单位的位置，其他结果保留服务端顺序。
+        foreach (var group in groups.Values)
+        {
+            if (group.Count < 2)
+            {
+                continue;
+            }
+
+            var sorted = group.ToArray();
+            Array.Sort(sorted);
+            for (int i = 0; i < sorted.Length; i++)
+            {
+                items[group[i].Index].Drama = dramas[sorted[i].Index];
+            }
+        }
+
+        // 将六档计数转换为起始下标，按输入顺序稳定写回。
+        int next = 0;
+        for (int rank = 0; rank < offsets.Length; rank++)
+        {
+            int count = offsets[rank];
+            offsets[rank] = next;
+            next += count;
+        }
+        foreach ((Drama drama, int rank) in items)
+        {
+            dramas[offsets[rank]++] = drama;
+        }
+    }
+
+    private static SearchRankContext CreateSearchRankContext(string query)
+    {
+        string normalizedQuery = SearchText(query);
+        string normalizedBase = TryParseSeason(query, out string queryBase, out _, out _)
+            ? SearchText(queryBase)
+            : string.Empty;
+        string[] words = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < words.Length; i++)
+        {
+            words[i] = words[i] == query ? normalizedQuery : SearchText(words[i]);
+        }
+        return new SearchRankContext(normalizedQuery, words, normalizedBase);
     }
 
     private static bool TryParseSeason(
@@ -1205,94 +1260,77 @@ internal sealed partial class SearchService : PhoenixFeatureService
         out string unit
     )
     {
-        Match match = SeasonRegex().Match(title.Normalize(NormalizationForm.FormKC).Trim());
+        return TryParseNormalizedSeason(
+            title.Normalize(NormalizationForm.FormKC),
+            out baseTitle,
+            out season,
+            out unit
+        );
+    }
 
+    private static bool TryParseNormalizedSeason(
+        string title,
+        out string baseTitle,
+        out int season,
+        out string unit
+    )
+    {
         baseTitle = string.Empty;
-
         season = 0;
-
         unit = string.Empty;
-
-        if (
-            !match.Success
-            || !int.TryParse(
-                match.Groups[2].Value,
-                NumberStyles.Integer,
-                CultureInfo.InvariantCulture,
-                out season
-            )
-        )
-        {
-            string label = match.Success ? match.Groups[2].Value : string.Empty;
-
-            season = ParseChineseSeason(label);
-        }
-
-        if (!match.Success || season is < 1 or > 200)
+        if (title.AsSpan().IndexOfAny('季', '部') < 0)
         {
             return false;
         }
 
-        baseTitle = match.Groups[1].Value.TrimEnd().TrimEnd("，。！？:：、·-— ".ToCharArray());
+        Match match = SeasonRegex().Match(title.Trim());
+        if (!match.Success)
+        {
+            return false;
+        }
+
+        ReadOnlySpan<char> label = match.Groups[2].ValueSpan;
+        if (!int.TryParse(label, NumberStyles.Integer, CultureInfo.InvariantCulture, out season))
+        {
+            season = ParseChineseSeason(label);
+        }
+
+        if (season is < 1 or > 200)
+        {
+            return false;
+        }
+
+        baseTitle = match.Groups[1].ValueSpan.TrimEnd().TrimEnd("，。！？:：、·-— ").ToString();
 
         unit = match.Groups[3].Value;
 
         return baseTitle.Length > 0;
     }
 
-    private static int ParseChineseSeason(string value)
+    private static int ParseChineseSeason(ReadOnlySpan<char> value)
     {
-        if (value.Length == 0)
-        {
-            return 0;
-        }
-
-        Dictionary<char, int> digits = new()
-        {
-            ['零'] = 0,
-            ['〇'] = 0,
-            ['一'] = 1,
-            ['二'] = 2,
-            ['两'] = 2,
-            ['兩'] = 2,
-            ['三'] = 3,
-            ['四'] = 4,
-            ['五'] = 5,
-            ['六'] = 6,
-            ['七'] = 7,
-            ['八'] = 8,
-            ['九'] = 9,
-        };
-
-        if (!value.Any(static c => c is '十' or '百'))
-        {
-            int number = 0;
-
-            foreach (char c in value)
-            {
-                if (!digits.TryGetValue(c, out int digit))
-                {
-                    return 0;
-                }
-
-                number = number * 10 + digit;
-            }
-
-            return number;
-        }
-
         int result = 0;
         int current = 0;
         int previousUnit = 1000;
 
         foreach (char c in value)
         {
-            if (digits.TryGetValue(c, out int digit))
+            int digit = c switch
+            {
+                '〇' => 0,
+                '两' or '兩' => 2,
+                _ => "零一二三四五六七八九".IndexOf(c),
+            };
+            if (digit >= 0)
             {
                 current = current * 10 + digit;
                 continue;
             }
 
+            if (c is not ('十' or '百'))
+            {
+                return 0;
+            }
             int unit = c == '百' ? 100 : 10;
 
             if (unit >= previousUnit || current > 9)
@@ -1344,11 +1382,17 @@ internal sealed partial class SearchService : PhoenixFeatureService
             + ChineseSeason(rest);
     }
 
-    private static string SearchText(string value)
-    {
-        StringBuilder builder = new();
+    private static string SearchText(string value) =>
+        NormalizeSearchText(value.Normalize(NormalizationForm.FormKC), value);
 
-        foreach (Rune rune in value.Normalize(NormalizationForm.FormKC).EnumerateRunes())
+    private static string NormalizeSearchText(string normalized, string original)
+    {
+        Span<char> buffer =
+            normalized.Length <= 256
+                ? stackalloc char[normalized.Length]
+                : new char[normalized.Length];
+        int length = 0;
+        foreach (Rune rune in normalized.EnumerateRunes())
         {
             if (
                 Rune.GetUnicodeCategory(rune)
@@ -1365,52 +1409,52 @@ internal sealed partial class SearchService : PhoenixFeatureService
                 continue;
             }
 
-            builder.Append(rune.ToString().ToLowerInvariant());
+            length += Rune.ToLowerInvariant(rune).EncodeToUtf16(buffer[length..]);
         }
 
-        return builder.Length == 0 ? value.Trim().ToLowerInvariant() : builder.ToString();
+        if (length == 0)
+        {
+            return original.Trim().ToLowerInvariant();
+        }
+        return buffer[..length].SequenceEqual(normalized)
+            ? normalized
+            : new string(buffer[..length]);
     }
 
-    private static int TitleRank(string title, string query)
+    private static int TitleRank(string normalizedTitle, SearchRankContext context)
     {
-        string normalizedTitle = SearchText(title);
-
-        string normalizedQuery = SearchText(query);
-
-        if (normalizedTitle == normalizedQuery)
+        if (normalizedTitle == context.NormalizedQuery)
         {
             return 0;
         }
 
-        if (normalizedTitle.StartsWith(normalizedQuery, StringComparison.Ordinal))
+        if (normalizedTitle.StartsWith(context.NormalizedQuery, StringComparison.Ordinal))
         {
             return 1;
         }
 
-        if (normalizedTitle.Contains(normalizedQuery, StringComparison.Ordinal))
+        if (normalizedTitle.Contains(context.NormalizedQuery, StringComparison.Ordinal))
         {
             return 2;
         }
 
-        string[] words =
-        [
-            .. query
-                .Split(
-                    (char[]?)null,
-                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
-                )
-                .Select(SearchText),
-        ];
-
-        if (words.Length > 0 && words.All(normalizedTitle.Contains))
+        bool allWords = context.Words.Length > 0;
+        foreach (string word in context.Words)
+        {
+            if (!normalizedTitle.Contains(word, StringComparison.Ordinal))
+            {
+                allWords = false;
+                break;
+            }
+        }
+        if (allWords)
         {
             return 3;
         }
 
         if (
-            TryParseSeason(query, out string queryBase, out _, out _)
-            && SearchText(queryBase) is { Length: > 0 } normalizedBase
-            && normalizedTitle.Contains(normalizedBase, StringComparison.Ordinal)
+            context.NormalizedQueryBase.Length > 0
+            && normalizedTitle.Contains(context.NormalizedQueryBase, StringComparison.Ordinal)
         )
         {
             return 4;
@@ -1835,9 +1879,8 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                     book.CoverUrl,
                                     string.Empty
                                 ),
-                                ListenCount = book.ListenCount > 0
-                                    ? book.ListenCount
-                                    : book.ReadCount,
+                                ListenCount =
+                                    book.ListenCount > 0 ? book.ListenCount : book.ReadCount,
                                 Score = ValueNormalizer.Score(book.Score),
                                 SerialCount = book.SerialCount,
                                 Tags =

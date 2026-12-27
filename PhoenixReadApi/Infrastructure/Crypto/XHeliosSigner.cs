@@ -14,12 +14,12 @@ internal static class XHeliosSigner
     private const string Aid = "8662";
 
     /// <summary>为 V5 播放请求生成 X-Helios 签名头。</summary>
-    public static string SignV5(uint timestamp, byte[]? randomBytes = null)
+    public static string SignV5(uint timestamp, ReadOnlySpan<byte> randomBytes = default)
     {
         Span<byte> rnd = stackalloc byte[4];
-        if (randomBytes is not null && randomBytes.Length >= 4)
+        if (randomBytes.Length >= 4)
         {
-            randomBytes.AsSpan(0, 4).CopyTo(rnd);
+            randomBytes[..4].CopyTo(rnd);
         }
         else
         {

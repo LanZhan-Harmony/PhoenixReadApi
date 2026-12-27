@@ -1,7 +1,7 @@
 namespace PhoenixReadApi;
 
 /// <summary>阅读或观看历史中的一条记录。</summary>
-/// <typeparam name="T">目标内容实体类型（如 <see cref="Drama"/>、<see cref="VideoAlbum"/>、<see cref="ShortVideo"/> 或 <see cref="Post"/>）。</typeparam>
+/// <typeparam name="T">目标内容实体类型（如 <see cref="Drama"/>、<see cref="VideoAlbum"/>、<see cref="ShortVideo"/>、<see cref="Post"/>、<see cref="BookHistoryItem"/> 或 <see cref="Audiobook"/>）。</typeparam>
 public sealed class HistoryItem<T>
 {
     /// <summary>服务端记录 ID。</summary>
@@ -10,7 +10,7 @@ public sealed class HistoryItem<T>
     /// <summary>关联的内容实体。</summary>
     public required T Target { get; init; }
 
-    /// <summary>最近观看的视频 ID（剧集分集或合集子视频）。</summary>
+    /// <summary>最近观看的视频 ID（剧集分集、合集子视频或短视频；书籍等非视频类型为空）。</summary>
     public string VideoId { get; init; } = string.Empty;
 
     /// <summary>集数或子视频序号。</summary>

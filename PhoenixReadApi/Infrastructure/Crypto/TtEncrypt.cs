@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Security.Cryptography;
 
 namespace PhoenixReadApi.Internal.Infrastructure.Crypto;
@@ -28,21 +27,15 @@ internal static class TtEncrypt
     /// <summary>将输入数据包装为 tt-data 封套并执行 AES-128-CBC 加密。</summary>
     internal static byte[] Encrypt(ReadOnlySpan<byte> input)
     {
-        byte[] digest = SHA512.HashData(input);
-        byte[] plain = new byte[digest.Length + input.Length];
-        digest.CopyTo(plain, 0);
-        input.CopyTo(plain.AsSpan(digest.Length));
+        byte[] plain = new byte[SHA512.HashSizeInBytes + input.Length];
+        SHA512.HashData(input, plain);
+        input.CopyTo(plain.AsSpan(SHA512.HashSizeInBytes));
 
         using Aes aes = Aes.Create();
-        aes.Mode = CipherMode.CBC;
-        aes.Padding = PaddingMode.PKCS7;
-        aes.Key = KeyIv[..16];
-        aes.IV = KeyIv[16..32];
-
-        using ICryptoTransform encrypter = aes.CreateEncryptor();
-        byte[] encrypted = encrypter.TransformFinalBlock(plain, 0, plain.Length);
-
-        byte[] output = new byte[6 + TtEncryptPrefix.Length + encrypted.Length];
+        aes.SetKey(KeyIv.AsSpan(0, 16));
+        int offset = 6 + TtEncryptPrefix.Length;
+        byte[] output = new byte[offset + aes.GetCiphertextLengthCbc(plain.Length)];
+        aes.EncryptCbc(plain, KeyIv.AsSpan(16, 16), output.AsSpan(offset));
         output[0] = 0x74;
         output[1] = 0x63;
         output[2] = 0x05;
@@ -50,19 +43,13 @@ internal static class TtEncrypt
         output[4] = 0x00;
         output[5] = 0x00;
         TtEncryptPrefix.CopyTo(output, 6);
-        encrypted.CopyTo(output, 6 + TtEncryptPrefix.Length);
         return output;
     }
 
     /// <summary>使用 gzip 压缩输入后进行 tt-data 加密。</summary>
     internal static byte[] GzipAndEncrypt(ReadOnlySpan<byte> input)
     {
-        using MemoryStream ms = new();
-        using (GZipStream gzip = new(ms, CompressionLevel.Optimal, leaveOpen: true))
-        {
-            gzip.Write(input);
-        }
-
-        return Encrypt(ms.ToArray());
+        using GzipBuffer buffer = new(input);
+        return Encrypt(buffer.WrittenSpan);
     }
 }

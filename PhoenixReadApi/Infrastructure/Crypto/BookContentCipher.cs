@@ -228,28 +228,21 @@ internal static class BookContentCipher
         }
 
         string decoded = WebUtility.HtmlDecode(sb.ToString());
-        string[] lines = decoded
-            .Replace("\r\n", "\n", StringComparison.Ordinal)
-            .Replace('\r', '\n')
-            .Split('\n');
-        StringBuilder normalized = new(decoded.Length);
-        foreach (string line in lines)
+        sb.Clear();
+        ReadOnlySpan<char> text = decoded;
+        foreach (Range range in text.SplitAny("\r\n"))
         {
-            string trimmed = line.Trim();
-            if (trimmed.Length == 0)
+            ReadOnlySpan<char> line = text[range].Trim();
+            if (line.IsEmpty)
             {
                 continue;
             }
 
-            if (normalized.Length > 0)
-            {
-                normalized.Append('\n');
-            }
-
-            normalized.Append(trimmed);
+            AppendNewLineIfNeeded(sb);
+            sb.Append(line);
         }
 
-        return normalized.ToString();
+        return sb.ToString();
     }
 
     private static void ValidateCipherPacket(byte[] raw, string errorMessage)

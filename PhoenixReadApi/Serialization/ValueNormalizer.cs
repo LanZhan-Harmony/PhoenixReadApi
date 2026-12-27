@@ -7,7 +7,12 @@ internal static class ValueNormalizer
 {
     internal static bool IsNumericId(string? value)
     {
-        if (value is null or { Length: 0 or > 32 })
+        return value is not null && IsNumericId(value.AsSpan());
+    }
+
+    private static bool IsNumericId(ReadOnlySpan<char> value)
+    {
+        if (value is { Length: 0 or > 32 })
         {
             return false;
         }
@@ -21,6 +26,63 @@ internal static class ValueNormalizer
         }
 
         return true;
+    }
+
+    internal static string SanitizeText(string value)
+    {
+        int start = 0;
+        int end = value.Length;
+        while (start < end && (char.IsWhiteSpace(value[start]) || char.IsControl(value[start])))
+        {
+            start++;
+        }
+        while (end > start && (char.IsWhiteSpace(value[end - 1]) || char.IsControl(value[end - 1])))
+        {
+            end--;
+        }
+
+        ReadOnlySpan<char> text = value.AsSpan(start, end - start);
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (NeedsReplacement(text[i]))
+            {
+                return string.Create(text.Length, text, static (destination, source) =>
+                {
+                    for (int index = 0; index < source.Length; index++)
+                    {
+                        char c = source[index];
+                        destination[index] = NeedsReplacement(c) ? ' ' : c;
+                    }
+                });
+            }
+        }
+
+        return value[start..end];
+
+        static bool NeedsReplacement(char c) => char.IsControl(c) || c is '\u2028' or '\u2029';
+    }
+
+    internal static IReadOnlyList<string> DistinctLabels<T>(
+        IReadOnlyList<T>? source,
+        Func<T, string?> select
+    )
+    {
+        if (source is not { Count: > 0 })
+        {
+            return [];
+        }
+
+        List<string> labels = new(source.Count);
+        HashSet<string>? seen = source.Count > 8 ? new(StringComparer.Ordinal) : null;
+        for (int i = 0; i < source.Count; i++)
+        {
+            string? label = select(source[i])?.Trim();
+            if (!string.IsNullOrEmpty(label) && (seen?.Add(label) ?? !labels.Contains(label)))
+            {
+                labels.Add(label);
+            }
+        }
+        return labels;
     }
 
     internal static string First(params ReadOnlySpan<string?> values)
@@ -160,7 +222,7 @@ internal static class ValueNormalizer
     }
 
     internal static (ReleaseStatus Status, string StatusText) NovelStatus(string? rawStatus) =>
-        rawStatus?.Trim() switch
+        rawStatus.AsSpan().Trim() switch
         {
             "1" or "连载中" => (ReleaseStatus.Ongoing, "连载中"),
             "0" or "2" or "已完结" or "完结" => (ReleaseStatus.Completed, "已完结"),
@@ -176,7 +238,7 @@ internal static class ValueNormalizer
 
         return
             double.TryParse(
-                raw.Trim(),
+                raw.AsSpan().Trim(),
                 NumberStyles.Float,
                 CultureInfo.InvariantCulture,
                 out double value
@@ -193,7 +255,7 @@ internal static class ValueNormalizer
             return 0;
         }
 
-        ReadOnlySpan<char> span = raw.Trim().AsSpan();
+        ReadOnlySpan<char> span = raw.AsSpan().Trim();
         int start = -1;
         int end = -1;
         bool hasDot = false;
@@ -253,35 +315,40 @@ internal static class ValueNormalizer
             return [];
         }
 
-        int queryIndex = schema.IndexOf('?');
-        string query = queryIndex >= 0 ? schema[(queryIndex + 1)..] : schema;
-        foreach (string part in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        ReadOnlySpan<char> query = schema.AsSpan();
+        int queryIndex = query.IndexOf('?');
+        if (queryIndex >= 0)
         {
+            query = query[(queryIndex + 1)..];
+        }
+
+        foreach (Range partRange in query.Split('&'))
+        {
+            ReadOnlySpan<char> part = query[partRange];
             int eq = part.IndexOf('=');
             if (eq <= 0)
             {
                 continue;
             }
 
-            string key = part[..eq].Trim();
-            if (!string.Equals(key, "book_id", StringComparison.OrdinalIgnoreCase))
+            ReadOnlySpan<char> key = part[..eq].Trim();
+            if (!key.Equals("book_id", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            string rawIds = Uri.UnescapeDataString(part[(eq + 1)..]);
+            ReadOnlySpan<char> rawIds = Uri.UnescapeDataString(part[(eq + 1)..]);
             List<string> ids = [];
             HashSet<string> seen = [with(StringComparer.Ordinal)];
-            foreach (
-                string token in rawIds.Split(
-                    ',',
-                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
-                )
-            )
+            var lookup = seen.GetAlternateLookup<ReadOnlySpan<char>>();
+            foreach (Range idRange in rawIds.Split(','))
             {
-                if (IsNumericId(token) && seen.Add(token))
+                ReadOnlySpan<char> token = rawIds[idRange].Trim();
+                if (IsNumericId(token) && !lookup.Contains(token))
                 {
-                    ids.Add(token);
+                    string id = token.ToString();
+                    seen.Add(id);
+                    ids.Add(id);
                 }
             }
 

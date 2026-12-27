@@ -17,26 +17,33 @@ internal static class ResponseReader
             .Content.ReadAsStreamAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        long? contentLength = response.Content.Headers.ContentLength;
-        int initialCapacity =
-            contentLength is > 0 && contentLength.Value <= maxBytes ? (int)contentLength.Value : 0;
-
-        using MemoryStream buffer =
-            initialCapacity > 0 ? new MemoryStream(initialCapacity) : new MemoryStream();
+        long? declared = response.Content.Headers.ContentLength;
+        byte[] buffer = declared is > 0 && declared <= maxBytes ? new byte[(int)declared] : [];
+        int length = 0;
+        bool pooled = false;
         byte[] chunk = ArrayPool<byte>.Shared.Rent(ChunkSize);
         try
         {
+            // Content-Length 只作为容量提示。读满后仍需检查是否有额外数据。
             while (true)
             {
+                int remaining = maxBytes - length;
+                int count = remaining >= ChunkSize ? ChunkSize : remaining + 1;
+                bool full = length == buffer.Length;
+                Memory<byte> destination = full
+                    ? chunk.AsMemory(0, count)
+                    : buffer.AsMemory(length, Math.Min(count, buffer.Length - length));
                 int read = await stream
-                    .ReadAsync(chunk.AsMemory(0, ChunkSize), cancellationToken)
+                    .ReadAsync(destination, cancellationToken)
                     .ConfigureAwait(false);
                 if (read == 0)
                 {
-                    break;
+                    return !pooled && length == buffer.Length
+                        ? buffer
+                        : buffer.AsSpan(0, length).ToArray();
                 }
 
-                if (buffer.Length + read > maxBytes)
+                if (read > remaining)
                 {
                     throw new PhoenixReadApiResponseException(
                         "站点响应过大.",
@@ -44,14 +51,31 @@ internal static class ResponseReader
                     );
                 }
 
-                buffer.Write(chunk, 0, read);
+                if (full)
+                {
+                    int capacity = (int)Math.Min(maxBytes, Math.Max(ChunkSize, buffer.Length * 2L));
+                    byte[] expanded = ArrayPool<byte>.Shared.Rent(
+                        Math.Max(length + read, capacity)
+                    );
+                    buffer.AsSpan(0, length).CopyTo(expanded);
+                    if (pooled)
+                    {
+                        ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
+                    }
+                    buffer = expanded;
+                    pooled = true;
+                    chunk.AsSpan(0, read).CopyTo(buffer.AsSpan(length));
+                }
+                length += read;
             }
-
-            return buffer.ToArray();
         }
         finally
         {
-            ArrayPool<byte>.Shared.Return(chunk);
+            if (pooled)
+            {
+                ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
+            }
+            ArrayPool<byte>.Shared.Return(chunk, clearArray: true);
         }
     }
 }

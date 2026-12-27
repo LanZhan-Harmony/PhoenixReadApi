@@ -3,6 +3,7 @@ using PhoenixReadApi.Internal.Contracts.App.Comment;
 using PhoenixReadApi.Internal.Contracts.App.Danmaku;
 using PhoenixReadApi.Internal.Features.Shared;
 using PhoenixReadApi.Internal.Infrastructure.Runtime;
+using PhoenixReadApi.Internal.Serialization;
 
 namespace PhoenixReadApi.Internal.Features.Danmaku;
 
@@ -216,7 +217,7 @@ internal sealed class DanmakuService : PhoenixFeatureService
             }
 
             long position = comment.Expand?.OffsetTime ?? 0;
-            string text = SanitizeText(common.Content?.Text ?? string.Empty);
+            string text = ValueNormalizer.SanitizeText(common.Content?.Text ?? string.Empty);
             string id = (comment.Id ?? string.Empty).Trim();
             if (
                 position < startMs
@@ -275,9 +276,4 @@ internal sealed class DanmakuService : PhoenixFeatureService
         AppDanmakuCursor cursor = data.ListInfo?.Cursor ?? new();
         return cursor.DanmakuCount > 0 || (data.ListInfo?.Total ?? 0) > 0;
     }
-
-    private static string SanitizeText(string text) =>
-        new string([
-            .. text.Select(static c => char.IsControl(c) || c is '\u2028' or '\u2029' ? ' ' : c),
-        ]).Trim();
 }

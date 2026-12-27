@@ -126,22 +126,16 @@ internal sealed class BookService : PhoenixFeatureService
             );
         }
 
-        IReadOnlyList<Comic> recommendedComics = recData is null
-            ? []
-            :
-            [
-                .. recData
-                    .RecComicData.Where(static item => !string.IsNullOrWhiteSpace(item.BookId))
-                    .Select(static item => MapComic(item, null, item.BookId)),
-            ];
-        IReadOnlyList<Novel> relatedNovels = recData is null
-            ? []
-            :
-            [
-                .. recData
-                    .RecBookData.Where(static item => !string.IsNullOrWhiteSpace(item.BookId))
-                    .Select(static item => MapNovel(item, item.BookId)),
-            ];
+        IReadOnlyList<Comic> recommendedComics = MapBooks(
+            recData?.RecComicData,
+            static item => MapComic(item, null, item.BookId),
+            requireId: true
+        );
+        IReadOnlyList<Novel> relatedNovels = MapBooks(
+            recData?.RecBookData,
+            static item => MapNovel(item, item.BookId),
+            requireId: true
+        );
 
         return new ComicDetails
         {
@@ -337,12 +331,7 @@ internal sealed class BookService : PhoenixFeatureService
             )
             .ConfigureAwait(false);
 
-        return
-        [
-            .. (response.Data ?? [])
-                .Where(static item => !string.IsNullOrWhiteSpace(item.BookId))
-                .Select(static item => MapNovel(item, item.BookId)),
-        ];
+        return MapBooks(response.Data, static item => MapNovel(item, item.BookId), requireId: true);
     }
 
     internal async Task<IReadOnlyList<NovelAdaptationItem>> GetNovelAdaptationsAsync(
@@ -440,12 +429,11 @@ internal sealed class BookService : PhoenixFeatureService
             }
         }
 
-        List<Audiobook> recommended =
-        [
-            .. response
-                .Data.Where(static item => !string.IsNullOrWhiteSpace(item.BookId))
-                .Select(static item => MapAudiobook(item, null, item.BookId)),
-        ];
+        IReadOnlyList<Audiobook> recommended = MapBooks(
+            response.Data,
+            static item => MapAudiobook(item, null, item.BookId),
+            requireId: true
+        );
 
         return new AudiobookRecommendations
         {
@@ -466,7 +454,7 @@ internal sealed class BookService : PhoenixFeatureService
                 cancellationToken
             )
             .ConfigureAwait(false);
-        return [.. items.Select(static item => MapNovel(item, item.BookId))];
+        return MapBooks(items, static item => MapNovel(item, item.BookId));
     }
 
     internal async Task<IReadOnlyList<Comic>> GetBatchComicsAsync(
@@ -481,7 +469,7 @@ internal sealed class BookService : PhoenixFeatureService
                 cancellationToken
             )
             .ConfigureAwait(false);
-        return [.. items.Select(static item => MapComic(item, null, item.BookId))];
+        return MapBooks(items, static item => MapComic(item, null, item.BookId));
     }
 
     internal async Task<IReadOnlyList<Audiobook>> GetBatchAudiobooksAsync(
@@ -496,7 +484,7 @@ internal sealed class BookService : PhoenixFeatureService
                 cancellationToken
             )
             .ConfigureAwait(false);
-        return [.. items.Select(static item => MapAudiobook(item, null, item.BookId))];
+        return MapBooks(items, static item => MapAudiobook(item, null, item.BookId));
     }
 
     private async Task<AppBookDirectoryData> FetchDirectoryAsync(
@@ -560,6 +548,29 @@ internal sealed class BookService : PhoenixFeatureService
             )
             .ConfigureAwait(false);
         return response.Data ?? [];
+    }
+
+    private static IReadOnlyList<T> MapBooks<T>(
+        IReadOnlyList<AppBookDetailInfoDto>? items,
+        Func<AppBookDetailInfoDto, T> map,
+        bool requireId = false
+    )
+    {
+        if (items is not { Count: > 0 })
+        {
+            return [];
+        }
+
+        List<T> result = new(items.Count);
+        for (int i = 0; i < items.Count; i++)
+        {
+            AppBookDetailInfoDto item = items[i];
+            if (!requireId || !string.IsNullOrWhiteSpace(item.BookId))
+            {
+                result.Add(map(item));
+            }
+        }
+        return result;
     }
 
     private static User MapAuthor(AppBookDetailInfoDto? primary, AppBookDetailInfoDto? fallback)
@@ -709,9 +720,9 @@ internal sealed class BookService : PhoenixFeatureService
             ListenCount = Math.Max(
                 0,
                 (primary?.ListenCount ?? 0) > 0 ? primary!.ListenCount
-                : (fallback?.ListenCount ?? 0) > 0 ? fallback!.ListenCount
-                : (primary?.ReadCount ?? 0) > 0 ? primary!.ReadCount
-                : fallback?.ReadCount ?? 0
+                    : (fallback?.ListenCount ?? 0) > 0 ? fallback!.ListenCount
+                    : (primary?.ReadCount ?? 0) > 0 ? primary!.ReadCount
+                    : fallback?.ReadCount ?? 0
             ),
             TotalListenCount = Math.Max(
                 0,

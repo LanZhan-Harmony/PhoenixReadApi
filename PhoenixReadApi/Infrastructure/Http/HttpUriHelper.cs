@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace PhoenixReadApi.Internal.Infrastructure.Http;
 
 /// <summary>HTTP URI 构建和查询参数拼接辅助类。</summary>
@@ -9,16 +11,22 @@ internal static class HttpUriHelper
         IEnumerable<KeyValuePair<string, string>> query
     )
     {
-        string queryText = string.Join(
-            '&',
-            query.Select(static pair =>
-                EncodeQueryComponent(pair.Key) + "=" + EncodeQueryComponent(pair.Value)
-            )
-        );
-        return new Uri(
-            baseUri.AbsoluteUri.TrimEnd('/') + "/" + path.TrimStart('/') + "?" + queryText,
-            UriKind.Absolute
-        );
+        StringBuilder builder = new(baseUri.AbsoluteUri.TrimEnd('/'));
+        builder.Append('/').Append(path.AsSpan().TrimStart('/')).Append('?');
+        bool first = true;
+        foreach ((string key, string value) in query)
+        {
+            if (!first)
+            {
+                builder.Append('&');
+            }
+            first = false;
+            builder
+                .Append(EncodeQueryComponent(key))
+                .Append('=')
+                .Append(EncodeQueryComponent(value));
+        }
+        return new Uri(builder.ToString(), UriKind.Absolute);
 
         static string EncodeQueryComponent(string value) =>
             Uri.EscapeDataString(value).Replace("%2A", "*", StringComparison.OrdinalIgnoreCase);

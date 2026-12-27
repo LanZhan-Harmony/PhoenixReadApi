@@ -182,15 +182,21 @@ internal sealed class ReservationService : LibraryServiceBase
         CancellationToken cancellationToken
     ) => SetReservationCoreAsync(dramaId, active, cancellationToken);
 
-    private static ReservationPage MapReservations(AppReservationData data)
+    internal static ReservationPage MapReservations(AppReservationData data)
     {
         IReadOnlyList<AppReservationItem> items =
             data.Items is { Count: > 0 } ? data.Items
             : data.SubscribeItems is { Count: > 0 } ? data.SubscribeItems
             : data.LegacySubscribeItems ?? [];
+        ReservationItem[] mapped = new ReservationItem[items.Count];
+        for (int i = 0; i < mapped.Length; i++)
+        {
+            mapped[i] = MapReservation(items[i]);
+        }
+
         return new ReservationPage
         {
-            Items = [.. items.Select(MapReservation)],
+            Items = mapped,
             NextOffset = data.NextOffset,
             HasMore = data.HasMore,
             Total = Math.Max(
@@ -202,15 +208,9 @@ internal sealed class ReservationService : LibraryServiceBase
 
     private static ReservationItem MapReservation(AppReservationItem item)
     {
-        IEnumerable<string> rawTags =
+        IReadOnlyList<string> rawTags =
             item.Categories.Count > 0 ? item.Categories : item.SubscribeData?.Tags ?? [];
-        List<string> tags =
-        [
-            .. rawTags
-                .Where(static tag => !string.IsNullOrWhiteSpace(tag))
-                .Select(static tag => tag.Trim())
-                .Distinct(StringComparer.Ordinal),
-        ];
+        IReadOnlyList<string> tags = ValueNormalizer.DistinctLabels(rawTags, static tag => tag);
         AppReservationSubscribeData? sub = item.SubscribeData;
         return new ReservationItem
         {

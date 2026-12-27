@@ -1,4 +1,6 @@
+using System.Buffers;
 using System.Buffers.Binary;
+using System.Buffers.Text;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -57,37 +59,6 @@ internal static class AppRequestV5Signer
     )
     {
         Dictionary<string, string> allParams = ParseQuery(requestUri.Query);
-        List<KeyValuePair<string, string>> ordered = new(allParams.Count + 2);
-        HashSet<string> placed = new(StringComparer.Ordinal);
-
-        foreach (string key in DeviceKeys)
-        {
-            if (allParams.TryGetValue(key, out string? value) && placed.Add(key))
-            {
-                ordered.Add(new KeyValuePair<string, string>(key, value));
-            }
-        }
-
-        foreach (KeyValuePair<string, string> pair in allParams)
-        {
-            if (
-                pair.Key is "ts" or "_rticket"
-                || !placed.Add(pair.Key)
-            )
-            {
-                continue;
-            }
-
-            ordered.Add(pair);
-        }
-
-        byte[] bodyMd5 = body.IsEmpty ? new byte[16] : MD5.HashData(body);
-        long nowMillis = now.ToUnixTimeMilliseconds();
-        uint msgRandom = (uint)RandomNumberGenerator.GetInt32(0, int.MaxValue);
-        uint keyRandom = (uint)RandomNumberGenerator.GetInt32(0, int.MaxValue);
-        uint packRandom = (uint)RandomNumberGenerator.GetInt32(0, int.MaxValue);
-        uint gorgonRandom = (uint)RandomNumberGenerator.GetInt32(0, 65536);
-        byte[] heliosRandom = RandomNumberGenerator.GetBytes(4);
 
         string effectiveDeviceId =
             !string.IsNullOrWhiteSpace(deviceId) && deviceId != "0"
@@ -109,72 +80,131 @@ internal static class AppRequestV5Signer
             "os_version",
             PhoenixReadDeviceProfile.OsVersion
         );
-        string channel = allParams.GetValueOrDefault(
-            "channel",
-            PhoenixReadDeviceProfile.Channel
-        );
+        string channel = allParams.GetValueOrDefault("channel", PhoenixReadDeviceProfile.Channel);
 
-        string baseWithoutQuery = requestUri.GetLeftPart(UriPartial.Path);
-        Span<byte> querySm3 = stackalloc byte[32];
-
-        for (long offset = 0; offset < 256; offset++)
+        Span<byte> bodyMd5 = stackalloc byte[16];
+        if (body.IsEmpty)
         {
-            long ticket = nowMillis + offset;
-            uint ts = checked((uint)(ticket / 1000L));
-            string query = EncodeQuery(ordered, ts, ticket);
-            byte[] queryUtf8 = Encoding.UTF8.GetBytes(query);
-            Sm3.Compute(queryUtf8, querySm3);
+            bodyMd5.Clear();
+        }
+        else
+        {
+            MD5.HashData(body, bodyMd5);
+        }
+        long nowMillis = now.ToUnixTimeMilliseconds();
+        uint msgRandom = (uint)RandomNumberGenerator.GetInt32(0, int.MaxValue);
+        uint keyRandom = (uint)RandomNumberGenerator.GetInt32(0, int.MaxValue);
+        uint packRandom = (uint)RandomNumberGenerator.GetInt32(0, int.MaxValue);
+        uint gorgonRandom = (uint)RandomNumberGenerator.GetInt32(0, 65536);
+        Span<byte> heliosRandom = stackalloc byte[4];
+        RandomNumberGenerator.Fill(heliosRandom);
+        string baseWithoutQuery = requestUri.GetLeftPart(UriPartial.Path);
+        // 每个 UTF-8 字节最多转义为 %HH，另外保留分隔符及两个时间字段的位置。
+        int maxQueryBytes = 64;
+        foreach ((string key, string value) in allParams)
+        {
+            int bytes = Encoding.UTF8.GetByteCount(key) + Encoding.UTF8.GetByteCount(value);
+            maxQueryBytes = checked(maxQueryBytes + 3 * bytes + 2);
+        }
+        byte[]? rentedQuery = null;
+        Span<byte> queryBuffer =
+            maxQueryBytes <= 2048
+                ? stackalloc byte[maxQueryBytes]
+                : (rentedQuery = ArrayPool<byte>.Shared.Rent(maxQueryBytes));
+        Span<byte> queryMd5 = stackalloc byte[16];
+        Span<byte> querySm3 = stackalloc byte[32];
+        Span<byte> f13 = stackalloc byte[20];
+        Span<byte> beTs = stackalloc byte[4];
+        Span<byte> leTs = stackalloc byte[4];
+        try
+        {
+            int prefixLength = WriteQueryPrefix(allParams, queryBuffer);
+            "ts="u8.CopyTo(queryBuffer[prefixLength..]);
+            int suffixStart = prefixLength + "ts="u8.Length;
 
-            byte[]? f13 = XMedusaSigner.TryHashF13V5(querySm3, bodyMd5, ts);
-            if (f13 is null)
+            for (long offset = 0; offset < 256; offset++)
             {
-                continue;
+                long ticket = nowMillis + offset;
+                uint ts = checked((uint)(ticket / 1000L));
+                int position = suffixStart;
+                Utf8Formatter.TryFormat(ts, queryBuffer[position..], out int written);
+                position += written;
+                "&_rticket="u8.CopyTo(queryBuffer[position..]);
+                position += "&_rticket="u8.Length;
+                Utf8Formatter.TryFormat(ticket, queryBuffer[position..], out written);
+                int queryLength = position + written;
+                ReadOnlySpan<byte> queryUtf8 = queryBuffer[..queryLength];
+                Sm3.Compute(queryUtf8, querySm3);
+
+                if (!XMedusaSigner.TryHashF13V5(querySm3, bodyMd5, ts, f13))
+                {
+                    continue;
+                }
+
+                BinaryPrimitives.WriteUInt32BigEndian(beTs, ts);
+                BinaryPrimitives.WriteUInt32LittleEndian(leTs, ts);
+                MD5.HashData(queryUtf8, queryMd5);
+                SetHeader(
+                    request,
+                    "x-ss-req-ticket",
+                    ticket.ToString(CultureInfo.InvariantCulture)
+                );
+                SetHeader(request, "x-tt-request-tag", "t=0;n=0");
+                SetHeader(request, "x-khronos", XKhronosSigner.Format(ts));
+                SetHeader(request, "x-ladon", Convert.ToBase64String(beTs));
+                SetHeader(request, "x-argus", Convert.ToBase64String(leTs));
+                SetHeader(
+                    request,
+                    "x-gorgon",
+                    XGorgonSigner.SignV5Hashes(queryMd5, bodyMd5, ts, gorgonRandom, SdkCode, 0, 0)
+                );
+                SetHeader(request, "x-helios", XHeliosSigner.SignV5(ts, heliosRandom));
+                SetHeader(
+                    request,
+                    "x-medusa",
+                    XMedusaSigner.SignAppRequestV5(
+                        querySm3,
+                        f13,
+                        ts,
+                        effectiveDeviceId,
+                        appVersion,
+                        model,
+                        brand,
+                        osVersion,
+                        channel,
+                        msgRandom,
+                        keyRandom,
+                        packRandom
+                    )
+                );
+                SetHeader(request, "x-tt-dt", string.Empty);
+
+                if (!body.IsEmpty)
+                {
+                    SetHeader(request, "x-ss-stub", Convert.ToHexString(bodyMd5));
+                }
+
+                string url = string.Create(
+                    baseWithoutQuery.Length + 1 + queryLength,
+                    queryUtf8,
+                    (chars, bytes) =>
+                    {
+                        baseWithoutQuery.CopyTo(chars);
+                        chars[baseWithoutQuery.Length] = '?';
+                        Encoding.ASCII.GetChars(bytes, chars[(baseWithoutQuery.Length + 1)..]);
+                    }
+                );
+                Uri signedUri = new(url, UriKind.Absolute);
+                request.RequestUri = signedUri;
+                return signedUri;
             }
-
-            Span<byte> beTs = stackalloc byte[4];
-            Span<byte> leTs = stackalloc byte[4];
-            BinaryPrimitives.WriteUInt32BigEndian(beTs, ts);
-            BinaryPrimitives.WriteUInt32LittleEndian(leTs, ts);
-
-            SetHeader(request, "x-ss-req-ticket", ticket.ToString(CultureInfo.InvariantCulture));
-            SetHeader(request, "x-tt-request-tag", "t=0;n=0");
-            SetHeader(request, "x-khronos", XKhronosSigner.Format(ts));
-            SetHeader(request, "x-ladon", Convert.ToBase64String(beTs));
-            SetHeader(request, "x-argus", Convert.ToBase64String(leTs));
-            SetHeader(
-                request,
-                "x-gorgon",
-                XGorgonSigner.SignV5(query, body, ts, gorgonRandom, SdkCode, 0x00, 0x00)
-            );
-            SetHeader(request, "x-helios", XHeliosSigner.SignV5(ts, heliosRandom));
-            SetHeader(
-                request,
-                "x-medusa",
-                XMedusaSigner.SignAppRequestV5(
-                    querySm3,
-                    f13,
-                    ts,
-                    effectiveDeviceId,
-                    appVersion,
-                    model,
-                    brand,
-                    osVersion,
-                    channel,
-                    msgRandom,
-                    keyRandom,
-                    packRandom
-                )
-            );
-            SetHeader(request, "x-tt-dt", string.Empty);
-
-            if (!body.IsEmpty)
+        }
+        finally
+        {
+            if (rentedQuery is not null)
             {
-                SetHeader(request, "x-ss-stub", Convert.ToHexString(bodyMd5));
+                ArrayPool<byte>.Shared.Return(rentedQuery, clearArray: true);
             }
-
-            Uri signedUri = new($"{baseWithoutQuery}?{query}", UriKind.Absolute);
-            request.RequestUri = signedUri;
-            return signedUri;
         }
 
         throw new InvalidOperationException("无法为通用 App 请求生成 V5 六神签名。");
@@ -182,57 +212,78 @@ internal static class AppRequestV5Signer
 
     private static Dictionary<string, string> ParseQuery(string query)
     {
-        Dictionary<string, string> map = new(StringComparer.Ordinal);
-        string trimmed = query.TrimStart('?');
-        if (trimmed.Length == 0)
+        ReadOnlySpan<char> trimmed = query.AsSpan().TrimStart('?');
+        Dictionary<string, string> map = new(
+            Math.Min(trimmed.Count('&') + 1, 64),
+            StringComparer.Ordinal
+        );
+        foreach (Range range in trimmed.Split('&'))
         {
-            return map;
-        }
-
-        foreach (string part in trimmed.Split('&', StringSplitOptions.RemoveEmptyEntries))
-        {
-            int eq = part.IndexOf('=');
-            if (eq < 0)
+            ReadOnlySpan<char> part = trimmed[range];
+            if (!part.IsEmpty)
             {
-                string key = Uri.UnescapeDataString(part.Replace('+', ' '));
-                map[key] = string.Empty;
-            }
-            else
-            {
-                string key = Uri.UnescapeDataString(part[..eq].Replace('+', ' '));
-                string value = Uri.UnescapeDataString(part[(eq + 1)..].Replace('+', ' '));
-                map[key] = value;
+                int eq = part.IndexOf('=');
+                string key = DecodeQueryComponent(eq < 0 ? part : part[..eq]);
+                map[key] = eq < 0 ? string.Empty : DecodeQueryComponent(part[(eq + 1)..]);
             }
         }
-
         return map;
     }
 
-    private static string EncodeQuery(
-        List<KeyValuePair<string, string>> ordered,
-        uint ts,
-        long ticket
-    )
+    private static int WriteQueryPrefix(Dictionary<string, string> parameters, Span<byte> buffer)
     {
-        StringBuilder sb = new(512);
-        foreach (KeyValuePair<string, string> pair in ordered)
+        int length = 0;
+        foreach (string key in DeviceKeys)
         {
-            if (sb.Length > 0)
+            if (parameters.Remove(key, out string? value))
             {
-                sb.Append('&');
+                length += WritePair(key, value, buffer[length..]);
             }
-            sb.Append(EncodeComponent(pair.Key));
-            sb.Append('=');
-            sb.Append(EncodeComponent(pair.Value));
+        }
+        foreach ((string key, string value) in parameters)
+        {
+            if (key is not ("ts" or "_rticket"))
+            {
+                length += WritePair(key, value, buffer[length..]);
+            }
+        }
+        return length;
+
+        static int WritePair(string key, string value, Span<byte> target)
+        {
+            int written = Encoding.ASCII.GetBytes(EncodeComponent(key), target);
+            target[written++] = (byte)'=';
+            written += Encoding.ASCII.GetBytes(EncodeComponent(value), target[written..]);
+            target[written++] = (byte)'&';
+            return written;
+        }
+    }
+
+    private static string DecodeQueryComponent(ReadOnlySpan<char> value)
+    {
+        if (!value.Contains('+'))
+        {
+            return Uri.UnescapeDataString(value);
         }
 
-        if (sb.Length > 0)
+        char[]? rented = null;
+        Span<char> buffer =
+            value.Length <= 256
+                ? stackalloc char[value.Length]
+                : (rented = ArrayPool<char>.Shared.Rent(value.Length)).AsSpan(0, value.Length);
+        try
         {
-            sb.Append('&');
+            value.CopyTo(buffer);
+            buffer.Replace('+', ' ');
+            return Uri.UnescapeDataString(buffer);
         }
-        sb.Append("ts=").Append(ts.ToString(CultureInfo.InvariantCulture));
-        sb.Append("&_rticket=").Append(ticket.ToString(CultureInfo.InvariantCulture));
-        return sb.ToString();
+        finally
+        {
+            if (rented is not null)
+            {
+                ArrayPool<char>.Shared.Return(rented, clearArray: true);
+            }
+        }
     }
 
     private static string EncodeComponent(string value) =>

@@ -181,7 +181,7 @@ internal sealed class FollowService : PhoenixFeatureService
             .ConfigureAwait(false);
 
         AppUserRelationListData? data = response.Data;
-        List<UserRelationItem> items = [];
+        List<UserRelationItem> items = new(data?.Users?.Count ?? 0);
         HashSet<string> seen = [with(StringComparer.Ordinal)];
 
         foreach (AppUserRelationUgcUser? ugc in data?.Users ?? [])
@@ -201,13 +201,10 @@ internal sealed class FollowService : PhoenixFeatureService
             AppUgcUserRelation relation = ugc.UserRelation ?? new();
             AppUgcUserTag tag = ugc.UserTag ?? new();
 
-            IReadOnlyList<string> roles =
-            [
-                .. (tag.SubTitleList ?? [])
-                    .Where(static s => s is not null && !string.IsNullOrWhiteSpace(s.Text))
-                    .Select(static s => s.Text.Trim())
-                    .Distinct(StringComparer.Ordinal),
-            ];
+            IReadOnlyList<string> roles = ValueNormalizer.DistinctLabels(
+                tag.SubTitleList,
+                static item => item?.Text
+            );
 
             bool isCreator = (tag.CreatorTypesFull?.Count ?? 0) > 0 || roles.Count > 0;
 

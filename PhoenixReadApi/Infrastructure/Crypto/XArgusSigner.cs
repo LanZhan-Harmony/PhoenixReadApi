@@ -117,64 +117,57 @@ internal static class XArgusSigner
 
         string versionName = GetQueryValue(query, "version_name");
 
-        List<byte> bean = [with(384)];
-        Varint(bean, 1, 1077940818UL);
-        Varint(bean, 2, 2UL);
-        Varint(bean, 3, nonce);
-        PbString(bean, 4, aid);
-        PbString(bean, 5, deviceId);
-        PbString(bean, 6, PlaybackLicenseId);
-        PbString(bean, 7, versionName);
-        Bytes(bean, 8, "v04.04.05-ov-android"u8);
-        Varint(bean, 9, 134744640UL);
-        Bytes(bean, 10, stackalloc byte[8]);
-        Varint(bean, 11, 0UL);
-        Varint(bean, 12, timestamp << 1);
-        Bytes(bean, 13, bodyHash[..6]);
-        Bytes(bean, 14, queryHash[..6]);
-        Bytes(bean, 15, PlaybackCounters);
-        PbString(bean, 16, installId);
-        Bytes(bean, 20, "none"u8);
-        Varint(bean, 21, 738UL);
-        Bytes(bean, 23, PlaybackDevice);
-        Varint(bean, 25, 2UL);
+        ProtoWriter bean = new(stackalloc byte[384]);
+        bean.WriteUnsigned(1, 1077940818UL);
+        bean.WriteUnsigned(2, 2);
+        bean.WriteUnsigned(3, nonce);
+        bean.WriteString(4, aid);
+        bean.WriteString(5, deviceId);
+        bean.WriteString(6, PlaybackLicenseId);
+        bean.WriteString(7, versionName);
+        bean.WriteBytes(8, "v04.04.05-ov-android"u8);
+        bean.WriteUnsigned(9, 134744640UL);
+        bean.WriteBytes(10, [0, 0, 0, 0, 0, 0, 0, 0]);
+        bean.WriteUnsigned(11, 0UL);
+        bean.WriteUnsigned(12, timestamp << 1);
+        bean.WriteBytes(13, bodyHash[..6]);
+        bean.WriteBytes(14, queryHash[..6]);
+        bean.WriteBytes(15, PlaybackCounters);
+        bean.WriteString(16, installId);
+        bean.WriteBytes(20, "none"u8);
+        bean.WriteUnsigned(21, 738UL);
+        bean.WriteBytes(23, PlaybackDevice);
+        bean.WriteUnsigned(25, 2UL);
 
-        byte[] plain = Pad(CollectionsMarshal.AsSpan(bean));
+        int pad = 16 - bean.WrittenSpan.Length % 16;
+        int plainLength = bean.WrittenSpan.Length + pad;
+        int frameLength = PlaybackArgusMask.Length + plainLength + PlaybackArgusTail.Length;
+        Span<byte> frame =
+            frameLength <= 1024 ? stackalloc byte[frameLength + 2] : new byte[frameLength + 2];
+        PlaybackArgusMask.CopyTo(frame);
+        Span<byte> plain = frame.Slice(PlaybackArgusMask.Length, plainLength);
+        bean.WrittenSpan.CopyTo(plain);
+        plain[^pad..].Fill((byte)pad);
         SimonEncrypt(plain, PlaybackArgusSimonRoundKeys);
+        PlaybackArgusTail.CopyTo(frame[(PlaybackArgusMask.Length + plainLength)..]);
 
-        byte[] frame = new byte[PlaybackArgusMask.Length + plain.Length + PlaybackArgusTail.Length];
-        PlaybackArgusMask.CopyTo(frame, 0);
-        plain.CopyTo(frame, PlaybackArgusMask.Length);
-        PlaybackArgusTail.CopyTo(frame, PlaybackArgusMask.Length + plain.Length);
-
-        for (int i = PlaybackArgusMask.Length; i < frame.Length; i++)
+        for (int i = PlaybackArgusMask.Length; i < frameLength; i++)
         {
             frame[i] ^= PlaybackArgusMask[i % PlaybackArgusMask.Length];
         }
 
-        Array.Reverse(frame);
-
-        byte[] frameWithMarker = new byte[frame.Length + 2];
-        frame.CopyTo(frameWithMarker, 0);
-        frameWithMarker[^2] = 0x61;
-        frameWithMarker[^1] = 0x6f;
-
-        byte[] paddedFrame = Pad(frameWithMarker);
+        frame[..frameLength].Reverse();
+        frame[^2] = 0x61;
+        frame[^1] = 0x6f;
 
         using Aes aes = Aes.Create();
-        aes.Key = PlaybackArgusAesKey;
-        aes.IV = PlaybackArgusAesIv;
-        aes.Mode = CipherMode.CBC;
-        aes.Padding = PaddingMode.None;
-
-        byte[] encrypted = aes.CreateEncryptor()
-            .TransformFinalBlock(paddedFrame, 0, paddedFrame.Length);
-
-        byte[] result = new byte[2 + encrypted.Length];
+        aes.SetKey(PlaybackArgusAesKey);
+        int resultLength = 2 + aes.GetCiphertextLengthCbc(frame.Length);
+        Span<byte> result =
+            resultLength <= 1024 ? stackalloc byte[resultLength] : new byte[resultLength];
         result[0] = 0xf2;
         result[1] = 0x81;
-        encrypted.CopyTo(result, 2);
-
+        aes.EncryptCbc(frame, PlaybackArgusAesIv, result[2..]);
         return Convert.ToBase64String(result);
     }
 
@@ -418,18 +411,6 @@ internal static class XArgusSigner
         buffer.AddRange(value);
     }
 
-    private static void PbString(List<byte> buffer, ulong fieldNumber, string? value)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            return;
-        }
-        int maxBytes = Encoding.UTF8.GetMaxByteCount(value.Length);
-        Span<byte> span = stackalloc byte[maxBytes];
-        int written = Encoding.UTF8.GetBytes(value, span);
-        Bytes(buffer, fieldNumber, span[..written]);
-    }
-
     private static void WriteVarint(List<byte> buffer, ulong value)
     {
         while (value >= 0x80)
@@ -469,7 +450,7 @@ internal static class XArgusSigner
             {
                 amp = query.Length;
             }
-            if (string.Equals(query[start..eq], key, StringComparison.Ordinal))
+            if (query.AsSpan(start, eq - start).SequenceEqual(key))
             {
                 return Uri.UnescapeDataString(query[(eq + 1)..amp].Replace('+', ' '));
             }

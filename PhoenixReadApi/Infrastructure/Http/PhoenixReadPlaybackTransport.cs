@@ -56,6 +56,15 @@ internal sealed class PhoenixReadPlaybackTransport
     /// </summary>
     private static volatile string? s_lastGoodPath;
 
+    private sealed record DeviceQuery(
+        string DeviceId,
+        string InstallId,
+        string Cdid,
+        string? KlinkEgdi,
+        string Query
+    );
+
+    private volatile DeviceQuery? _cachedDeviceQuery;
     private readonly PhoenixReadHttpTransport _http;
     private readonly PhoenixReadApiOptions _options;
     private readonly PhoenixReadDeviceManager _deviceManager;
@@ -72,6 +81,25 @@ internal sealed class PhoenixReadPlaybackTransport
         _options = options;
         _deviceManager = deviceManager;
         _sessionStore = sessionStore;
+        _sessionStore.RegisterSessionClearedCallback(() => _cachedDeviceQuery = null);
+    }
+
+    private string GetDeviceQuery(string deviceId, string installId, string cdid, string? egdi)
+    {
+        DeviceQuery? cached = _cachedDeviceQuery;
+        if (
+            cached is not null
+            && cached.DeviceId == deviceId
+            && cached.InstallId == installId
+            && cached.Cdid == cdid
+            && cached.KlinkEgdi == egdi
+        )
+        {
+            return cached.Query;
+        }
+        string query = PhoenixReadPlaybackSigner.BuildDeviceQuery(deviceId, installId, cdid, egdi);
+        _cachedDeviceQuery = new DeviceQuery(deviceId, installId, cdid, egdi, query);
+        return query;
     }
 
     /// <summary>直接以 content_type=1001 解析独立短视频（红果圈、合集子视频、视频搜索）的播放模型数据。</summary>
@@ -392,13 +420,8 @@ internal sealed class PhoenixReadPlaybackTransport
         byte[] bodyMd5 = MD5.HashData(gzipBody);
         string stub = Convert.ToHexString(bodyMd5);
 
-        (string prefix, string suffix) = PhoenixReadPlaybackSigner.BuildPlaybackV5UrlParts(
-            $"{BaseHost}{path}",
-            deviceId,
-            installId,
-            cdid,
-            egdi
-        );
+        string prefix = PhoenixReadPlaybackSigner.BuildPlaybackV5UrlPrefix($"{BaseHost}{path}");
+        string suffix = GetDeviceQuery(deviceId, installId, cdid, egdi);
         long ticket = useNativeSigner
             ? nowMs
             : PhoenixReadPlaybackSigner.FindTicketMsForBranch12(
@@ -516,13 +539,10 @@ internal sealed class PhoenixReadPlaybackTransport
         string stub = Convert.ToHexString(bodyMd5);
         string? egdi = _deviceManager.KlinkEgdi;
 
-        (string prefix, string suffix) = PhoenixReadPlaybackSigner.BuildPlaybackV5UrlParts(
-            $"{BaseHost}{SingleVideoModelPath}",
-            deviceId,
-            installId,
-            cdid,
-            egdi
+        string prefix = PhoenixReadPlaybackSigner.BuildPlaybackV5UrlPrefix(
+            $"{BaseHost}{SingleVideoModelPath}"
         );
+        string suffix = GetDeviceQuery(deviceId, installId, cdid, egdi);
         long ticket = useNativeSigner
             ? nowMs
             : PhoenixReadPlaybackSigner.FindTicketMsForBranch12(
@@ -621,14 +641,12 @@ internal sealed class PhoenixReadPlaybackTransport
     )
     {
         Span<byte> zeroMd5 = stackalloc byte[16];
+        zeroMd5.Clear();
         string? egdi = _deviceManager.KlinkEgdi;
         string prefix = PhoenixReadPlaybackSigner.BuildVideoTabUrlPrefix(
             $"{VideoTabHost}{VideoTabPath}",
             videoId,
-            deviceId,
-            installId,
-            cdid,
-            egdi
+            GetDeviceQuery(deviceId, installId, cdid, egdi)
         );
         long ticket = PhoenixReadPlaybackSigner.FindTicketMsForBranch12(
             prefix,

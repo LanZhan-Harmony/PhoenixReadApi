@@ -2,4 +2,5 @@
   <Project Path="PhoenixReadApi/PhoenixReadApi.csproj" />
   <Project Path="PhoenixReadApi.Sample/PhoenixReadApi.Sample.csproj" />
   <Project Path="PhoenixReadApi.Tests/PhoenixReadApi.Tests.csproj" />
+  <Project Path="PhoenixReadApi.Benchmarks/PhoenixReadApi.Benchmarks.csproj" />
 </Solution>

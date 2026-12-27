@@ -1253,7 +1253,9 @@ internal sealed class CommentService : PhoenixFeatureService
             }
 
             string id = (comment.Id ?? string.Empty).Trim();
-            string text = SanitizeText(comment.Common.Content?.Text ?? string.Empty);
+            string text = ValueNormalizer.SanitizeText(
+                comment.Common.Content?.Text ?? string.Empty
+            );
             IReadOnlyList<CommentImage> images = MapCommentImages(comment);
             if (
                 id.Length == 0
@@ -1446,7 +1448,9 @@ internal sealed class CommentService : PhoenixFeatureService
             }
 
             string id = (comment.Id ?? string.Empty).Trim();
-            string text = SanitizeText(comment.Common.Content?.Text ?? string.Empty);
+            string text = ValueNormalizer.SanitizeText(
+                comment.Common.Content?.Text ?? string.Empty
+            );
             IReadOnlyList<CommentImage> images = MapCommentImages(comment);
             if (
                 id.Length == 0
@@ -1502,11 +1506,6 @@ internal sealed class CommentService : PhoenixFeatureService
             Total = Math.Max(listInfo.Total, items.Count),
         };
     }
-
-    private static string SanitizeText(string value) =>
-        new string([
-            .. value.Select(static c => char.IsControl(c) || c is '\u2028' or '\u2029' ? ' ' : c),
-        ]).Trim();
 
     private async Task<AppCommentAddData?> AddCommentAsync(
         string dramaId,
@@ -1569,7 +1568,9 @@ internal sealed class CommentService : PhoenixFeatureService
         AppCommentExpand expand = info.Expand ?? new();
         AppCommentStat stat = info.Stat ?? new();
         string id = ValueNormalizer.First(info.Id, data?.CommentId);
-        string text = SanitizeText(ValueNormalizer.First(common.Content?.Text, fallbackText));
+        string text = ValueNormalizer.SanitizeText(
+            ValueNormalizer.First(common.Content?.Text, fallbackText)
+        );
         return new Comment
         {
             Id = id,
@@ -1594,7 +1595,9 @@ internal sealed class CommentService : PhoenixFeatureService
         AppCommentExpand expand = info.Expand ?? new();
         AppCommentStat stat = info.Stat ?? new();
         string id = ValueNormalizer.First(info.Id, data?.CommentId);
-        string text = SanitizeText(ValueNormalizer.First(common.Content?.Text, fallbackText));
+        string text = ValueNormalizer.SanitizeText(
+            ValueNormalizer.First(common.Content?.Text, fallbackText)
+        );
         return new DramaReview
         {
             Id = id,
@@ -1619,7 +1622,9 @@ internal sealed class CommentService : PhoenixFeatureService
         AppCommentCommon common = info.Common ?? new();
         AppCommentExpand expand = info.Expand ?? new();
         string id = ValueNormalizer.First(info.Id, data?.CommentId);
-        string text = SanitizeText(ValueNormalizer.First(common.Content?.Text, fallbackText));
+        string text = ValueNormalizer.SanitizeText(
+            ValueNormalizer.First(common.Content?.Text, fallbackText)
+        );
         return new DanmakuItem
         {
             Id = id,
@@ -1644,7 +1649,10 @@ internal sealed class CommentService : PhoenixFeatureService
                 Id = resolvedId,
                 CommentId = ValueNormalizer.First(mapped.CommentId, fallbackCommentId),
                 ReplyToUserId = ValueNormalizer.First(mapped.ReplyToUserId, fallbackReplyToUserId),
-                Text = ValueNormalizer.First(mapped.Text, SanitizeText(fallbackText)),
+                Text = ValueNormalizer.First(
+                    mapped.Text,
+                    ValueNormalizer.SanitizeText(fallbackText)
+                ),
                 Author = mapped.Author,
                 CreatedAtUnixSeconds = mapped.CreatedAtUnixSeconds,
                 LikeCount = mapped.LikeCount,
@@ -1657,7 +1665,7 @@ internal sealed class CommentService : PhoenixFeatureService
             Id = data?.ReplyId ?? string.Empty,
             CommentId = fallbackCommentId,
             ReplyToUserId = fallbackReplyToUserId,
-            Text = SanitizeText(fallbackText),
+            Text = ValueNormalizer.SanitizeText(fallbackText),
         };
     }
 
@@ -1684,7 +1692,7 @@ internal sealed class CommentService : PhoenixFeatureService
             record.ReplyToUserInfo?.BaseInfo?.UserId,
             record.Reply?.ReplyToUserId
         );
-        string text = SanitizeText(
+        string text = ValueNormalizer.SanitizeText(
             ValueNormalizer.First(record.Common?.Content?.Text, record.Reply?.Content?.Text)
         );
         string userId = ValueNormalizer.First(
@@ -1950,7 +1958,7 @@ internal sealed class CommentService : PhoenixFeatureService
 
     private static string NormalizeText(string value)
     {
-        value = SanitizeText(value ?? string.Empty);
+        value = ValueNormalizer.SanitizeText(value ?? string.Empty);
         if (value.Length is 0 or > 4000)
         {
             throw new ArgumentException("内容必须为 1 到 4000 个字符。", nameof(value));
