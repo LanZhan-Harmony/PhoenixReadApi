@@ -35,7 +35,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="PhoenixReadApi.Tests" />
-    <InternalsVisibleTo Include="PhoenixReadApi.Benchmarks" />
   </ItemGroup>
 
   <ItemGroup>
