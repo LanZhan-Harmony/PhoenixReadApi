@@ -1,6 +1,7 @@
 using PhoenixReadApi.Internal.Contracts.App;
 using PhoenixReadApi.Internal.Contracts.App.Audiobook;
 using PhoenixReadApi.Internal.Contracts.App.Book;
+using PhoenixReadApi.Internal.Contracts.Shared.Drama;
 using PhoenixReadApi.Internal.Features.Shared;
 using PhoenixReadApi.Internal.Infrastructure.Runtime;
 using PhoenixReadApi.Internal.Serialization;
@@ -351,25 +352,13 @@ internal sealed class BookService : PhoenixFeatureService
         List<NovelAdaptationItem> items = [];
         foreach (AppRecommendCellData cell in response.Data?.CellData ?? [])
         {
-            foreach (AppRecommendVideoData video in cell.VideoData)
+            foreach (DramaDto video in cell.VideoData)
             {
-                if (string.IsNullOrWhiteSpace(video.SeriesId))
+                Drama drama = DramaMapper.FromDto(video, category: string.Empty);
+                if (drama.Id.Length > 0)
                 {
-                    continue;
+                    items.Add(drama);
                 }
-
-                items.Add(
-                    new Drama
-                    {
-                        Id = video.SeriesId,
-                        Title = video.Title,
-                        Description = video.VideoDescription,
-                        CoverUrl = video.Cover,
-                        Score = ValueNormalizer.Score(video.Score),
-                        EpisodeCount = Math.Max(0, video.EpisodeCount),
-                        PlayCount = Math.Max(0, video.PlayCount),
-                    }
-                );
             }
 
             foreach (AppBookDetailInfoDto book in cell.BookData)

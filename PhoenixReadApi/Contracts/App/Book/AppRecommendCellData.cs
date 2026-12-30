@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using PhoenixReadApi.Internal.Contracts.Shared.Drama;
 using PhoenixReadApi.Internal.Serialization;
 
 namespace PhoenixReadApi.Internal.Contracts.App.Book;
@@ -19,7 +20,7 @@ internal sealed class AppRecommendCellData
     public int ShowType { get; init; }
 
     [JsonPropertyName("video_data")]
-    public IReadOnlyList<AppRecommendVideoData> VideoData { get; init; } = [];
+    public IReadOnlyList<DramaDto> VideoData { get; init; } = [];
 
     [JsonPropertyName("book_data")]
     public IReadOnlyList<AppBookDetailInfoDto> BookData { get; init; } = [];

@@ -163,7 +163,6 @@ namespace PhoenixReadApi.Internal.Serialization;
 [JsonSerializable(typeof(AppComicRecData))]
 [JsonSerializable(typeof(AppRecommendCellData))]
 [JsonSerializable(typeof(AppRecommendDataPlanData))]
-[JsonSerializable(typeof(AppRecommendVideoData))]
 [JsonSerializable(typeof(AppNovelBookDto))]
 [JsonSerializable(typeof(AppNovelCategoryFrontData))]
 [JsonSerializable(typeof(AppNovelCategoryFrontResponse))]

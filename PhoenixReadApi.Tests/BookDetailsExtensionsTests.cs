@@ -93,7 +93,34 @@ public sealed class BookDetailsExtensionsTests
                           {
                             "cell_name": "关联作品",
                             "show_type": 376,
-                            "video_data": [{"series_id": "301", "title": "改编短剧A", "episode_cnt": 80, "score": "8.2"}],
+                            "video_data": [
+                              {
+                                "series_id": "301",
+                                "title": "改编短剧A",
+                                "video_desc": "改编简介A",
+                                "cover": "https://img.example/cover.jpg",
+                                "episode_cnt": 80,
+                                "play_cnt": 12345,
+                                "score": "8.2",
+                                "create_time": "1742636551",
+                                "category_schema": "[{\"category_id\":474,\"name\":\"日久生情\"},{\"category_id\":84,\"name\":\"皇后\"},{\"category_id\":758,\"name\":\"古代\"}]",
+                                "video_detail": {
+                                  "series_id_str": "301",
+                                  "series_status": 1,
+                                  "episode_right_text": "共80集",
+                                  "followed_cnt": 998877,
+                                  "ai_usage_type": 0,
+                                  "celebrities": [
+                                    {
+                                      "celebrity_id": "501",
+                                      "nickname": "演员甲",
+                                      "role_name": "主角甲",
+                                      "sub_title": "饰 主角甲"
+                                    }
+                                  ]
+                                }
+                              }
+                            ],
                             "book_data": [{"book_id": "401", "book_name": "改编有声书A"}]
                           }
                         ]
@@ -150,7 +177,23 @@ public sealed class BookDetailsExtensionsTests
             "100"
         );
         await Assert.That(adaptations.Count).IsEqualTo(2);
-        await Assert.That(adaptations[0].Value is Drama).IsTrue();
+        Drama adaptedDrama = (Drama)adaptations[0].Value!;
+        await Assert.That(adaptedDrama.Id).IsEqualTo("301");
+        await Assert.That(adaptedDrama.Title).IsEqualTo("改编短剧A");
+        await Assert.That(adaptedDrama.Description).IsEqualTo("改编简介A");
+        await Assert.That(adaptedDrama.CoverUrl).IsEqualTo("https://img.example/cover.jpg");
+        await Assert.That(adaptedDrama.Score).IsEqualTo(8.2);
+        await Assert.That(adaptedDrama.EpisodeCount).IsEqualTo(80);
+        await Assert.That(adaptedDrama.PlayCount).IsEqualTo(12345);
+        await Assert.That(adaptedDrama.Category).IsEqualTo("日久生情");
+        await Assert.That(string.Join(',', adaptedDrama.Tags)).IsEqualTo("日久生情,皇后,古代");
+        await Assert.That(adaptedDrama.Remark).IsEqualTo("共80集");
+        await Assert.That(adaptedDrama.FavoriteCount).IsEqualTo(998877);
+        await Assert.That(adaptedDrama.CreatedAtUnixSeconds).IsEqualTo(1742636551);
+        await Assert.That(adaptedDrama.Status).IsEqualTo(ReleaseStatus.Completed);
+        await Assert.That(adaptedDrama.Credits.Count).IsEqualTo(1);
+        await Assert.That(adaptedDrama.Credits[0].User.Name).IsEqualTo("演员甲");
+        await Assert.That(adaptedDrama.IsAiGenerated).IsFalse();
         await Assert.That(adaptations[1].Value is Audiobook).IsTrue();
     }
 
