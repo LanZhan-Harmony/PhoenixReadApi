@@ -39,7 +39,7 @@ public sealed class ProgressUpdate
     /// <summary>段落内偏移量。</summary>
     public int ParagraphOffset { get; init; }
 
-    /// <summary>精细段落定位信息（对应 <c>progress_pos_info_v2</c>）。</summary>
+    /// <summary>精细段落定位信息。</summary>
     public ReadingPosition? Position { get; init; }
 
     /// <summary>频道 ID。</summary>

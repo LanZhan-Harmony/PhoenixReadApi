@@ -15,6 +15,10 @@ internal sealed class AppRecommendCellData
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string CellName { get; init; } = string.Empty;
 
+    [JsonPropertyName("cell_url")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string CellUrl { get; init; } = string.Empty;
+
     [JsonPropertyName("show_type")]
     [JsonConverter(typeof(FlexibleIntConverter))]
     public int ShowType { get; init; }

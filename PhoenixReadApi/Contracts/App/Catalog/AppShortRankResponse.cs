@@ -83,11 +83,18 @@ internal sealed class AppShortRankSelectorItemDto
     [JsonPropertyName("is_selected")]
     public bool IsSelected { get; init; }
 
+    [JsonPropertyName("sub_title")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string SubTitle { get; init; } = string.Empty;
+
     [JsonPropertyName("sub_cell_selector")]
     public AppShortRankCellSelectorDto? SubCellSelector { get; init; }
 
     [JsonPropertyName("panel_selector")]
     public AppShortRankCellSelectorDto? PanelSelector { get; init; }
+
+    [JsonPropertyName("background_selector")]
+    public AppShortRankCellSelectorDto? BackgroundSelector { get; init; }
 }
 
 internal sealed class AppShortRankCellItemDto

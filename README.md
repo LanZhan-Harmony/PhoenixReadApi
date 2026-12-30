@@ -201,11 +201,26 @@ foreach (ActorLeaderboardItem actor in actorBoard.Items.Take(5))
     Console.WriteLine($"TOP {actor.Position}: {actor.Name} ({actor.Popularity}) - 代表作: {actor.RepresentativeWork}");
 }
 
-// 小说排行榜（支持主/子分类自动映射、男女切换与“换一换”）与漫画排行榜（推荐榜/男生榜/女生榜）
+// 小说排行榜（动态获取一级分类与二级榜单，支持男女切换与“换一换”）与漫画排行榜（推荐榜/男生榜/女生榜）
+IReadOnlyList<NovelLeaderboardCategory> novelRankCategories = await client.GetNovelLeaderboardCategoriesAsync(cts.Token);
 NovelLeaderboardPage novelBoard = await client.GetNovelLeaderboardAsync(
-    type: NovelLeaderboardType.Reputation,
-    category: NovelLeaderboardCategory.All,
+    categoryId: novelRankCategories[0].Id,
+    boardId: novelRankCategories[0].Boards[0].Id,
     audience: AudienceChannel.Male,
+    cancellationToken: cts.Token
+);
+// 经典排行榜（动态分类与二级榜单，不分男女频，返回 Novel）
+IReadOnlyList<NovelLeaderboardCategory> classicRankCategories = await client.GetClassicLeaderboardCategoriesAsync(cts.Token);
+NovelLeaderboardPage classicBoard = await client.GetClassicLeaderboardAsync(
+    categoryId: classicRankCategories[0].Id,
+    boardId: classicRankCategories[0].Boards[0].Id,
+    cancellationToken: cts.Token
+);
+// 知识排行榜（动态分类与二级榜单，不分男女频，返回 Novel）
+IReadOnlyList<NovelLeaderboardCategory> knowledgeRankCategories = await client.GetKnowledgeLeaderboardCategoriesAsync(cts.Token);
+NovelLeaderboardPage knowledgeBoard = await client.GetKnowledgeLeaderboardAsync(
+    categoryId: knowledgeRankCategories[0].Id,
+    boardId: knowledgeRankCategories[0].Boards[0].Id,
     cancellationToken: cts.Token
 );
 IReadOnlyList<Comic> comicBoard = await client.GetComicLeaderboardAsync(
@@ -255,15 +270,13 @@ foreach (Drama drama in newDramas.Items)
     Console.WriteLine($"新剧推荐: 《{drama.Title}》, 集数: {drama.EpisodeCount}, 评分: {drama.Score}");
 }
 
-// 短剧排行榜（新版 5 大分类 × 10 种榜单，动态互斥筛选面板）
-IReadOnlyList<ShortDramaFilterGroup> rankFilters = await client.GetShortDramaLeaderboardFiltersAsync(
-    category: ShortDramaLeaderboardCategory.All,
-    type: ShortDramaLeaderboardType.Recommend,
-    cancellationToken: cts.Token
-);
+// 短剧排行榜（动态获取一级分类、二级榜单、三级互斥筛选面板与历史期数）
+IReadOnlyList<ShortDramaLeaderboardCategory> rankCategories = await client.GetShortDramaLeaderboardCategoriesAsync(cts.Token);
+ShortDramaLeaderboardCategory allCategory = rankCategories.First(c => c.Id == "all");
+ShortDramaLeaderboardBoard hotPlayBoard = allCategory.Boards.First(b => b.Id == "ranklist_hot_play_sc");
 ShortDramaLeaderboardPage rankBoard = await client.GetShortDramaLeaderboardAsync(
-    category: ShortDramaLeaderboardCategory.All,
-    type: ShortDramaLeaderboardType.HotPlay,
+    categoryId: allCategory.Id,
+    boardId: hotPlayBoard.Id,
     filterItemId: "gender_female",
     offset: 0,
     cancellationToken: cts.Token
@@ -452,7 +465,8 @@ SearchPage<BookSearchItem> novelSearch = await client.SearchBooksAsync("关于�
 if (novelSearch.Items.Select(static x => x.Value as Novel).OfType<Novel>().FirstOrDefault() is { } matchedNovel)
 {
     NovelDetails novelDetails = await client.GetNovelDetailsAsync(matchedNovel.Id, cts.Token);
-    IReadOnlyList<Novel> sameAuthor = await client.GetNovelSameAuthorNovelsAsync(matchedNovel.Id, cts.Token);
+    NovelPage sameAuthor = await client.GetNovelSameAuthorNovelsAsync(matchedNovel.Id, cancellationToken: cts.Token);
+    NovelPage sameCopyrightOwner = await client.GetNovelSameCopyrightOwnerNovelsAsync(matchedNovel.Id, cancellationToken: cts.Token);
     IReadOnlyList<Novel> relatedNovels = await client.GetNovelRelatedNovelsAsync(matchedNovel.Id, cts.Token);
     IReadOnlyList<NovelAdaptationItem> adaptations = await client.GetNovelAdaptationsAsync(matchedNovel.Id, cts.Token);
     NovelChapterContent firstChapter = await client.GetNovelChapterContentAsync(novelDetails.Novel.Id, novelDetails.Chapters[0], cts.Token);

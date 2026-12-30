@@ -30,7 +30,7 @@ public sealed class BookDetailsExtensionsTests
                       "code": 0,
                       "message": "ok",
                       "data": {
-                        "book_info": {"book_id": "100", "book_name": "测试小说", "read_count": 29773, "read_count_all": 6319724, "shelf_cnt_history": 1343513},
+                        "book_info": {"book_id": "100", "book_name": "测试小说", "source": "名田文化", "publishing_house": "湖南文艺出版社", "isbn": "9787540496715", "publish_time": "1593532800", "create_time": "2022-10-31T17:00:40+08:00", "last_chapter_update_time": "1669365654", "last_chapter_title": "写在故事旁边", "read_count": 29773, "read_count_all": 6319724, "shelf_cnt_history": 1343513},
                         "item_data_list": [{"item_id": "101", "title": "第1章"}]
                       }
                     }
@@ -56,6 +56,15 @@ public sealed class BookDetailsExtensionsTests
                           ]
                         },
                         {
+                          "cell_name": "名田文化",
+                          "cell_id_str": "7210687403504173111",
+                          "show_type": 365,
+                          "cell_url": "dragon8662://lynxview?url=sslocal%3A%2F%2Flynxview%3Fsurl%3Dhttps%253A%252F%252Freading.snssdk.com%252Ftemplate.js%253Fcell_gender%253D0%2526cell_id%253D7210687403504173111%2526cell_name%253D%2525E5%252590%25258D%2525E7%252594%2525B0%2525E6%252596%252587%2525E5%25258C%252596%2526plan_id%253D7211037683651444795%2526tab_type%253D0",
+                          "book_data": [
+                            {"book_id": "501", "book_name": "长安的荔枝", "source": "名田文化"}
+                          ]
+                        },
+                        {
                           "cell_name": "相似书单",
                           "show_type": 363,
                           "book_data": [
@@ -63,6 +72,51 @@ public sealed class BookDetailsExtensionsTests
                           ]
                         }
                       ]
+                    }
+                    """
+                );
+            }
+
+            if (path == "/reading/bookapi/bookmall/cell/change/v1/")
+            {
+                string query = request.RequestUri?.Query ?? string.Empty;
+                if (query.Contains("offset=31", StringComparison.Ordinal))
+                {
+                    return JsonResponse(
+                        """
+                        {
+                          "code": 0,
+                          "message": "ok",
+                          "data": {
+                            "has_more": false,
+                            "next_offset": 32,
+                            "cell_view": {
+                              "cell_name": "名田文化",
+                              "book_data": [
+                                {"book_id": "502", "book_name": "太白金星有点烦", "source": "名田文化"}
+                              ]
+                            }
+                          }
+                        }
+                        """
+                    );
+                }
+
+                return JsonResponse(
+                    """
+                    {
+                      "code": 0,
+                      "message": "ok",
+                      "data": {
+                        "has_more": true,
+                        "next_offset": 31,
+                        "cell_view": {
+                          "cell_name": "名田文化",
+                          "book_data": [
+                            {"book_id": "501", "book_name": "长安的荔枝", "source": "名田文化", "word_number": 90729, "read_count_all": 4919988, "shelf_cnt_history": 1642637}
+                          ]
+                        }
+                      }
                     }
                     """
                 );
@@ -147,6 +201,13 @@ public sealed class BookDetailsExtensionsTests
         NovelDetails details = await client.GetNovelDetailsAsync("100");
         await Assert.That(details.Novel.Title).IsEqualTo("测试小说");
         await Assert.That(details.Novel.ReadCount).IsEqualTo(29773);
+        await Assert.That(details.Novel.CopyrightOwner).IsEqualTo("名田文化");
+        await Assert.That(details.Novel.Publisher).IsEqualTo("湖南文艺出版社");
+        await Assert.That(details.Novel.Isbn).IsEqualTo("9787540496715");
+        await Assert.That(details.Novel.PublishedAtUnixSeconds).IsEqualTo(1593532800);
+        await Assert.That(details.Novel.CreatedAtUnixSeconds).IsEqualTo(1667206840);
+        await Assert.That(details.Novel.UpdatedAtUnixSeconds).IsEqualTo(1669365654);
+        await Assert.That(details.Novel.LatestChapterTitle).IsEqualTo("写在故事旁边");
         await Assert.That(details.Novel.TotalReadCount).IsEqualTo(6319724);
         await Assert.That(details.Novel.FavoriteCount).IsEqualTo(1343513);
         // 主详情不应额外请求推荐或同作者接口
@@ -158,16 +219,39 @@ public sealed class BookDetailsExtensionsTests
             .That(paths.Contains("/reading/reader/book/recommend_data_plan/v:version/"))
             .IsFalse();
 
-        IReadOnlyList<Novel> sameAuthor = await client.GetNovelSameAuthorNovelsAsync("100");
+        // 无 cell_url 时回退到 plan/v 自带条目
+        NovelPage sameAuthor = await client.GetNovelSameAuthorNovelsAsync("100");
         await Assert.That(planQuery).IsNotNull();
         await Assert.That(planQuery!.Contains("scene=10", StringComparison.Ordinal)).IsTrue();
         await Assert
             .That(planQuery.Contains("from=detailpage_booklist", StringComparison.Ordinal))
             .IsTrue();
         await Assert.That(planQuery.Contains("limit=0", StringComparison.Ordinal)).IsTrue();
-        await Assert.That(sameAuthor.Count).IsEqualTo(2);
-        await Assert.That(sameAuthor[0].Title).IsEqualTo("替身沦陷");
-        await Assert.That(sameAuthor[1].Title).IsEqualTo("重生在折辱失忆太子前");
+        await Assert.That(sameAuthor.Items.Count).IsEqualTo(2);
+        await Assert.That(sameAuthor.Items[0].Title).IsEqualTo("替身沦陷");
+        await Assert.That(sameAuthor.Items[1].Title).IsEqualTo("重生在折辱失忆太子前");
+        await Assert.That(sameAuthor.HasMore).IsFalse();
+
+        // 有 cell_url 时走 bookmall/cell/change/v1/ 分页
+        NovelPage copyrightPage1 = await client.GetNovelSameCopyrightOwnerNovelsAsync("100");
+        await Assert.That(copyrightPage1.Name).IsEqualTo("名田文化");
+        await Assert.That(copyrightPage1.HasMore).IsTrue();
+        await Assert.That(copyrightPage1.NextOffset).IsEqualTo(31);
+        await Assert.That(copyrightPage1.Items.Count).IsEqualTo(1);
+        await Assert.That(copyrightPage1.Items[0].Title).IsEqualTo("长安的荔枝");
+        await Assert.That(copyrightPage1.Items[0].CopyrightOwner).IsEqualTo("名田文化");
+        await Assert.That(copyrightPage1.Items[0].Publisher).IsEqualTo(string.Empty);
+        await Assert.That(copyrightPage1.Items[0].WordCount).IsEqualTo(90729);
+        await Assert.That(copyrightPage1.Items[0].TotalReadCount).IsEqualTo(4919988);
+        await Assert.That(copyrightPage1.Items[0].FavoriteCount).IsEqualTo(1642637);
+
+        NovelPage copyrightPage2 = await client.GetNovelSameCopyrightOwnerNovelsAsync(
+            "100",
+            offset: copyrightPage1.NextOffset
+        );
+        await Assert.That(copyrightPage2.HasMore).IsFalse();
+        await Assert.That(copyrightPage2.Items.Count).IsEqualTo(1);
+        await Assert.That(copyrightPage2.Items[0].Title).IsEqualTo("太白金星有点烦");
 
         IReadOnlyList<Novel> related = await client.GetNovelRelatedNovelsAsync("100");
         await Assert.That(related.Count).IsEqualTo(1);
@@ -251,7 +335,7 @@ public sealed class BookDetailsExtensionsTests
                       "code": 0,
                       "message": "ok",
                       "data": {
-                        "comic_data": {"book_id": "500", "book_name": "测试漫画", "read_count": 2800, "read_count_all": 2475785, "shelf_cnt_history": 276776},
+                        "comic_data": {"book_id": "500", "book_name": "测试漫画", "related_novel_bookid": "599", "source": "YZK", "create_time": "2022-07-29T11:37:30+08:00", "last_publish_time": "1665676837", "last_chapter_title": "第98话", "read_count": 2800, "read_count_all": 2475785, "shelf_cnt_history": 276776},
                         "rec_data": {
                           "rec_comic_data": [{"book_id": "501", "book_name": "推荐漫画A"}],
                           "rec_book_data": [{"book_id": "502", "book_name": "同类小说A"}]
@@ -307,6 +391,11 @@ public sealed class BookDetailsExtensionsTests
         );
 
         ComicDetails details = await client.GetComicDetailsAsync("500");
+        await Assert.That(details.Comic.RelatedNovelId).IsEqualTo("599");
+        await Assert.That(details.Comic.CopyrightOwner).IsEqualTo("YZK");
+        await Assert.That(details.Comic.CreatedAtUnixSeconds).IsEqualTo(1659065850);
+        await Assert.That(details.Comic.UpdatedAtUnixSeconds).IsEqualTo(1665676837);
+        await Assert.That(details.Comic.LatestChapterTitle).IsEqualTo("第98话");
         await Assert.That(details.Comic.ReadCount).IsEqualTo(2800);
         await Assert.That(details.Comic.TotalReadCount).IsEqualTo(2475785);
         await Assert.That(details.Comic.FavoriteCount).IsEqualTo(276776);
@@ -347,6 +436,12 @@ public sealed class BookDetailsExtensionsTests
                       "data": {
                         "book_id": "700",
                         "book_name": "真人有声书",
+                        "author": "东周公子南（主播：汉大）",
+                        "original_author": "东周公子南",
+                        "source": "汉大",
+                        "create_time": "2025-03-03T22:41:09+08:00",
+                        "last_chapter_update_time": "1798459650",
+                        "last_chapter_title": "823兰陵萧02",
                         "related_novel_bookid": "800"
                       }
                     }
@@ -397,6 +492,11 @@ public sealed class BookDetailsExtensionsTests
 
         AudiobookDetails details = await client.GetAudiobookDetailsAsync("700");
         await Assert.That(details.Audiobook.RelatedNovelId).IsEqualTo("800");
+        await Assert.That(details.Audiobook.OriginalAuthor).IsEqualTo("东周公子南");
+        await Assert.That(details.Audiobook.CopyrightOwner).IsEqualTo("汉大");
+        await Assert.That(details.Audiobook.CreatedAtUnixSeconds).IsEqualTo(1741012869);
+        await Assert.That(details.Audiobook.UpdatedAtUnixSeconds).IsEqualTo(1798459650);
+        await Assert.That(details.Audiobook.LatestChapterTitle).IsEqualTo("823兰陵萧02");
         // 主详情不应额外请求原著详情或推荐接口
         await Assert.That(paths.Contains("/reading/bookapi/multi-detail/v")).IsFalse();
         await Assert.That(paths.Contains("/reading/reader/recommend/book/")).IsFalse();

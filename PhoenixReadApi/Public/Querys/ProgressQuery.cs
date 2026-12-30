@@ -3,7 +3,7 @@ namespace PhoenixReadApi;
 /// <summary>查询细粒度阅读或播放进度时的目标描述符（对应 read_progress/get/v）。</summary>
 public sealed class ProgressQuery
 {
-    /// <summary>内容类型（对应服务端 <c>book_type</c>）。</summary>
+    /// <summary>内容类型。</summary>
     public required PhoenixContentType ContentType { get; init; }
 
     /// <summary>目标作品 ID（书籍 ID、听书资源 ID 或剧集/合集 ID）。</summary>

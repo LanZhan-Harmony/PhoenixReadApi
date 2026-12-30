@@ -50,8 +50,19 @@ internal static partial class SampleSteps
             $"  《{novel.Novel.Title}》作者：{novel.Novel.Author.Name}，共 {novel.Chapters.Count} 章"
         );
 
-        IReadOnlyList<Novel>? sameAuthor = await TryAsync("GetNovelSameAuthorNovelsAsync", () =>
-            client.GetNovelSameAuthorNovelsAsync(novel.Novel.Id, cancellationToken)
+        NovelPage? sameAuthor = await TryAsync("GetNovelSameAuthorNovelsAsync", () =>
+            client.GetNovelSameAuthorNovelsAsync(
+                novel.Novel.Id,
+                cancellationToken: cancellationToken
+            )
+        );
+        NovelPage? sameCopyrightOwner = await TryAsync(
+            "GetNovelSameCopyrightOwnerNovelsAsync",
+            () =>
+                client.GetNovelSameCopyrightOwnerNovelsAsync(
+                    novel.Novel.Id,
+                    cancellationToken: cancellationToken
+                )
         );
         IReadOnlyList<Novel>? related = await TryAsync("GetNovelRelatedNovelsAsync", () =>
             client.GetNovelRelatedNovelsAsync(novel.Novel.Id, cancellationToken)
@@ -61,7 +72,7 @@ internal static partial class SampleSteps
             () => client.GetNovelAdaptationsAsync(novel.Novel.Id, cancellationToken)
         );
         Console.WriteLine(
-            $"  同作者：{sameAuthor?.Count ?? 0} 本，还在读：{related?.Count ?? 0} 本，改编作品：{adaptations?.Count ?? 0} 部"
+            $"  同作者：{sameAuthor?.Items.Count ?? 0} 本（HasMore={sameAuthor?.HasMore ?? false}），同版权方：{sameCopyrightOwner?.Items.Count ?? 0} 本（{sameCopyrightOwner?.Name}），还在读：{related?.Count ?? 0} 本，改编作品：{adaptations?.Count ?? 0} 部"
         );
 
         NovelChapter firstChapter = novel.Chapters[0];

@@ -1,3 +1,4 @@
+using System.Globalization;
 using PhoenixReadApi.Internal.Contracts.App;
 using PhoenixReadApi.Internal.Contracts.App.Audiobook;
 using PhoenixReadApi.Internal.Contracts.App.Book;
@@ -18,6 +19,9 @@ internal sealed class BookService : PhoenixFeatureService
     private const int MaxBatchSize = 50;
     private const int MaxComicThumbnailBatchSize = 100;
     private const int SameAuthorCellShowType = 362;
+    private const int SameCopyrightOwnerCellShowType = 365;
+    private const string SameCopyrightOwnerEntrance = "same_publishing_house_books";
+    private const int MaxBookListPageSize = 50;
 
     internal BookService(PhoenixReadClientRuntime runtime)
         : base(runtime) { }
@@ -271,13 +275,60 @@ internal sealed class BookService : PhoenixFeatureService
         return new AudiobookDetails { Audiobook = audiobook, Chapters = chapters };
     }
 
-    internal async Task<IReadOnlyList<Novel>> GetNovelSameAuthorNovelsAsync(
+    internal Task<NovelPage> GetNovelSameAuthorNovelsAsync(
         string novelId,
+        int offset,
+        int count,
+        CancellationToken cancellationToken
+    ) =>
+        FetchBookListCellPageAsync(
+            novelId,
+            SameAuthorCellShowType,
+            entrance: null,
+            offset,
+            count,
+            cancellationToken
+        );
+
+    internal Task<NovelPage> GetNovelSameCopyrightOwnerNovelsAsync(
+        string novelId,
+        int offset,
+        int count,
+        CancellationToken cancellationToken
+    ) =>
+        FetchBookListCellPageAsync(
+            novelId,
+            SameCopyrightOwnerCellShowType,
+            SameCopyrightOwnerEntrance,
+            offset,
+            count,
+            cancellationToken
+        );
+
+    private async Task<NovelPage> FetchBookListCellPageAsync(
+        string novelId,
+        int showType,
+        string? entrance,
+        int offset,
+        int count,
         CancellationToken cancellationToken
     )
     {
         novelId = NormalizeBookId(novelId, nameof(novelId));
-        AppResponse<IReadOnlyList<AppRecommendCellData>> response = await _appTransport
+        if (offset < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(offset), "偏移量不能为负数。");
+        }
+
+        if (count is < 1 or > MaxBookListPageSize)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(count),
+                $"每页数量必须在 1 到 {MaxBookListPageSize} 之间。"
+            );
+        }
+
+        AppResponse<IReadOnlyList<AppRecommendCellData>> planResponse = await _appTransport
             .GetAsync<IReadOnlyList<AppRecommendCellData>>(
                 "/reading/bookapi/plan/v:version/",
                 [
@@ -291,26 +342,216 @@ internal sealed class BookService : PhoenixFeatureService
             )
             .ConfigureAwait(false);
 
-        List<Novel> novels = [];
-        HashSet<string> seen = [with(StringComparer.Ordinal)];
-        foreach (AppRecommendCellData cell in response.Data ?? [])
+        AppRecommendCellData? cell = (planResponse.Data ?? []).FirstOrDefault(item =>
+            item.ShowType == showType
+        );
+        if (cell is null)
         {
-            if (cell.ShowType != SameAuthorCellShowType || cell.BookData.Count == 0)
+            return new NovelPage { NextOffset = offset };
+        }
+
+        BookListCellTarget target = ParseBookListCellTarget(cell);
+        if (
+            ValueNormalizer.IsNumericId(target.CellId) && ValueNormalizer.IsNumericId(target.PlanId)
+        )
+        {
+            List<KeyValuePair<string, string>> query =
+            [
+                new("cell_id", target.CellId),
+                new("plan_id", target.PlanId),
+                new("cell_name", target.CellName),
+                new("related_book_id", novelId),
+                new("tab_type", target.TabType),
+                new("cell_gender", target.CellGender),
+                new("book_type", "0"),
+                new("change_type", "1"),
+                new("offset", offset.ToString(CultureInfo.InvariantCulture)),
+                new("limit", count.ToString(CultureInfo.InvariantCulture)),
+                new("client_req_type", offset == 0 ? "1" : "2"),
+            ];
+            if (offset == 0)
             {
-                continue;
+                query.Add(new("filter_ids", "0"));
             }
 
-            foreach (AppBookDetailInfoDto item in cell.BookData)
+            if (!string.IsNullOrEmpty(entrance))
             {
-                if (!string.IsNullOrWhiteSpace(item.BookId) && seen.Add(item.BookId))
-                {
-                    novels.Add(MapNovel(item, item.BookId));
-                }
+                query.Add(new("entrance", entrance));
+            }
+
+            AppResponse<AppBookCellChangeData> pageResponse = await _appTransport
+                .GetAsync<AppBookCellChangeData>(
+                    "/reading/bookapi/bookmall/cell/change/v1/",
+                    query,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+
+            AppBookCellChangeData data = pageResponse.Data ?? new();
+            IReadOnlyList<Novel> items = MapUniqueNovels(data.CellView.BookData);
+            return new NovelPage
+            {
+                Name = ValueNormalizer.First(
+                    data.CellView.CellName,
+                    target.CellName,
+                    cell.CellName
+                ),
+                Items = items,
+                NextOffset = data.HasMore
+                    ? (data.NextOffset > offset ? data.NextOffset : offset + items.Count)
+                    : offset + items.Count,
+                HasMore = data.HasMore,
+            };
+        }
+
+        // 缺少 cell_id 或 plan_id 时无法请求翻页接口，仅在首页回退为 plan/v 自带条目。
+        if (offset > 0)
+        {
+            return new NovelPage
+            {
+                Name = cell.CellName,
+                NextOffset = offset,
+                HasMore = false,
+            };
+        }
+
+        IReadOnlyList<Novel> fallbackItems = MapUniqueNovels(cell.BookData, count);
+        return new NovelPage
+        {
+            Name = cell.CellName,
+            Items = fallbackItems,
+            NextOffset = fallbackItems.Count,
+            HasMore = false,
+        };
+    }
+
+    private static IReadOnlyList<Novel> MapUniqueNovels(
+        IReadOnlyList<AppBookDetailInfoDto> source,
+        int limit = int.MaxValue
+    )
+    {
+        if (source.Count == 0 || limit <= 0)
+        {
+            return [];
+        }
+
+        List<Novel> novels = new(Math.Min(source.Count, limit));
+        HashSet<string> seen = [with(StringComparer.Ordinal)];
+        for (int i = 0; i < source.Count && novels.Count < limit; i++)
+        {
+            AppBookDetailInfoDto item = source[i];
+            if (!string.IsNullOrWhiteSpace(item.BookId) && seen.Add(item.BookId))
+            {
+                novels.Add(MapNovel(item, item.BookId));
             }
         }
 
         return novels;
     }
+
+    private static BookListCellTarget ParseBookListCellTarget(AppRecommendCellData cell)
+    {
+        string cellId = cell.CellId;
+        string planId = string.Empty;
+        string cellName = cell.CellName;
+        string tabType = "0";
+        string cellGender = "0";
+
+        string current = cell.CellUrl;
+        for (int depth = 0; depth < 3 && !string.IsNullOrWhiteSpace(current); depth++)
+        {
+            Dictionary<string, string> parameters = ParseQueryParameters(current);
+            if (
+                parameters.TryGetValue("cell_id", out string? parsedCellId)
+                && ValueNormalizer.IsNumericId(parsedCellId)
+            )
+            {
+                cellId = parsedCellId;
+            }
+
+            if (
+                parameters.TryGetValue("plan_id", out string? parsedPlanId)
+                && ValueNormalizer.IsNumericId(parsedPlanId)
+            )
+            {
+                planId = parsedPlanId;
+            }
+
+            if (
+                parameters.TryGetValue("cell_name", out string? parsedCellName)
+                && !string.IsNullOrWhiteSpace(parsedCellName)
+            )
+            {
+                cellName = parsedCellName;
+            }
+
+            if (
+                parameters.TryGetValue("tab_type", out string? parsedTabType)
+                && !string.IsNullOrWhiteSpace(parsedTabType)
+            )
+            {
+                tabType = parsedTabType;
+            }
+
+            if (
+                parameters.TryGetValue("cell_gender", out string? parsedCellGender)
+                && !string.IsNullOrWhiteSpace(parsedCellGender)
+            )
+            {
+                cellGender = parsedCellGender;
+            }
+
+            if (
+                parameters.TryGetValue("surl", out string? nextUrl)
+                || parameters.TryGetValue("url", out nextUrl)
+                || parameters.TryGetValue("fallbackUrl", out nextUrl)
+            )
+            {
+                current = nextUrl;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return new BookListCellTarget(cellId, planId, cellName, tabType, cellGender);
+    }
+
+    private static Dictionary<string, string> ParseQueryParameters(string url)
+    {
+        Dictionary<string, string> result = new(StringComparer.Ordinal);
+        int queryIndex = url.IndexOf('?');
+        if (queryIndex < 0 || queryIndex + 1 >= url.Length)
+        {
+            return result;
+        }
+
+        ReadOnlySpan<char> query = url.AsSpan(queryIndex + 1);
+        foreach (Range range in query.Split('&'))
+        {
+            ReadOnlySpan<char> part = query[range];
+            int eq = part.IndexOf('=');
+            if (eq <= 0)
+            {
+                continue;
+            }
+
+            string key = Uri.UnescapeDataString(part[..eq]);
+            string value = Uri.UnescapeDataString(part[(eq + 1)..]);
+            result[key] = value;
+        }
+
+        return result;
+    }
+
+    private readonly record struct BookListCellTarget(
+        string CellId,
+        string PlanId,
+        string CellName,
+        string TabType,
+        string CellGender
+    );
 
     internal async Task<IReadOnlyList<Novel>> GetNovelRelatedNovelsAsync(
         string novelId,
@@ -592,6 +833,13 @@ internal sealed class BookService : PhoenixFeatureService
             Title = info.BookName,
             ShortTitle = info.BookShortName,
             Author = MapAuthor(info, null),
+            CopyrightOwner = info.Source,
+            Publisher = info.PublishingHouse,
+            Isbn = info.Isbn,
+            PublishedAtUnixSeconds = Math.Max(0, info.PublishTime),
+            CreatedAtUnixSeconds = ParseUnixSeconds(info.CreateTime),
+            UpdatedAtUnixSeconds = ResolveUpdatedAtUnixSeconds(info, null),
+            LatestChapterTitle = info.LastChapterTitle,
             Description = ValueNormalizer.First(info.Abstract, info.BookAbstractV2),
             Category = info.Category,
             Status = status,
@@ -618,9 +866,22 @@ internal sealed class BookService : PhoenixFeatureService
         return new Comic
         {
             Id = ValueNormalizer.First(primary?.BookId, fallback?.BookId, fallbackId),
+            RelatedNovelId = ValueNormalizer.First(
+                primary?.RelatedNovelBookId,
+                fallback?.RelatedNovelBookId
+            ),
             Title = ValueNormalizer.First(primary?.BookName, fallback?.BookName),
             ShortTitle = ValueNormalizer.First(primary?.BookShortName, fallback?.BookShortName),
             Author = MapAuthor(primary, fallback),
+            CopyrightOwner = ValueNormalizer.First(primary?.Source, fallback?.Source),
+            CreatedAtUnixSeconds = ParseUnixSeconds(
+                ValueNormalizer.First(primary?.CreateTime, fallback?.CreateTime)
+            ),
+            UpdatedAtUnixSeconds = ResolveUpdatedAtUnixSeconds(primary, fallback),
+            LatestChapterTitle = ValueNormalizer.First(
+                primary?.LastChapterTitle,
+                fallback?.LastChapterTitle
+            ),
             Description = ValueNormalizer.First(
                 primary?.Abstract,
                 primary?.BookAbstractV2,
@@ -678,6 +939,7 @@ internal sealed class BookService : PhoenixFeatureService
         string creation = ValueNormalizer.First(primary?.CreationStatus, fallback?.CreationStatus);
         (ReleaseStatus status, string statusText) = ValueNormalizer.NovelStatus(creation);
         string id = ValueNormalizer.First(primary?.BookId, fallback?.BookId, fallbackId);
+        User author = MapAuthor(primary, fallback);
         return new Audiobook
         {
             Id = id,
@@ -686,7 +948,21 @@ internal sealed class BookService : PhoenixFeatureService
                 fallback?.RelatedNovelBookId
             ),
             Title = ValueNormalizer.First(primary?.BookName, fallback?.BookName),
-            Author = MapAuthor(primary, fallback),
+            Author = author,
+            OriginalAuthor = ValueNormalizer.First(
+                primary?.OriginalAuthor,
+                fallback?.OriginalAuthor,
+                author.Name
+            ),
+            CopyrightOwner = ValueNormalizer.First(primary?.Source, fallback?.Source),
+            CreatedAtUnixSeconds = ParseUnixSeconds(
+                ValueNormalizer.First(primary?.CreateTime, fallback?.CreateTime)
+            ),
+            UpdatedAtUnixSeconds = ResolveUpdatedAtUnixSeconds(primary, fallback),
+            LatestChapterTitle = ValueNormalizer.First(
+                primary?.LastChapterTitle,
+                fallback?.LastChapterTitle
+            ),
             Description = ValueNormalizer.First(
                 primary?.Abstract,
                 primary?.BookAbstractV2,
@@ -790,6 +1066,45 @@ internal sealed class BookService : PhoenixFeatureService
             ? trimmed
             : throw new ArgumentException("作品 ID 必须为纯数字。", paramName);
     }
+
+    private static long ParseUnixSeconds(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return 0;
+        }
+
+        string trimmed = raw.Trim();
+        if (
+            long.TryParse(
+                trimmed,
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out long seconds
+            )
+        )
+        {
+            return Math.Max(0, seconds);
+        }
+
+        return DateTimeOffset.TryParse(
+            trimmed,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.RoundtripKind,
+            out DateTimeOffset dto
+        )
+            ? Math.Max(0, dto.ToUnixTimeSeconds())
+            : 0;
+    }
+
+    private static long ResolveUpdatedAtUnixSeconds(
+        AppBookDetailInfoDto? primary,
+        AppBookDetailInfoDto? fallback
+    ) =>
+        (primary?.LastChapterUpdateTime ?? 0) > 0 ? primary!.LastChapterUpdateTime
+        : (fallback?.LastChapterUpdateTime ?? 0) > 0 ? fallback!.LastChapterUpdateTime
+        : (primary?.LastPublishTime ?? 0) > 0 ? primary!.LastPublishTime
+        : Math.Max(0, fallback?.LastPublishTime ?? 0);
 
     private static IReadOnlyList<string> SplitTags(string tags) =>
         string.IsNullOrWhiteSpace(tags)

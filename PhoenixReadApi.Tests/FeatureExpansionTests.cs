@@ -95,8 +95,8 @@ public sealed class FeatureExpansionTests
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
         ShortDramaLeaderboardPage page = await SharedScenario.Client.GetShortDramaLeaderboardAsync(
-            category: ShortDramaLeaderboardCategory.All,
-            type: ShortDramaLeaderboardType.HotPlay,
+            categoryId: "all",
+            boardId: "ranklist_hot_play_sc",
             filterItemId: "gender_female",
             offset: 0,
             cancellationToken: timeout.Token

@@ -18,9 +18,9 @@ public sealed class ComicChapterContent
     /// <summary>图片 <c>AES-256-GCM</c> 解密密钥（64 位十六进制字符串，敏感信息，请勿写入日志）。</summary>
     public string EncryptionKey { get; init; } = string.Empty;
 
-    /// <summary>原图列表（对应 <c>picInfos</c>）。</summary>
+    /// <summary>原图列表。</summary>
     public IReadOnlyList<ComicImage> Images { get; init; } = [];
 
-    /// <summary>缩略图列表（对应 <c>lowPicInfos</c>）。</summary>
+    /// <summary>缩略图列表。</summary>
     public IReadOnlyList<ComicImage> ThumbnailImages { get; init; } = [];
 }

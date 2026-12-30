@@ -114,4 +114,7 @@ internal sealed class AppBookmallCellDto
 
     [JsonPropertyName("cell_selector")]
     public AppShortRankCellSelectorDto? CellSelector { get; init; }
+
+    [JsonPropertyName("rank_with_category_data")]
+    public AppBookmallRankWithCategoryDto? RankWithCategoryData { get; init; }
 }

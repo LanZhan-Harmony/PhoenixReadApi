@@ -20,14 +20,31 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _book.GetBatchNovelsAsync(novelIds, cancellationToken);
 
-    /// <summary>获取指定小说同作者的其他小说作品列表。</summary>
+    /// <summary>获取指定小说同作者的其他小说作品列表（支持分页）。</summary>
     /// <param name="novelId">小说书籍 ID。</param>
+    /// <param name="offset">分页偏移量，从 0 开始。</param>
+    /// <param name="count">每页返回数量（1～50）。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
-    /// <returns>同作者的其他小说列表。</returns>
-    public Task<IReadOnlyList<Novel>> GetNovelSameAuthorNovelsAsync(
+    /// <returns>同作者小说分页结果。</returns>
+    public Task<NovelPage> GetNovelSameAuthorNovelsAsync(
         string novelId,
+        int offset = 0,
+        int count = 31,
         CancellationToken cancellationToken = default
-    ) => _book.GetNovelSameAuthorNovelsAsync(novelId, cancellationToken);
+    ) => _book.GetNovelSameAuthorNovelsAsync(novelId, offset, count, cancellationToken);
+
+    /// <summary>获取指定小说同版权方 / 数字出品方（对应 <see cref="Novel.CopyrightOwner"/>）的其他小说作品列表（支持分页）。</summary>
+    /// <param name="novelId">小说书籍 ID。</param>
+    /// <param name="offset">分页偏移量，从 0 开始。</param>
+    /// <param name="count">每页返回数量（1～50）。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>同版权方小说分页结果。</returns>
+    public Task<NovelPage> GetNovelSameCopyrightOwnerNovelsAsync(
+        string novelId,
+        int offset = 0,
+        int count = 31,
+        CancellationToken cancellationToken = default
+    ) => _book.GetNovelSameCopyrightOwnerNovelsAsync(novelId, offset, count, cancellationToken);
 
     /// <summary>获取指定小说详情页的“读这本书的人还在读”推荐小说列表。</summary>
     /// <param name="novelId">小说书籍 ID。</param>

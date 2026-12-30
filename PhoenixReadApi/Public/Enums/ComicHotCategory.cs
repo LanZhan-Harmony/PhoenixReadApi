@@ -1,6 +1,6 @@
 namespace PhoenixReadApi;
 
-/// <summary>漫画发现频道“热门推荐”分类（对应服务端 <c>category_id</c>）。</summary>
+/// <summary>漫画发现频道“热门推荐”分类。</summary>
 public enum ComicHotCategory
 {
     /// <summary>都市。</summary>

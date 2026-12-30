@@ -1,6 +1,6 @@
 namespace PhoenixReadApi;
 
-/// <summary>漫画排行榜类型（对应服务端 <c>algo_type</c>）。</summary>
+/// <summary>漫画排行榜类型。</summary>
 public enum ComicLeaderboardType
 {
     /// <summary>推荐榜。</summary>

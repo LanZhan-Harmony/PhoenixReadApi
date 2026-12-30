@@ -42,8 +42,44 @@ internal sealed class AppBookDetailInfoDto
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string Author { get; init; } = string.Empty;
 
+    [JsonPropertyName("original_author")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string OriginalAuthor { get; init; } = string.Empty;
+
     [JsonPropertyName("author_info")]
     public AppBookAuthorInfoDto? AuthorInfo { get; init; }
+
+    [JsonPropertyName("source")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Source { get; init; } = string.Empty;
+
+    [JsonPropertyName("publishing_house")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string PublishingHouse { get; init; } = string.Empty;
+
+    [JsonPropertyName("isbn")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string Isbn { get; init; } = string.Empty;
+
+    [JsonPropertyName("publish_time")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long PublishTime { get; init; }
+
+    [JsonPropertyName("create_time")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string CreateTime { get; init; } = string.Empty;
+
+    [JsonPropertyName("last_chapter_update_time")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long LastChapterUpdateTime { get; init; }
+
+    [JsonPropertyName("last_publish_time")]
+    [JsonConverter(typeof(FlexibleLongConverter))]
+    public long LastPublishTime { get; init; }
+
+    [JsonPropertyName("last_chapter_title")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string LastChapterTitle { get; init; } = string.Empty;
 
     [JsonPropertyName("abstract")]
     [JsonConverter(typeof(FlexibleStringConverter))]

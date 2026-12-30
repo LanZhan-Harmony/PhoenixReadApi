@@ -77,7 +77,7 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _discover.GetAudiobookPageAsync(cursor, cancellationToken);
 
-    /// <summary>获取“小说”发现频道的“猜你喜欢”流式内容列表（已过滤推荐榜）。</summary>
+    /// <summary>获取“小说”发现频道的“猜你喜欢”流式内容列表。</summary>
     /// <param name="cursor">分页游标。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>小说发现页结果。</returns>
@@ -86,7 +86,7 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _discover.GetNovelPageAsync(cursor, cancellationToken);
 
-    /// <summary>获取“漫画”发现频道“热门推荐”指定分类的内容列表（已过滤推荐榜与最近在看）。</summary>
+    /// <summary>获取“漫画”发现频道“热门推荐”指定分类的内容列表。</summary>
     /// <param name="category">漫画热门推荐分类，默认 <see cref="ComicHotCategory.Urban"/>（都市）。</param>
     /// <param name="cursor">分页游标。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
@@ -106,7 +106,7 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _discover.GetMoviePageAsync(cursor, cancellationToken);
 
-    /// <summary>获取“大视听”发现频道的流式内容列表（已跳过顶部 banner）。</summary>
+    /// <summary>获取“大视听”发现频道的流式内容列表。</summary>
     /// <param name="cursor">分页游标。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>大视听发现页结果。</returns>
@@ -115,7 +115,7 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _discover.GetAudioVisualPageAsync(cursor, cancellationToken);
 
-    /// <summary>获取“经典”发现频道的“猜你喜欢”流式内容列表（已过滤推荐榜与热门标签）。</summary>
+    /// <summary>获取“经典”发现频道的“猜你喜欢”流式内容列表。</summary>
     /// <param name="cursor">分页游标。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>经典书籍发现页结果（映射为 <see cref="Novel"/>）。</returns>
@@ -124,7 +124,7 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _discover.GetClassicPageAsync(cursor, cancellationToken);
 
-    /// <summary>获取“知识”发现频道的“猜你喜欢”流式内容列表（已过滤推荐榜与热门标签）。</summary>
+    /// <summary>获取“知识”发现频道的“猜你喜欢”流式内容列表。</summary>
     /// <param name="cursor">分页游标。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>知识书籍发现页结果（映射为 <see cref="Novel"/>）。</returns>

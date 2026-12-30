@@ -1,6 +1,6 @@
 namespace PhoenixReadApi;
 
-/// <summary>小说正文中的精细段落定位信息（对应服务端 <c>progress_pos_info_v2</c>）。</summary>
+/// <summary>小说正文中的精细段落定位信息。</summary>
 public sealed class ReadingPosition
 {
     /// <summary>起始容器索引。</summary>

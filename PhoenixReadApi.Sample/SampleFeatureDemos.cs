@@ -105,15 +105,26 @@ internal static partial class SampleSteps
         }
 
         // ==========================================
-        // 功能展示 3: 短剧排行榜 (新版多分类与互斥筛选面板)
+        // 功能展示 3: 短剧排行榜 (动态分类、筛选面板与历史期数)
         // ==========================================
-        Console.WriteLine("\n--- [功能展示 3: 短剧排行榜 (热播榜·女频 vs 热播榜·男频)] ---");
+        Console.WriteLine("\n--- [功能展示 3: 短剧排行榜 (动态分类 + 热播榜女频/男频)] ---");
+        IReadOnlyList<ShortDramaLeaderboardCategory>? rankCategories = await TryAsync(
+            "GetShortDramaLeaderboardCategoriesAsync",
+            () => client.GetShortDramaLeaderboardCategoriesAsync(cancellationToken)
+        );
+        PrintCount("  短剧排行榜一级分类数", rankCategories?.Count);
+        ShortDramaLeaderboardCategory? allRankCategory = rankCategories?.FirstOrDefault(static c =>
+            c.Id == "all"
+        );
+        ShortDramaLeaderboardBoard? hotPlayBoard = allRankCategory?.Boards.FirstOrDefault(
+            static b => b.Name.Contains("热播", StringComparison.Ordinal)
+        );
         ShortDramaLeaderboardPage? leaderboard = await TryAsync(
             "GetShortDramaLeaderboardAsync(HotPlay, gender_female)",
             () =>
                 client.GetShortDramaLeaderboardAsync(
-                    category: ShortDramaLeaderboardCategory.All,
-                    type: ShortDramaLeaderboardType.HotPlay,
+                    categoryId: allRankCategory?.Id,
+                    boardId: hotPlayBoard?.Id,
                     filterItemId: "gender_female",
                     offset: 0,
                     cancellationToken: cancellationToken
@@ -123,8 +134,8 @@ internal static partial class SampleSteps
             "GetShortDramaLeaderboardAsync(HotPlay, gender_male)",
             () =>
                 client.GetShortDramaLeaderboardAsync(
-                    category: ShortDramaLeaderboardCategory.All,
-                    type: ShortDramaLeaderboardType.HotPlay,
+                    categoryId: allRankCategory?.Id,
+                    boardId: hotPlayBoard?.Id,
                     filterItemId: "gender_male",
                     offset: 0,
                     cancellationToken: cancellationToken

@@ -137,8 +137,8 @@ public sealed class EnumCoverageTests
         // 1. 全部内容 + 推荐榜
         ShortDramaLeaderboardPage allRecommend =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
-                category: ShortDramaLeaderboardCategory.All,
-                type: ShortDramaLeaderboardType.Recommend,
+                categoryId: "all",
+                boardId: "ranklist_hot_sc",
                 offset: 0,
                 cancellationToken: timeout.Token
             );
@@ -150,8 +150,8 @@ public sealed class EnumCoverageTests
         // 2. 女频 + 热播榜
         ShortDramaLeaderboardPage femaleHotPlay =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
-                category: ShortDramaLeaderboardCategory.All,
-                type: ShortDramaLeaderboardType.HotPlay,
+                categoryId: "all",
+                boardId: "ranklist_hot_play_sc",
                 filterItemId: "gender_female",
                 offset: 0,
                 cancellationToken: timeout.Token
@@ -163,8 +163,8 @@ public sealed class EnumCoverageTests
         // 3. 男频 + 热播榜
         ShortDramaLeaderboardPage maleHotPlay =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
-                category: ShortDramaLeaderboardCategory.All,
-                type: ShortDramaLeaderboardType.HotPlay,
+                categoryId: "all",
+                boardId: "ranklist_hot_play_sc",
                 filterItemId: "gender_male",
                 offset: 0,
                 cancellationToken: timeout.Token
@@ -176,8 +176,8 @@ public sealed class EnumCoverageTests
         // 4. 新剧榜
         ShortDramaLeaderboardPage newReleasePage =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
-                category: ShortDramaLeaderboardCategory.All,
-                type: ShortDramaLeaderboardType.NewRelease,
+                categoryId: "all",
+                boardId: "ranklist_new_rank_sc",
                 offset: 0,
                 cancellationToken: timeout.Token
             );
@@ -188,8 +188,8 @@ public sealed class EnumCoverageTests
         // 5. 热搜榜
         ShortDramaLeaderboardPage hotSearchPage =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
-                category: ShortDramaLeaderboardCategory.All,
-                type: ShortDramaLeaderboardType.HotSearch,
+                categoryId: "all",
+                boardId: "ranklist_hot_search_sc",
                 offset: 0,
                 cancellationToken: timeout.Token
             );
@@ -205,24 +205,24 @@ public sealed class EnumCoverageTests
 
         ShortDramaLeaderboardPage femaleHotPlay =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
-                category: ShortDramaLeaderboardCategory.All,
-                type: ShortDramaLeaderboardType.HotPlay,
+                categoryId: "all",
+                boardId: "ranklist_hot_play_sc",
                 filterItemId: "gender_female",
                 offset: 0,
                 cancellationToken: timeout.Token
             );
         ShortDramaLeaderboardPage maleHotPlay =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
-                category: ShortDramaLeaderboardCategory.All,
-                type: ShortDramaLeaderboardType.HotPlay,
+                categoryId: "all",
+                boardId: "ranklist_hot_play_sc",
                 filterItemId: "gender_male",
                 offset: 0,
                 cancellationToken: timeout.Token
             );
         ShortDramaLeaderboardPage recommend =
             await SharedScenario.Client.GetShortDramaLeaderboardAsync(
-                category: ShortDramaLeaderboardCategory.All,
-                type: ShortDramaLeaderboardType.Recommend,
+                categoryId: "all",
+                boardId: "ranklist_hot_sc",
                 offset: 0,
                 cancellationToken: timeout.Token
             );

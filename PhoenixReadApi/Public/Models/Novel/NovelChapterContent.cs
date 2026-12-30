@@ -18,15 +18,15 @@ public sealed class NovelChapterContent
     /// <summary>去除标记并保留段落换行后的纯文本正文。</summary>
     public string Content { get; init; } = string.Empty;
 
-    /// <summary>作者说/本章附言（对应协议字段 <c>author_speak</c>）。</summary>
+    /// <summary>作者说/本章附言。</summary>
     public string AuthorSpeak { get; init; } = string.Empty;
 
     /// <summary>章节段落数量。</summary>
     public int ParagraphCount { get; init; }
 
-    /// <summary>服务端下发的解析模式标识（对应 <c>parse_mode</c>）。</summary>
+    /// <summary>服务端下发的解析模式标识。</summary>
     public int ParseMode { get; init; }
 
-    /// <summary>服务端下发的正文类型标识（对应 <c>text_type</c>）。</summary>
+    /// <summary>服务端下发的正文类型标识。</summary>
     public int TextType { get; init; }
 }
