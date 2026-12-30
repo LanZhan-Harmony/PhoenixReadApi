@@ -931,9 +931,15 @@ internal static class DramaMapper
 
         foreach (DramaSubtitleDto sub in subtitles)
         {
+            if (sub.DataType != 32)
+            {
+                continue;
+            }
+
+            string badge = (sub.Content ?? string.Empty).Trim();
             if (
-                sub.DataType == 32
-                && string.Equals(sub.Content?.Trim(), "AI剧", StringComparison.OrdinalIgnoreCase)
+                string.Equals(badge, "AI剧", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(badge, "漫剧", StringComparison.Ordinal)
             )
             {
                 return true;

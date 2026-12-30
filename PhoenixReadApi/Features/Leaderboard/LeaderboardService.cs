@@ -28,6 +28,7 @@ internal sealed partial class LeaderboardService : PhoenixFeatureService
     private const string DefaultShortDramaRankCellId = "7470092475068071998";
     private const string AllCategoryId = "all";
     private const string AiDramaCategoryId = "ai_playlet";
+    private const string MotionComicCategoryId = "comic_series_rank";
     private const string DefaultRecommendBoardId = "ranklist_hot_sc";
     private const string ReservationBoardSuffix = "_subscribe";
     private const string PrestigeBoardSuffix = "_prestige";
@@ -191,7 +192,7 @@ internal sealed partial class LeaderboardService : PhoenixFeatureService
         List<Drama> items = [];
         HashSet<string> localSeen = [with(StringComparer.Ordinal)];
         bool isReservationBoard = sub.EndsWith(ReservationBoardSuffix, StringComparison.Ordinal);
-        bool isAiDramaBoard = selected == AiDramaCategoryId;
+        bool isAiDramaBoard = selected is AiDramaCategoryId or MotionComicCategoryId;
 
         foreach (AppShortRankCellItemDto cell in data.CellView.CellData)
         {

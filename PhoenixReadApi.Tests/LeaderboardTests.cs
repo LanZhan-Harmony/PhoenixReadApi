@@ -669,6 +669,12 @@ public sealed class LeaderboardTests
                           "title": "缺省全部AI标记的预约AI剧",
                           "content_type": 1007,
                           "sub_title_list": [{ "content": "古代", "data_type": 3 }]
+                        },
+                        {
+                          "series_id": "9003",
+                          "title": "仅带漫剧角标的剧集",
+                          "content_type": 1004,
+                          "sub_title_list": [{ "content": "漫剧", "data_type": 32 }]
                         }
                       ]
                     }
@@ -686,13 +692,14 @@ public sealed class LeaderboardTests
         using HttpClient httpClient = new(handler);
         using PhoenixReadApiClient client = new(httpClient);
 
-        // 非 ai_playlet 分类下：9001 应通过 video_category_type="ai_video" 识别为 true，9002 为 false
+        // 非 ai_playlet 分类下：9001 通过 video_category_type、9003 通过“漫剧”角标识别为 true，9002 为 false
         ShortDramaLeaderboardPage allPage = await client.GetShortDramaLeaderboardAsync(
             categoryId: "all",
             boardId: "ranklist_hot_sc"
         );
         await Assert.That(allPage.Items[0].IsAiGenerated).IsTrue();
         await Assert.That(allPage.Items[1].IsAiGenerated).IsFalse();
+        await Assert.That(allPage.Items[2].IsAiGenerated).IsTrue();
 
         // ai_playlet 分类下（如预约榜）：即使服务端缺省全部字段也应兜底为 true
         ShortDramaLeaderboardPage aiReservation = await client.GetShortDramaLeaderboardAsync(
