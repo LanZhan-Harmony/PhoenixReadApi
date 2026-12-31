@@ -16,7 +16,7 @@ public sealed class DramaDetails
     public bool IsMultiSeason { get; init; }
 
     /// <summary>当前剧集在多季合集中的季序号（从 1 开始）。</summary>
-    public int SeasonIndex { get; init; } = 1;
+    public int SeasonNumber { get; init; } = 1;
 
     /// <summary>该短剧改编的原著小说信息（若服务端有提供）。</summary>
     public Novel? SourceNovel { get; init; }

@@ -9,7 +9,7 @@ public sealed class AudiobookTimepoint
     /// <summary>结束时间偏移（毫秒）。</summary>
     public long EndOffsetMs { get; init; }
 
-    /// <summary>是否为章节标题条目（服务端 <c>start_para == 10000</c> 为标题哨兵索引）。</summary>
+    /// <summary>是否为章节标题条目（标题哨兵段落索引为 <c>10000</c>）。</summary>
     public bool IsTitle { get; init; }
 
     /// <summary>起始段落索引（标题哨兵值为 <c>10000</c>）。</summary>

@@ -148,7 +148,7 @@ internal sealed class ShortVideoService : PhoenixFeatureService
                     dto.UgcUserInfo.BaseInfo?.UserId
                 ),
                 Name = dto.UgcUserInfo.BaseInfo?.Name ?? string.Empty,
-                Introduction = dto.UgcUserInfo.BaseInfo?.Description ?? string.Empty,
+                Description = dto.UgcUserInfo.BaseInfo?.Description ?? string.Empty,
                 AvatarUrl = dto.UgcUserInfo.BaseInfo?.AvatarUrl ?? string.Empty,
             }
             : new User();

@@ -3,7 +3,7 @@ namespace PhoenixReadApi;
 /// <summary>解密后的小说章节正文及附加信息。</summary>
 public sealed class NovelChapterContent
 {
-    /// <summary>章节 ID（<c>item_id</c>）。</summary>
+    /// <summary>章节 ID。</summary>
     public string Id { get; init; } = string.Empty;
 
     /// <summary>所属小说 ID。</summary>
@@ -16,10 +16,10 @@ public sealed class NovelChapterContent
     public string HtmlContent { get; init; } = string.Empty;
 
     /// <summary>去除标记并保留段落换行后的纯文本正文。</summary>
-    public string Content { get; init; } = string.Empty;
+    public string Text { get; init; } = string.Empty;
 
     /// <summary>作者说/本章附言。</summary>
-    public string AuthorSpeak { get; init; } = string.Empty;
+    public string AuthorNote { get; init; } = string.Empty;
 
     /// <summary>章节段落数量。</summary>
     public int ParagraphCount { get; init; }

@@ -10,7 +10,7 @@ public sealed class DailyReleaseItem
     public bool IsOnline { get; init; }
 
     /// <summary>排期发布上线时间（UTC 时间），若未排期或已上线则可能为空。</summary>
-    public DateTimeOffset? PublishTime { get; init; }
+    public DateTimeOffset? ScheduledReleaseAt { get; init; }
 
     /// <summary>上线说明或副标题备注（例如“今日 12:00 上线”）。</summary>
     public string Note { get; init; } = string.Empty;

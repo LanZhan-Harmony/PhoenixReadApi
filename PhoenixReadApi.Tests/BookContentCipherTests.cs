@@ -230,17 +230,17 @@ public sealed class BookContentCipherTests
         await Assert.That(items.Count).IsEqualTo(2);
         await Assert.That(items[0].Id).IsEqualTo("1001");
         await Assert.That(items[0].NovelId).IsEqualTo("7414011485757639704");
-        await Assert.That(items[0].Content).IsEqualTo("章节一");
+        await Assert.That(items[0].Text).IsEqualTo("章节一");
         await Assert.That(items[1].Id).IsEqualTo("1003");
-        await Assert.That(items[1].Content).IsEqualTo("章节三");
-        await Assert.That(items[1].AuthorSpeak).IsEqualTo("感谢阅读");
+        await Assert.That(items[1].Text).IsEqualTo("章节三");
+        await Assert.That(items[1].AuthorNote).IsEqualTo("感谢阅读");
         await Assert.That(registerKeyCalls).IsEqualTo(2);
 
         NovelChapterContent single = await client.GetNovelChapterContentAsync(
             "7414011485757639704",
             new NovelChapter { Id = "1001", Title = "第1章" }
         );
-        await Assert.That(single.Content).IsEqualTo("章节一");
+        await Assert.That(single.Text).IsEqualTo("章节一");
         await Assert.That(registerKeyCalls).IsEqualTo(2);
 
         client.Logout();

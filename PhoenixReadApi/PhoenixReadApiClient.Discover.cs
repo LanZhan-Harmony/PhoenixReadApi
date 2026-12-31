@@ -86,16 +86,23 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _discover.GetNovelPageAsync(cursor, cancellationToken);
 
+    /// <summary>获取“漫画”发现频道“热门推荐”动态分类列表。</summary>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>漫画热门推荐分类列表。</returns>
+    public Task<IReadOnlyList<ComicHotCategory>> GetComicDiscoverCategoriesAsync(
+        CancellationToken cancellationToken = default
+    ) => _discover.GetComicCategoriesAsync(cancellationToken);
+
     /// <summary>获取“漫画”发现频道“热门推荐”指定分类的内容列表。</summary>
-    /// <param name="category">漫画热门推荐分类，默认 <see cref="ComicHotCategory.Urban"/>（都市）。</param>
+    /// <param name="categoryId">分类 ID（来自 <see cref="GetComicDiscoverCategoriesAsync"/>）；传 <see langword="null"/> 或空字符串默认为服务端首个分类（通常为“都市”）。</param>
     /// <param name="cursor">分页游标。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>漫画发现页结果。</returns>
     public Task<DiscoverPage<Comic>> GetComicDiscoverPageAsync(
-        ComicHotCategory category = ComicHotCategory.Urban,
+        string? categoryId = null,
         string? cursor = null,
         CancellationToken cancellationToken = default
-    ) => _discover.GetComicPageAsync(category, cursor, cancellationToken);
+    ) => _discover.GetComicPageAsync(categoryId, cursor, cancellationToken);
 
     /// <summary>获取“电影”发现频道的流式内容列表。</summary>
     /// <param name="cursor">分页游标。</param>

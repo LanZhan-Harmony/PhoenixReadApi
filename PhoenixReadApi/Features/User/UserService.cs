@@ -45,7 +45,7 @@ internal sealed class UserService : PhoenixFeatureService
             {
                 Id = userId,
                 Name = credit.User.Name,
-                Introduction = credit.User.Introduction,
+                Description = credit.User.Description,
                 AvatarUrl = credit.User.AvatarUrl,
             },
             cancellationToken
@@ -287,7 +287,7 @@ internal sealed class UserService : PhoenixFeatureService
             userInfo?.BaseInfo?.AvatarUrl
         );
         string resolvedIntro = ValueNormalizer.First(
-            user.Introduction,
+            user.Description,
             ugc?.BaseInfo?.Description,
             userInfo?.Description,
             userInfo?.Introduction,
@@ -334,7 +334,7 @@ internal sealed class UserService : PhoenixFeatureService
             {
                 Id = user.Id,
                 Name = resolvedName,
-                Introduction = resolvedIntro,
+                Description = resolvedIntro,
                 AvatarUrl = resolvedAvatar,
             },
             HongguoId = ugc?.BaseInfo?.BizUserId ?? string.Empty,
@@ -357,8 +357,8 @@ internal sealed class UserService : PhoenixFeatureService
                 HasMore = worksPage.HasMore,
                 Total = worksTotal,
             },
-            Collections = MapFavorites(collections),
-            CollectionsPage = new UserPageInfo
+            Favorites = MapFavorites(collections),
+            FavoritesPage = new UserPageInfo
             {
                 NextOffset = collections?.NextOffset ?? 0,
                 HasMore = collections?.HasMore ?? false,
@@ -629,7 +629,7 @@ internal sealed class UserService : PhoenixFeatureService
                 {
                     Id = id,
                     Drama = reviewedDrama,
-                    Content = comment.Common?.Content?.Text ?? string.Empty,
+                    Text = comment.Common?.Content?.Text ?? string.Empty,
                     Rating = expand.Score,
                     RatingText = expand.ScoreSuffixText,
                     LikeCount = Math.Max(0, stat.LikeCount),

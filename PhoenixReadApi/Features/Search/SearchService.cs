@@ -113,32 +113,46 @@ internal sealed partial class SearchService : PhoenixFeatureService
                 return cached;
             }
 
-            Lazy<Task<SearchPage<Drama>>> pending = _searchPending.GetOrAdd(
+            Task<SearchPage<Drama>> shared = GetOrStartSharedTask(
+                _searchPending,
                 query,
-                static (value, state) =>
-                    new Lazy<Task<SearchPage<Drama>>>(
-                        () => state.SearchDramasCoreAsync(value),
-                        LazyThreadSafetyMode.ExecutionAndPublication
-                    ),
-                this
+                () => SearchDramasCoreAsync(query),
+                cancellationToken
             );
 
-            return await AwaitSearchAsync(query, pending, cancellationToken).ConfigureAwait(false);
+            return await AwaitSearchAsync(query, shared, cancellationToken).ConfigureAwait(false);
         }
 
-        ParsedSearchTabData parsed = await FetchSearchTabCoreAsync(
-                query,
-                normalizedOffset,
-                normalizedCount,
-                "29",
-                searchId,
-                passback,
-                cancellationToken,
-                selectedItems
+        ParsedSearchTabData? parsed = null;
+        Exception? appError = null;
+        try
+        {
+            parsed = await FetchSearchTabCoreAsync(
+                    query,
+                    normalizedOffset,
+                    normalizedCount,
+                    "29",
+                    searchId,
+                    passback,
+                    cancellationToken,
+                    selectedItems
+                )
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception)
+            when (_options.EnableWebFallback
+                && filter == DramaSearchFilter.All
+                && IsRecoverable(exception)
             )
-            .ConfigureAwait(false);
+        {
+            appError = exception;
+        }
 
-        if (parsed.Dramas.Count == 0 && filter == DramaSearchFilter.All)
+        if (
+            _options.EnableWebFallback
+            && filter == DramaSearchFilter.All
+            && (parsed is null || parsed.Dramas.Count == 0)
+        )
         {
             try
             {
@@ -149,18 +163,25 @@ internal sealed partial class SearchService : PhoenixFeatureService
                         cancellationToken
                     )
                     .ConfigureAwait(false);
-                if (webResult.Items.Count > 0)
+                if (webResult.Items.Count > 0 || appError is not null)
                 {
                     return webResult;
                 }
             }
-            catch (Exception)
+            catch (Exception webException) when (IsRecoverable(webException))
             {
-                // 网页兜底不可用时保持空结果
+                if (appError is not null)
+                {
+                    throw new PhoenixReadApiFallbackException(
+                        $"App 搜索失败：{PublicError(appError)}；网页搜索失败：{PublicError(webException)}",
+                        "search",
+                        webException
+                    );
+                }
             }
         }
 
-        return BuildSearchPage(parsed.Dramas, parsed);
+        return BuildSearchPage(parsed!.Dramas, parsed);
     }
 
     internal async Task<SearchPage<VideoSearchItem>> SearchVideosAsync(
@@ -185,7 +206,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
         return BuildSearchPage(parsed.Videos, parsed);
     }
 
-    internal async Task<SearchPage<Post>> SearchDiscussionsAsync(
+    internal async Task<SearchPage<Post>> SearchPostsAsync(
         string keyword,
         int offset,
         int count,
@@ -275,35 +296,26 @@ internal sealed partial class SearchService : PhoenixFeatureService
 
     private async Task<SearchPage<Drama>> AwaitSearchAsync(
         string query,
-        Lazy<Task<SearchPage<Drama>>> pending,
+        Task<SearchPage<Drama>> sharedTask,
         CancellationToken cancellationToken
     )
     {
-        try
-        {
-            SearchPage<Drama> result = await pending
-                .Value.WaitAsync(cancellationToken)
-                .ConfigureAwait(false);
+        SearchPage<Drama> result = await sharedTask
+            .WaitAsync(cancellationToken)
+            .ConfigureAwait(false);
 
-            if (result.Warning.Length == 0)
+        if (result.Warning.Length == 0)
+        {
+            lock (_stateLock)
             {
-                lock (_stateLock)
-                {
-                    _searchCache[query] = new CachedValue<SearchPage<Drama>>(
-                        result,
-                        DateTimeOffset.UtcNow.Add(CacheLifetime)
-                    );
-                }
+                _searchCache[query] = new CachedValue<SearchPage<Drama>>(
+                    result,
+                    DateTimeOffset.UtcNow.Add(CacheLifetime)
+                );
             }
+        }
 
-            return result;
-        }
-        finally
-        {
-            _searchPending.TryRemove(
-                new KeyValuePair<string, Lazy<Task<SearchPage<Drama>>>>(query, pending)
-            );
-        }
+        return result;
     }
 
     internal Task<IReadOnlyList<SearchSuggestion>> GetSuggestionsAsync(
@@ -330,56 +342,35 @@ internal sealed partial class SearchService : PhoenixFeatureService
             return Task.FromResult<IReadOnlyList<SearchSuggestion>>(cached);
         }
 
-        (SearchService Service, string Query, int Limit) state = (
-            Service: this,
-            Query: query,
-            Limit: limit
-        );
-
-        Lazy<Task<IReadOnlyList<SearchSuggestion>>> pending = _suggestionPending.GetOrAdd(
+        Task<IReadOnlyList<SearchSuggestion>> shared = GetOrStartSharedTask(
+            _suggestionPending,
             cacheKey,
-            static (_, state) =>
-                new Lazy<Task<IReadOnlyList<SearchSuggestion>>>(
-                    () => state.Service.LoadSuggestionsAsync(state.Query, state.Limit),
-                    LazyThreadSafetyMode.ExecutionAndPublication
-                ),
-            state
+            () => LoadSuggestionsAsync(query, limit),
+            cancellationToken
         );
 
-        return AwaitSuggestionsAsync(cacheKey, pending, cancellationToken);
+        return AwaitSuggestionsAsync(cacheKey, shared, cancellationToken);
     }
 
     private async Task<IReadOnlyList<SearchSuggestion>> AwaitSuggestionsAsync(
         string query,
-        Lazy<Task<IReadOnlyList<SearchSuggestion>>> pending,
+        Task<IReadOnlyList<SearchSuggestion>> sharedTask,
         CancellationToken cancellationToken
     )
     {
-        try
-        {
-            IReadOnlyList<SearchSuggestion> result = await pending
-                .Value.WaitAsync(cancellationToken)
-                .ConfigureAwait(false);
+        IReadOnlyList<SearchSuggestion> result = await sharedTask
+            .WaitAsync(cancellationToken)
+            .ConfigureAwait(false);
 
-            lock (_stateLock)
-            {
-                _suggestionCache[query] = new CachedValue<List<SearchSuggestion>>(
-                    [.. result],
-                    DateTimeOffset.UtcNow.Add(SuggestionCacheLifetime)
-                );
-            }
-
-            return result;
-        }
-        finally
+        lock (_stateLock)
         {
-            _suggestionPending.TryRemove(
-                new KeyValuePair<string, Lazy<Task<IReadOnlyList<SearchSuggestion>>>>(
-                    query,
-                    pending
-                )
+            _suggestionCache[query] = new CachedValue<List<SearchSuggestion>>(
+                [.. result],
+                DateTimeOffset.UtcNow.Add(SuggestionCacheLifetime)
             );
         }
+
+        return result;
     }
 
     internal async Task<IReadOnlyList<string>> GetSearchCuesAsync(
@@ -605,8 +596,22 @@ internal sealed partial class SearchService : PhoenixFeatureService
             throw new TimeoutException("搜索已到时限。");
         }
 
+        if (pageError is not null && namesError is not null)
+        {
+            throw new PhoenixReadApiFallbackException(
+                $"App 搜索失败：{PublicError(pageError)}；搜索建议失败：{PublicError(namesError)}",
+                "search",
+                pageError
+            );
+        }
+
+        if (pageError is not null && names.Count == 0)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(pageError).Throw();
+        }
+
         List<Drama> merged = MergeDramas([.. page.Items], names);
-        bool limited = page.Limited || pageError is not null || namesError is not null;
+        bool limited = page.IsLimited || pageError is not null || namesError is not null;
         string warning = string.Empty;
 
         if (pageError is not null)
@@ -654,7 +659,8 @@ internal sealed partial class SearchService : PhoenixFeatureService
                 : 0,
             HasMore = page.HasMore,
             SearchId = page.SearchId,
-            Limited = limited,
+            Passback = page.Passback,
+            IsLimited = limited,
             Warning = warning,
         };
     }
@@ -731,6 +737,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
         CancellationToken cancellationToken
     )
     {
+        Exception? appError = null;
         try
         {
             ParsedSearchTabData parsed = await FetchSearchTabCoreAsync(
@@ -744,17 +751,34 @@ internal sealed partial class SearchService : PhoenixFeatureService
                 )
                 .ConfigureAwait(false);
 
-            if (parsed.Dramas.Count > 0)
+            if (parsed.Dramas.Count > 0 || !_options.EnableWebFallback)
             {
                 return BuildSearchPage(parsed.Dramas, parsed);
             }
         }
-        catch (Exception)
+        catch (Exception exception) when (_options.EnableWebFallback && IsRecoverable(exception))
         {
-            // App 搜索接口不可用时回退到网页搜索
+            appError = exception;
         }
 
-        return await FetchWebSearchPagedAsync(keyword, 1, cancellationToken).ConfigureAwait(false);
+        if (!_options.EnableWebFallback)
+        {
+            return new SearchPage<Drama>();
+        }
+
+        try
+        {
+            return await FetchWebSearchPagedAsync(keyword, 1, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception webException) when (appError is not null && IsRecoverable(webException))
+        {
+            throw new PhoenixReadApiFallbackException(
+                $"App 搜索失败：{PublicError(appError)}；网页搜索失败：{PublicError(webException)}",
+                "search",
+                webException
+            );
+        }
     }
 
     private async Task<SearchPage<Drama>> FetchWebSearchPagedAsync(
@@ -818,7 +842,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
             Total = Math.Max(page.TotalCount, output.Count),
             NextOffset = page.HasMore ? pageNumber * 20 : 0,
             HasMore = page.HasMore,
-            Limited = page.HasMore,
+            IsLimited = page.HasMore,
         };
     }
 
@@ -870,18 +894,9 @@ internal sealed partial class SearchService : PhoenixFeatureService
             query.Add(new("passback", offset.ToString(CultureInfo.InvariantCulture)));
         }
 
-        AppSearchTabResponse? tabResponse = null;
-
-        try
-        {
-            tabResponse = await _appTransport
-                .GetSearchTabAsync("/reading/bookapi/search/tab/v/", query, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (Exception)
-        {
-            // App 搜索接口不可用时允许降级
-        }
+        AppSearchTabResponse? tabResponse = await _appTransport
+            .GetSearchTabAsync("/reading/bookapi/search/tab/v/", query, cancellationToken)
+            .ConfigureAwait(false);
 
         IReadOnlyList<AppSearchTabItem> allTabs = (
             (tabResponse?.SearchTabs?.Count ?? 0) > 0
@@ -889,9 +904,10 @@ internal sealed partial class SearchService : PhoenixFeatureService
                 : tabResponse?.Data?.SearchTabs
         ) ?? [];
 
-        AppSearchTabItem? tab = allTabs.FirstOrDefault(t =>
-            t.TabType == tabType && t.Data is { Count: > 0 }
-        ) ?? allTabs.FirstOrDefault(static t => t.Data is { Count: > 0 });
+        AppSearchTabItem? tab = allTabs.FirstOrDefault(t => t.TabType == tabType)
+            ?? allTabs.FirstOrDefault(static t =>
+                string.IsNullOrEmpty(t.TabType) && t.Data is { Count: > 0 }
+            );
 
         ParsedSearchTabData parsed = ParseSearchTabCells(tab?.Data ?? [], tabType);
         parsed.Offset = offset;
@@ -917,11 +933,8 @@ internal sealed partial class SearchService : PhoenixFeatureService
             HasMore = parsed.HasMore,
             SearchId = parsed.SearchId,
             Passback = parsed.Passback,
-            Limited = parsed.HasMore || items.Count == 0,
-            Warning =
-                items.Count == 0
-                    ? "红果服务端当前未返回该分类搜索结果（可能受到匿名频控限制）。"
-                    : string.Empty,
+            IsLimited = false,
+            Warning = string.Empty,
         };
     }
 
@@ -951,11 +964,11 @@ internal sealed partial class SearchService : PhoenixFeatureService
 
             SearchSuggestionType type = record.WordType switch
             {
-                "short_play_name" => SearchSuggestionType.ShortPlayName,
-                "short_play_category" => SearchSuggestionType.ShortPlayCategory,
+                "short_play_name" => SearchSuggestionType.DramaTitle,
+                "short_play_category" => SearchSuggestionType.DramaCategory,
                 "common_query" => SearchSuggestionType.CommonQuery,
                 "actor_name" => SearchSuggestionType.ActorName,
-                "short_play_actor" => SearchSuggestionType.ShortPlayActor,
+                "short_play_actor" => SearchSuggestionType.DramaActor,
                 _ => SearchSuggestionType.Unknown,
             };
 
@@ -1680,7 +1693,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                         ugcUser.BaseInfo?.UserId
                                     ),
                                     Name = ugcUser.BaseInfo?.Name ?? string.Empty,
-                                    Introduction = ugcUser.BaseInfo?.Description ?? string.Empty,
+                                    Description = ugcUser.BaseInfo?.Description ?? string.Empty,
                                     AvatarUrl = ugcUser.BaseInfo?.AvatarUrl ?? string.Empty,
                                 }
                                 : new User();
@@ -1879,10 +1892,10 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                     book.CoverUrl,
                                     string.Empty
                                 ),
-                                ListenCount =
+                                ActiveListenerCount =
                                     book.ListenCount > 0 ? book.ListenCount : book.ReadCount,
                                 Score = ValueNormalizer.Score(book.Score),
-                                SerialCount = book.SerialCount,
+                                ChapterCount = book.SerialCount,
                                 Tags =
                                 [
                                     .. book
@@ -1932,8 +1945,8 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                 StatusText = statusText,
                                 CoverUrl = book.CoverUrl,
                                 Score = ValueNormalizer.Score(book.Score),
-                                SerialCount = book.SerialCount,
-                                ReadCount = book.ReadCount,
+                                ChapterCount = book.SerialCount,
+                                ActiveReaderCount = book.ReadCount,
                                 Tags = tags,
                             };
                             result.Books.Add(comic);
@@ -1953,8 +1966,8 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                 StatusText = statusText,
                                 CoverUrl = book.CoverUrl,
                                 Score = ValueNormalizer.Score(book.Score),
-                                SerialCount = book.SerialCount,
-                                ReadCount = book.ReadCount,
+                                ChapterCount = book.SerialCount,
+                                ActiveReaderCount = book.ReadCount,
                                 Tags = tags,
                             };
                             result.Books.Add(novel);
@@ -1986,7 +1999,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
                         {
                             Id = userDto.UserId,
                             Name = userName,
-                            Introduction = userDto.BaseInfo?.Description ?? string.Empty,
+                            Description = userDto.BaseInfo?.Description ?? string.Empty,
                             AvatarUrl = userDto.BaseInfo?.EffectiveAvatarUrl ?? string.Empty,
                         };
                         result.Users.Add(user);
@@ -2001,7 +2014,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
 
     internal static Post MapSearchPost(AppSearchPostDto post)
     {
-        List<CircleImage> images = [];
+        List<PostImage> images = [];
         List<string> topics =
         [
             .. post
@@ -2033,7 +2046,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
                                 if (!string.IsNullOrWhiteSpace(img.WebUrl))
                                 {
                                     images.Add(
-                                        new CircleImage
+                                        new PostImage
                                         {
                                             Url = img.WebUrl,
                                             Width = img.Width,
@@ -2054,7 +2067,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
 
         if (images.Count == 0 && !string.IsNullOrWhiteSpace(post.CoverUrl))
         {
-            images.Add(new CircleImage { Url = post.CoverUrl });
+            images.Add(new PostImage { Url = post.CoverUrl });
         }
 
         List<Drama> relatedDramas = [];
@@ -2072,7 +2085,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
         {
             Id = post.PostId,
             Title = ValueNormalizer.First(post.Title, pureText),
-            PureText = pureText,
+            Text = pureText,
             Images = images,
             Topics = topics,
             Author = new User
@@ -2108,7 +2121,7 @@ internal sealed partial class SearchService : PhoenixFeatureService
         {
             Id = userId,
             Name = ugcUser.BaseInfo?.Name ?? string.Empty,
-            Introduction = ugcUser.BaseInfo?.Description ?? string.Empty,
+            Description = ugcUser.BaseInfo?.Description ?? string.Empty,
             AvatarUrl = ugcUser.BaseInfo?.AvatarUrl ?? string.Empty,
         };
     }

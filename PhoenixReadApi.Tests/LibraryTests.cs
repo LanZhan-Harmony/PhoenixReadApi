@@ -13,7 +13,6 @@ public sealed class LibraryTests
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
 
         HistoryPage<Drama> history = await SharedScenario.Client.GetDramaHistoryAsync(
-            count: 10,
             offset: 0,
             cancellationToken: timeout.Token
         );
@@ -279,8 +278,8 @@ public sealed class LibraryTests
             ProgressUpdate.FromDrama(
                 scenario.DramaId,
                 scenario.Episode.VideoId,
-                currentPlayTimeMs: 5000,
-                cumulativeTotalDurationMs: 60000
+                currentPositionMs: 5000,
+                accumulatedPlayTimeMs: 60000
             ),
             timeout.Token
         );

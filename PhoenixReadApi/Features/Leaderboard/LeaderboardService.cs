@@ -1020,8 +1020,8 @@ internal sealed partial class LeaderboardService : PhoenixFeatureService
                 StatusText = statusText,
                 CoverUrl = book.CoverUrl,
                 Score = ValueNormalizer.Score(book.Score),
-                SerialCount = book.SerialCount,
-                ReadCount = book.ReadCount,
+                ChapterCount = book.SerialCount,
+                ActiveReaderCount = book.ReadCount,
                 Tags = CollectTags(book),
             }
         );
@@ -1054,8 +1054,8 @@ internal sealed partial class LeaderboardService : PhoenixFeatureService
                 StatusText = statusText,
                 CoverUrl = book.CoverUrl,
                 Score = ValueNormalizer.Score(book.Score),
-                SerialCount = book.SerialCount,
-                ReadCount = book.ReadCount,
+                ChapterCount = book.SerialCount,
+                ActiveReaderCount = book.ReadCount,
                 Tags = CollectTags(book),
             }
         );

@@ -16,5 +16,5 @@ public enum CatalogCategory
     AiDrama,
 
     /// <summary>动漫。</summary>
-    Comic,
+    Animation,
 }

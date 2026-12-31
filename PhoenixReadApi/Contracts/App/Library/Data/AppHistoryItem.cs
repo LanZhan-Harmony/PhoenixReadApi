@@ -33,6 +33,10 @@ internal sealed class AppHistoryItem
     [JsonConverter(typeof(FlexibleIntConverter))]
     public int EpisodeNumber { get; init; }
 
+    [JsonPropertyName("chapter_index")]
+    [JsonConverter(typeof(FlexibleIntConverter))]
+    public int ChapterIndex { get; init; }
+
     [JsonPropertyName("title")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string Title { get; init; } = string.Empty;

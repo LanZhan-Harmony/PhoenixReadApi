@@ -84,7 +84,7 @@ public sealed partial class PhoenixReadApiClient
     /// <param name="offset">分页偏移量；首次请求传 0，后续传入上一页的 <see cref="RecommendationFeedPage.NextOffset"/>。</param>
     /// <param name="cellId">“猜你喜欢”板块 ID；首次请求可传空字符串，翻页时传入上一页的 <see cref="RecommendationFeedPage.CellId"/>。</param>
     /// <param name="sessionId">推荐会话标识；翻页时传入上一页的 <see cref="RecommendationFeedPage.SessionId"/>。</param>
-    /// <param name="limit">翻页时每页数量，范围为 1 到 50，默认为 10。</param>
+    /// <param name="count">翻页时每页数量，范围为 1 到 50，默认为 10。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>“猜你喜欢”推荐分页结果（包含短剧与图文帖子）。</returns>
     public Task<RecommendationFeedPage> GetDramaGuessYouLikeAsync(
@@ -92,7 +92,7 @@ public sealed partial class PhoenixReadApiClient
         int offset = 0,
         string cellId = "",
         string sessionId = "",
-        int limit = 10,
+        int count = 10,
         CancellationToken cancellationToken = default
     ) =>
         _drama.GetDramaGuessYouLikeAsync(
@@ -100,7 +100,7 @@ public sealed partial class PhoenixReadApiClient
             offset,
             cellId,
             sessionId,
-            limit,
+            count,
             cancellationToken
         );
 

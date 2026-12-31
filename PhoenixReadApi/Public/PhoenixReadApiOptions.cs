@@ -44,7 +44,7 @@ public sealed class PhoenixReadApiOptions
     /// <summary>常规接口允许接收的最大响应体大小。</summary>
     public int MaxResponseBytes { get; init; } = 8 * 1024 * 1024;
 
-    /// <summary>主要请求失败时是否继续尝试获取内容。</summary>
+    /// <summary>主要 App 请求失败或无结果时，是否继续尝试 Web 回退获取内容（不影响默认短剧首页主动聚合 Web 搜索建议）。</summary>
     public bool EnableWebFallback { get; init; } = true;
 
     /// <summary>纯 C# 本地签名遭遇风控拦截时，是否启用原生 unidbg 签名库（metasec_signer）兜底。</summary>

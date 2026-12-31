@@ -2,7 +2,7 @@ namespace PhoenixReadApi;
 
 public sealed partial class PhoenixReadApiClient
 {
-    /// <summary>获取当前客户端账号收藏的短剧列表（服务端 book_type=2，全量返回）。</summary>
+    /// <summary>获取当前客户端账号收藏的短剧列表（全量返回）。</summary>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>收藏的短剧列表。</returns>
     /// <remarks>当前 App 视频书架列表只返回作品 ID；如需完整元数据请调用 <see cref="GetDramaDetailsAsync"/>。</remarks>
@@ -10,14 +10,14 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _favorite.GetDramaFavoritesAsync(cancellationToken);
 
-    /// <summary>获取当前客户端账号收藏的视频合集列表（服务端 book_type=3，全量返回）。</summary>
+    /// <summary>获取当前客户端账号收藏的视频合集列表（全量返回）。</summary>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>收藏的视频合集列表。</returns>
     public Task<IReadOnlyList<VideoAlbum>> GetVideoAlbumFavoritesAsync(
         CancellationToken cancellationToken = default
     ) => _favorite.GetVideoAlbumFavoritesAsync(cancellationToken);
 
-    /// <summary>获取当前客户端账号收藏的独立短视频列表（服务端 book_type=4，全量返回）。</summary>
+    /// <summary>获取当前客户端账号收藏的独立短视频列表（全量返回）。</summary>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>收藏的独立短视频列表。</returns>
     public Task<IReadOnlyList<ShortVideo>> GetShortVideoFavoritesAsync(
@@ -35,21 +35,21 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _favorite.GetPostFavoritesAsync(offset, count, cancellationToken);
 
-    /// <summary>获取当前客户端账号书架中收藏的小说列表（服务端 book_type=0 且非漫画，全量返回）。</summary>
+    /// <summary>获取当前客户端账号书架中收藏的小说列表（全量返回）。</summary>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>收藏的小说列表。</returns>
     public Task<IReadOnlyList<Novel>> GetNovelFavoritesAsync(
         CancellationToken cancellationToken = default
     ) => _favorite.GetNovelFavoritesAsync(cancellationToken);
 
-    /// <summary>获取当前客户端账号书架中收藏的漫画列表（服务端 book_type=0 且 genre_type=110，全量返回）。</summary>
+    /// <summary>获取当前客户端账号书架中收藏的漫画列表（全量返回）。</summary>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>收藏的漫画列表。</returns>
     public Task<IReadOnlyList<Comic>> GetComicFavoritesAsync(
         CancellationToken cancellationToken = default
     ) => _favorite.GetComicFavoritesAsync(cancellationToken);
 
-    /// <summary>获取当前客户端账号书架中收藏的有声听书列表（服务端 book_type=1，全量返回）。</summary>
+    /// <summary>获取当前客户端账号书架中收藏的有声听书列表（全量返回）。</summary>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>收藏的有声听书列表。</returns>
     public Task<IReadOnlyList<Audiobook>> GetAudiobookFavoritesAsync(

@@ -22,17 +22,15 @@ internal sealed class HistoryService : LibraryServiceBase
 
     internal Task<HistoryPage<Drama>> GetDramaHistoryAsync(
         int offset,
-        int count,
         bool querySoftDeleted,
-        long lastMinReadTimestampMilliseconds,
+        long minReadAtUnixMilliseconds,
         CancellationToken cancellationToken
     ) =>
         FetchHistoryAsync(
             bookType: "2",
             offset,
-            count,
             querySoftDeleted,
-            lastMinReadTimestampMilliseconds,
+            minReadAtUnixMilliseconds,
             static (item, id, videoId, ep, title, cover) =>
                 videoId.Length == 0 && id.Length == 0
                     ? null
@@ -48,17 +46,15 @@ internal sealed class HistoryService : LibraryServiceBase
 
     internal Task<HistoryPage<VideoAlbum>> GetVideoAlbumHistoryAsync(
         int offset,
-        int count,
         bool querySoftDeleted,
-        long lastMinReadTimestampMilliseconds,
+        long minReadAtUnixMilliseconds,
         CancellationToken cancellationToken
     ) =>
         FetchHistoryAsync(
             bookType: "3",
             offset,
-            count,
             querySoftDeleted,
-            lastMinReadTimestampMilliseconds,
+            minReadAtUnixMilliseconds,
             static (item, id, _, _, title, cover) =>
                 id.Length == 0
                     ? null
@@ -74,17 +70,15 @@ internal sealed class HistoryService : LibraryServiceBase
 
     internal Task<HistoryPage<ShortVideo>> GetShortVideoHistoryAsync(
         int offset,
-        int count,
         bool querySoftDeleted,
-        long lastMinReadTimestampMilliseconds,
+        long minReadAtUnixMilliseconds,
         CancellationToken cancellationToken
     ) =>
         FetchHistoryAsync(
             bookType: "4",
             offset,
-            count,
             querySoftDeleted,
-            lastMinReadTimestampMilliseconds,
+            minReadAtUnixMilliseconds,
             static (item, id, videoId, _, title, cover) =>
             {
                 string effectiveVid = ValueNormalizer.First(videoId, id);
@@ -109,17 +103,15 @@ internal sealed class HistoryService : LibraryServiceBase
 
     internal Task<HistoryPage<Post>> GetPostHistoryAsync(
         int offset,
-        int count,
         bool querySoftDeleted,
-        long lastMinReadTimestampMilliseconds,
+        long minReadAtUnixMilliseconds,
         CancellationToken cancellationToken
     ) =>
         FetchHistoryAsync(
             bookType: "5",
             offset,
-            count,
             querySoftDeleted,
-            lastMinReadTimestampMilliseconds,
+            minReadAtUnixMilliseconds,
             static (item, id, _, _, title, cover) =>
                 id.Length == 0
                     ? null
@@ -127,9 +119,9 @@ internal sealed class HistoryService : LibraryServiceBase
                     {
                         Id = id,
                         Title = title,
-                        PureText = title,
+                        Text = title,
                         Images = !string.IsNullOrWhiteSpace(cover)
-                            ? [new CircleImage { Url = cover }]
+                            ? [new PostImage { Url = cover }]
                             : [],
                         Author = new User
                         {
@@ -142,18 +134,16 @@ internal sealed class HistoryService : LibraryServiceBase
 
     internal async Task<HistoryPage<BookHistoryItem>> GetBookHistoryAsync(
         int offset,
-        int count,
         bool querySoftDeleted,
-        long lastMinReadTimestampMilliseconds,
+        long minReadAtUnixMilliseconds,
         CancellationToken cancellationToken
     )
     {
         AppHistoryData data = await FetchHistoryDataAsync(
                 bookType: "0",
                 offset,
-                count,
                 querySoftDeleted,
-                lastMinReadTimestampMilliseconds,
+                minReadAtUnixMilliseconds,
                 cancellationToken
             )
             .ConfigureAwait(false);
@@ -201,7 +191,15 @@ internal sealed class HistoryService : LibraryServiceBase
                         }
                     );
 
-            items.Add(MapHistoryItem(raw, target, videoId: string.Empty, episodeNumber: 0));
+            items.Add(
+                MapHistoryItem(
+                    raw,
+                    target,
+                    videoId: string.Empty,
+                    episodeNumber: 0,
+                    chapterIndex: Math.Max(0, raw.ChapterIndex)
+                )
+            );
         }
 
         return new HistoryPage<BookHistoryItem>
@@ -215,17 +213,15 @@ internal sealed class HistoryService : LibraryServiceBase
 
     internal Task<HistoryPage<Audiobook>> GetAudiobookHistoryAsync(
         int offset,
-        int count,
         bool querySoftDeleted,
-        long lastMinReadTimestampMilliseconds,
+        long minReadAtUnixMilliseconds,
         CancellationToken cancellationToken
     ) =>
         FetchHistoryAsync(
             bookType: "1",
             offset,
-            count,
             querySoftDeleted,
-            lastMinReadTimestampMilliseconds,
+            minReadAtUnixMilliseconds,
             static (item, id, _, _, title, cover) =>
                 id.Length == 0
                     ? null
@@ -234,6 +230,11 @@ internal sealed class HistoryService : LibraryServiceBase
                         Id = id,
                         Title = title,
                         CoverUrl = cover,
+                        SourceNovelId =
+                            !string.IsNullOrWhiteSpace(item.ListenBookId)
+                            && !string.Equals(item.ListenBookId, id, StringComparison.Ordinal)
+                                ? item.ListenBookId
+                                : string.Empty,
                     },
             cancellationToken
         );
@@ -241,9 +242,8 @@ internal sealed class HistoryService : LibraryServiceBase
     private async Task<HistoryPage<T>> FetchHistoryAsync<T>(
         string bookType,
         int offset,
-        int count,
         bool querySoftDeleted,
-        long lastMinReadTimestampMilliseconds,
+        long minReadAtUnixMilliseconds,
         Func<AppHistoryItem, string, string, int, string, string, T?> targetMapper,
         CancellationToken cancellationToken
     )
@@ -252,9 +252,8 @@ internal sealed class HistoryService : LibraryServiceBase
         AppHistoryData data = await FetchHistoryDataAsync(
                 bookType,
                 offset,
-                count,
                 querySoftDeleted,
-                lastMinReadTimestampMilliseconds,
+                minReadAtUnixMilliseconds,
                 cancellationToken
             )
             .ConfigureAwait(false);
@@ -278,7 +277,7 @@ internal sealed class HistoryService : LibraryServiceBase
                 continue;
             }
 
-            items.Add(MapHistoryItem(raw, target, videoId, ep));
+            items.Add(MapHistoryItem(raw, target, videoId, ep, Math.Max(0, raw.ChapterIndex)));
         }
 
         return new HistoryPage<T>
@@ -293,13 +292,15 @@ internal sealed class HistoryService : LibraryServiceBase
     private async Task<AppHistoryData> FetchHistoryDataAsync(
         string bookType,
         int offset,
-        int count,
         bool querySoftDeleted,
-        long lastMinReadTimestampMilliseconds,
+        long minReadAtUnixMilliseconds,
         CancellationToken cancellationToken
     )
     {
-        ValidatePage(count, offset);
+        if (offset < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(offset), "偏移量不能为负数。");
+        }
         AppResponse<AppHistoryData> response = await _appTransport
             .GetAsync<AppHistoryData>(
                 "/reading/bookapi/read_history/list/v",
@@ -311,7 +312,7 @@ internal sealed class HistoryService : LibraryServiceBase
                     new("query_soft_deleted", querySoftDeleted ? "true" : "false"),
                     new(
                         "last_min_read_timestamp_ms",
-                        lastMinReadTimestampMilliseconds.ToString(CultureInfo.InvariantCulture)
+                        minReadAtUnixMilliseconds.ToString(CultureInfo.InvariantCulture)
                     ),
                     new("full_field", "false"),
                 ],
@@ -328,7 +329,8 @@ internal sealed class HistoryService : LibraryServiceBase
         AppHistoryItem raw,
         T target,
         string videoId,
-        int episodeNumber
+        int episodeNumber,
+        int chapterIndex
     ) =>
         new()
         {
@@ -336,6 +338,7 @@ internal sealed class HistoryService : LibraryServiceBase
             Target = target,
             VideoId = videoId,
             EpisodeNumber = episodeNumber,
+            ChapterIndex = chapterIndex,
             CurrentPositionMs = Math.Max(raw.CurrentPositionMs, raw.CurrentPositionAlias),
             AccumulatedPlayTimeMs = Math.Max(0, raw.AccumulatedPlayTimeMs),
             DurationMs = Math.Max(0, raw.DurationMs),
@@ -344,6 +347,38 @@ internal sealed class HistoryService : LibraryServiceBase
                 Math.Max(0, raw.ReadTimestampMilliseconds)
             ),
         };
+
+    internal async Task<ProgressRecord?> GetProgressAsync(
+        ProgressQuery query,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        if (!Enum.IsDefined(query.ContentType))
+        {
+            throw new ArgumentOutOfRangeException(nameof(query), "不支持的进度查询内容类型。");
+        }
+
+        string normalizedTargetId = NormalizeNumericId(
+            query.TargetId,
+            "目标作品 ID",
+            query.ContentType is PhoenixContentType.Drama ? "hongguo:" : null,
+            nameof(query)
+        );
+        long numericTargetId = ParseInt64Id(normalizedTargetId, "目标作品 ID", nameof(query));
+        IReadOnlyList<ProgressRecord> records = await GetProgressAsync([query], cancellationToken)
+            .ConfigureAwait(false);
+        return records.FirstOrDefault(r =>
+            r.ContentType == query.ContentType
+            && long.TryParse(
+                r.TargetId,
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out long recordTargetId
+            )
+            && recordTargetId == numericTargetId
+        );
+    }
 
     internal async Task<IReadOnlyList<ProgressRecord>> GetProgressAsync(
         IEnumerable<ProgressQuery> queries,
@@ -369,8 +404,13 @@ internal sealed class HistoryService : LibraryServiceBase
                 );
             }
 
-            string targetId = NormalizeDramaId(query.TargetId);
-            long numericId = long.Parse(targetId, CultureInfo.InvariantCulture);
+            string targetId = NormalizeNumericId(
+                query.TargetId,
+                "目标作品 ID",
+                query.ContentType is PhoenixContentType.Drama ? "hongguo:" : null,
+                nameof(queries)
+            );
+            long numericId = ParseInt64Id(targetId, "目标作品 ID", nameof(queries));
             string key = ((int)query.ContentType).ToString(CultureInfo.InvariantCulture);
             if (!grouped.TryGetValue(key, out List<long>? ids))
             {
@@ -437,12 +477,19 @@ internal sealed class HistoryService : LibraryServiceBase
                         ? (PhoenixContentType)item.BookType
                         : PhoenixContentType.Book,
                     TargetId = item.BookId,
-                    ItemId = item.ItemId,
+                    ChapterId = item.ItemId,
                     Title = item.Title,
-                    ChapterOrder = Math.Max(0, item.RealChapterOrder),
+                    ChapterNumber = Math.Max(0, item.RealChapterOrder),
                     GenreType = item.GenreType,
-                    ProgressRate = item.ProgressRate,
-                    PageProgressRate = item.PageProgressRate,
+                    OverallProgressRate = item.ProgressRate,
+                    PageProgressRate = float.TryParse(
+                        item.PageProgressRate,
+                        NumberStyles.Float,
+                        CultureInfo.InvariantCulture,
+                        out float parsedPageRate
+                    )
+                        ? parsedPageRate
+                        : 0f,
                     ParagraphId = item.ParagraphId,
                     ParagraphOffset = Math.Max(0, item.ParagraphOffset),
                     Position = item.ProgressPosInfoV2 is { } pos
@@ -475,11 +522,11 @@ internal sealed class HistoryService : LibraryServiceBase
                         ? (PhoenixContentType)video.BookType
                         : PhoenixContentType.Drama,
                     TargetId = video.SeriesId,
-                    ItemId = video.VideoId,
-                    ChapterOrder = Math.Max(0, video.VideoIndex),
-                    CurrentPlayTimeMs = Math.Max(0, video.CurrentPlayTime),
-                    CurrentTotalTimeMs = Math.Max(0, video.CurrentTotalTime),
-                    CumulativeTotalDurationMs = Math.Max(0, video.PlayerCumulativeTotalDuration),
+                    VideoId = video.VideoId,
+                    EpisodeNumber = Math.Max(0, video.VideoIndex),
+                    CurrentPositionMs = Math.Max(0, video.CurrentPlayTime),
+                    DurationMs = Math.Max(0, video.CurrentTotalTime),
+                    AccumulatedPlayTimeMs = Math.Max(0, video.PlayerCumulativeTotalDuration),
                     UpdatedAtUnixMilliseconds = Math.Max(0, video.LastWatchTime),
                 }
             );
@@ -512,8 +559,13 @@ internal sealed class HistoryService : LibraryServiceBase
                 );
             }
 
-            string targetId = NormalizeDramaId(update.TargetId);
-            long bookId = long.Parse(targetId, CultureInfo.InvariantCulture);
+            string targetId = NormalizeNumericId(
+                update.TargetId,
+                "目标作品 ID",
+                update.ContentType is PhoenixContentType.Drama ? "hongguo:" : null,
+                nameof(updates)
+            );
+            long bookId = ParseInt64Id(targetId, "目标作品 ID", nameof(updates));
             bool isVideoType =
                 update.ContentType
                 is PhoenixContentType.Drama
@@ -527,7 +579,7 @@ internal sealed class HistoryService : LibraryServiceBase
                     update.ContentType == PhoenixContentType.ShortVideo
                         ? ValueNormalizer.First(update.VideoId, targetId)
                         : update.VideoId;
-                videoId = long.Parse(NormalizeVideoId(rawVid), CultureInfo.InvariantCulture);
+                videoId = ParseInt64Id(NormalizeVideoId(rawVid), "视频 ID", nameof(updates));
             }
 
             long timestamp =
@@ -553,11 +605,15 @@ internal sealed class HistoryService : LibraryServiceBase
                     IsDelete = false,
                     ListenBookId =
                         update.ContentType == PhoenixContentType.Audiobook
-                        && !string.IsNullOrWhiteSpace(update.ListenBookId)
-                            ? update.ListenBookId.Trim()
+                        && !string.IsNullOrWhiteSpace(update.AudiobookId)
+                            ? update.AudiobookId.Trim()
                             : null,
                     PlayerAccumulateTotalTime = accumulated,
                     ReadTimestampMs = timestamp,
+                    ToneId =
+                        update.ContentType == PhoenixContentType.Audiobook
+                            ? Math.Max(0, update.ToneId)
+                            : 0,
                     UpdateTimestampMs = isTextOrAudioBook ? timestamp : 0,
                     UseSoftDelete = false,
                     VideoId = videoId,
@@ -609,16 +665,34 @@ internal sealed class HistoryService : LibraryServiceBase
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(updates),
-                    "精细进度上报仅支持小说、有声书、短剧、合集与短视频。"
+                    "精细进度上报仅支持小说、漫画、有声书、短剧、合集与短视频。"
                 );
             }
 
-            string bookId = NormalizeDramaId(update.TargetId);
-            string rawItemId =
-                update.ContentType == PhoenixContentType.ShortVideo
-                    ? ValueNormalizer.First(update.ItemId, bookId)
-                    : update.ItemId;
-            string itemId = NormalizeVideoId(rawItemId);
+            string bookId = NormalizeNumericId(
+                update.TargetId,
+                "目标作品 ID",
+                update.ContentType is PhoenixContentType.Drama ? "hongguo:" : null,
+                nameof(updates)
+            );
+            bool isVideoType =
+                update.ContentType
+                is PhoenixContentType.Drama
+                    or PhoenixContentType.VideoAlbum
+                    or PhoenixContentType.ShortVideo;
+            string rawItemId = isVideoType
+                ? (
+                    update.ContentType == PhoenixContentType.ShortVideo
+                        ? ValueNormalizer.First(update.VideoId, bookId)
+                        : update.VideoId
+                )
+                : update.ChapterId;
+            string itemId = NormalizeNumericId(
+                rawItemId,
+                isVideoType ? "视频 ID" : "章节 ID",
+                isVideoType ? "hongguo-cenc://" : null,
+                nameof(updates)
+            );
             long timestamp =
                 update.UpdatedAtUnixMilliseconds > 0 ? update.UpdatedAtUnixMilliseconds : nowMs;
 
@@ -630,18 +704,18 @@ internal sealed class HistoryService : LibraryServiceBase
                     ChannelId = update.ChannelId,
                     CheckTimestamp = false,
                     CurrentChannelId = update.CurrentChannelId,
-                    CurrentPlayTime = Math.Max(0, update.CurrentPlayTimeMs),
+                    CurrentPlayTime = Math.Max(0, update.CurrentPositionMs),
                     GenreType = update.GenreType,
                     IsListenMode = false,
                     IsLocalBook = false,
                     ItemId = itemId,
-                    ItemProgressRate = update.ItemProgressRate,
+                    ItemProgressRate = update.ChapterProgressPercent,
                     ListenAndRead = false,
                     PageIndex = Math.Max(0, update.PageIndex),
                     PageProgressRate = update.PageProgressRate,
                     ParagraphId = update.ParagraphId,
                     ParagraphOffset = Math.Max(0, update.ParagraphOffset),
-                    PlayerCumulativeTotalDuration = Math.Max(0, update.CumulativeTotalDurationMs),
+                    PlayerCumulativeTotalDuration = Math.Max(0, update.AccumulatedPlayTimeMs),
                     ProgressPosInfoV2 = update.Position is { } pos
                         ? new AppReadProgressPosition
                         {
@@ -650,11 +724,11 @@ internal sealed class HistoryService : LibraryServiceBase
                             StartElementOffset = pos.StartElementOffset,
                         }
                         : null,
-                    ProgressRate = update.ProgressRate,
+                    ProgressRate = update.OverallProgressRate,
                     ProgressType = 0,
                     ReadTimestampMs = timestamp,
                     ToneId = update.ToneId,
-                    VideoIndex = Math.Max(0, update.VideoIndex),
+                    VideoIndex = 0,
                 }
             );
         }
@@ -701,8 +775,13 @@ internal sealed class HistoryService : LibraryServiceBase
                 );
             }
 
-            string targetId = NormalizeDramaId(entry.TargetId);
-            long bookId = long.Parse(targetId, CultureInfo.InvariantCulture);
+            string targetId = NormalizeNumericId(
+                entry.TargetId,
+                "目标作品 ID",
+                entry.ContentType is PhoenixContentType.Drama ? "hongguo:" : null,
+                nameof(entries)
+            );
+            long bookId = ParseInt64Id(targetId, "目标作品 ID", nameof(entries));
             bool isVideoType =
                 entry.ContentType
                 is PhoenixContentType.Drama
@@ -711,7 +790,7 @@ internal sealed class HistoryService : LibraryServiceBase
 
             long videoId =
                 entry.ContentType == PhoenixContentType.ShortVideo
-                    ? long.Parse(NormalizeVideoId(targetId), CultureInfo.InvariantCulture)
+                    ? ParseInt64Id(NormalizeVideoId(targetId), "视频 ID", nameof(entries))
                     : 0;
 
             items.Add(
@@ -758,4 +837,21 @@ internal sealed class HistoryService : LibraryServiceBase
         string videoId,
         CancellationToken cancellationToken
     ) => DeleteHistoryAsync([HistoryDeleteEntry.FromDrama(dramaId)], cancellationToken);
+
+    private static long ParseInt64Id(string normalizedId, string displayName, string paramName)
+    {
+        if (
+            !long.TryParse(
+                normalizedId,
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out long value
+            )
+        )
+        {
+            throw new ArgumentException($"{displayName}超出 64 位整数范围。", paramName);
+        }
+
+        return value;
+    }
 }

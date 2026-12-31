@@ -253,7 +253,7 @@ public sealed class AlbumAndShortVideoTests
         using HttpClient httpClient = new(handler);
         using PhoenixReadApiClient client = new(httpClient);
 
-        SearchPage<Post> posts = await client.SearchDiscussionsAsync("娇女诡爱畸恋");
+        SearchPage<Post> posts = await client.SearchPostsAsync("娇女诡爱畸恋");
         await Assert.That(posts.Items.Count).IsEqualTo(1);
         await Assert.That(posts.Items[0].Id).IsEqualTo("7680591687546274366");
         await Assert.That(posts.Items[0].Title).IsEqualTo("安利帖");
@@ -426,6 +426,8 @@ public sealed class AlbumAndShortVideoTests
                     "book_id": 7486750519621323800,
                     "book_type": 0,
                     "genre_type": 0,
+                    "chapter_index": 68,
+                    "vid_index": 3,
                     "read_timestamp_ms": 1795697177905
                   },
                   {
@@ -452,6 +454,7 @@ public sealed class AlbumAndShortVideoTests
                     "book_id": 7359167683255880728,
                     "book_type": 1,
                     "listen_book_id": "7450063007658298393",
+                    "chapter_index": 12,
                     "read_timestamp_ms": 1795697300917
                   }
                 ],
@@ -501,13 +504,19 @@ public sealed class AlbumAndShortVideoTests
         await Assert
             .That((bookPage.Items[0].Target.Value as Novel)?.Id)
             .IsEqualTo("7486750519621323800");
+        await Assert.That(bookPage.Items[0].EpisodeNumber).IsEqualTo(0);
+        await Assert.That(bookPage.Items[0].ChapterIndex).IsEqualTo(68);
         await Assert
             .That((bookPage.Items[1].Target.Value as Comic)?.Id)
             .IsEqualTo("7680864609909083198");
+        await Assert.That(bookPage.Items[1].EpisodeNumber).IsEqualTo(0);
+        await Assert.That(bookPage.Items[1].ChapterIndex).IsEqualTo(0);
 
         var audioPage = await client.GetAudiobookHistoryAsync();
         await Assert.That(audioPage.Items.Count).IsEqualTo(1);
         await Assert.That(audioPage.Items[0].Target.Id).IsEqualTo("7359167683255880728");
+        await Assert.That(audioPage.Items[0].EpisodeNumber).IsEqualTo(0);
+        await Assert.That(audioPage.Items[0].ChapterIndex).IsEqualTo(12);
 
         PhoenixOperationResult delResult = await client.DeleteHistoryAsync([
             HistoryDeleteEntry.FromDrama("7605917652308986904"),
@@ -527,6 +536,102 @@ public sealed class AlbumAndShortVideoTests
         ]);
         await Assert.That(capturedDeleteBody).IsNotNull();
         await Assert.That(capturedDeleteBody!.Contains("\"listen_book_id\"")).IsFalse();
+
+        // 直接删除 HistoryItem<BookHistoryItem>（小说与漫画联合类型）
+        capturedDeleteBody = null;
+        await client.DeleteHistoryAsync(bookPage.Items[0]);
+        await Assert.That(capturedDeleteBody).IsNotNull();
+        await Assert.That(capturedDeleteBody!.Contains("7486750519621323800")).IsTrue();
+        await Assert.That(capturedDeleteBody.Contains("\"book_type\":0")).IsTrue();
+
+        capturedDeleteBody = null;
+        await client.DeleteHistoryAsync(bookPage.Items[1]);
+        await Assert.That(capturedDeleteBody).IsNotNull();
+        await Assert.That(capturedDeleteBody!.Contains("7680864609909083198")).IsTrue();
+        await Assert.That(capturedDeleteBody.Contains("\"book_type\":0")).IsTrue();
+    }
+
+    [Test]
+    public async Task TestGetProgressAsync_SingleQueryMatchesContentTypeAndTargetId()
+    {
+        const string mixedJson = """
+            {
+              "code": 0,
+              "message": "SUCCESS",
+              "data": [
+                {
+                  "book_id": "7414011485757639704",
+                  "book_type": 0,
+                  "item_id": "7414011725348864536",
+                  "title": "第1章"
+                }
+              ],
+              "video_data": [
+                {
+                  "series_id": "7707621265934126142",
+                  "book_type": 2,
+                  "vid": "7707623348863241278",
+                  "vid_index": 3,
+                  "current_play_time": 12000,
+                  "current_total_time": 90000
+                }
+              ]
+            }
+            """;
+
+        using MockHandler handler = new(
+            (req, _) =>
+                req.RequestUri?.AbsolutePath == "/reading/bookapi/read_progress/get/v"
+                    ? mixedJson
+                    : "{}"
+        );
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(httpClient);
+
+        ProgressRecord? drama = await client.GetProgressAsync(
+            ProgressQuery.FromDrama("hongguo:7707621265934126142")
+        );
+        await Assert.That(drama).IsNotNull();
+        await Assert.That(drama!.ContentType).IsEqualTo(PhoenixContentType.Drama);
+        await Assert.That(drama.TargetId).IsEqualTo("7707621265934126142");
+        await Assert.That(drama.VideoId).IsEqualTo("7707623348863241278");
+        await Assert.That(drama.EpisodeNumber).IsEqualTo(3);
+
+        ProgressRecord? leadingZero = await client.GetProgressAsync(
+            ProgressQuery.FromDrama("007707621265934126142")
+        );
+        await Assert.That(leadingZero).IsNotNull();
+        await Assert.That(leadingZero!.TargetId).IsEqualTo("7707621265934126142");
+
+        ProgressRecord? missing = await client.GetProgressAsync(
+            ProgressQuery.FromShortVideo("7799999999999999999")
+        );
+        await Assert.That(missing).IsNull();
+
+        await Assert
+            .That(async () =>
+                await client.GetProgressAsync(ProgressQuery.FromNovel("9223372036854775808"))
+            )
+            .Throws<ArgumentException>();
+        await Assert
+            .That(async () =>
+                await client.GetProgressAsync([
+                    ProgressQuery.FromNovel("12345678901234567890123456789012"),
+                ])
+            )
+            .Throws<ArgumentException>();
+        await Assert
+            .That(async () =>
+                await client.ReportHistoryAsync(HistoryUpdate.FromNovel("9223372036854775808"))
+            )
+            .Throws<ArgumentException>();
+        await Assert
+            .That(async () =>
+                await client.DeleteHistoryAsync([
+                    HistoryDeleteEntry.FromNovel("9223372036854775808"),
+                ])
+            )
+            .Throws<ArgumentException>();
     }
 
     [Test]
@@ -821,7 +926,7 @@ public sealed class AlbumAndShortVideoTests
         IReadOnlyList<Novel> novels = await client.GetNovelFavoritesAsync();
         await Assert.That(novels.Count).IsEqualTo(1);
         await Assert.That(novels[0].Id).IsEqualTo("7414011485757639704");
-        await Assert.That(novels[0].SerialCount).IsEqualTo(515);
+        await Assert.That(novels[0].ChapterCount).IsEqualTo(515);
 
         IReadOnlyList<Audiobook> audiobooks = await client.GetAudiobookFavoritesAsync();
         await Assert.That(audiobooks.Count).IsEqualTo(1);
@@ -1064,8 +1169,8 @@ public sealed class AlbumAndShortVideoTests
                 "7414011725348864536",
                 pageIndex: 7,
                 pageProgressRate: 0.0011f,
-                chapterProgressRate: "26.1334",
-                bookProgressRate: "0.0019",
+                chapterProgressPercent: "26.1334",
+                overallProgressRate: "0.0019",
                 paragraphId: "44",
                 paragraphOffset: 0,
                 position: new ReadingPosition
@@ -1079,8 +1184,8 @@ public sealed class AlbumAndShortVideoTests
                 "7259706204455373885",
                 "7283088135259491390",
                 3200,
-                "0.003",
-                "0"
+                "0",
+                "0.003"
             ),
             ProgressUpdate.FromDrama("7707621265934126142", "7707623348863241278", 10168, 143986),
             ProgressUpdate.FromVideoAlbum(
@@ -1280,7 +1385,7 @@ public sealed class AlbumAndShortVideoTests
         await Assert.That(records[0].ContentType).IsEqualTo(PhoenixContentType.Book);
         await Assert.That(records[0].Position?.StartContainerIndex).IsEqualTo(44);
         await Assert.That(records[1].ContentType).IsEqualTo(PhoenixContentType.VideoAlbum);
-        await Assert.That(records[1].CumulativeTotalDurationMs).IsEqualTo(710597);
+        await Assert.That(records[1].AccumulatedPlayTimeMs).IsEqualTo(710597);
     }
 
     [Test]
@@ -2296,8 +2401,8 @@ public sealed class AlbumAndShortVideoTests
             "7545734017371343934"
         );
         await Assert.That(audioDetails.Audiobook.Author.Name).IsEqualTo("主播甲");
-        await Assert.That(audioDetails.Audiobook.DurationSeconds).IsEqualTo(36000);
-        await Assert.That(audioDetails.Audiobook.RelatedNovelId).IsEqualTo("7414011485757639704");
+        await Assert.That(audioDetails.Audiobook.Duration).IsEqualTo(TimeSpan.FromSeconds(36000));
+        await Assert.That(audioDetails.Audiobook.SourceNovelId).IsEqualTo("7414011485757639704");
         await Assert.That(audioDetails.Chapters.Count).IsEqualTo(1);
 
         IReadOnlyList<Novel> batchNovels = await client.GetBatchNovelDetailsAsync([

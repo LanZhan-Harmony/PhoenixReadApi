@@ -63,8 +63,8 @@ internal static partial class SampleSteps
                     ProgressUpdate.FromDrama(
                         dramaId,
                         videoId,
-                        currentPlayTimeMs: 1_000,
-                        cumulativeTotalDurationMs: 60_000
+                        currentPositionMs: 1_000,
+                        accumulatedPlayTimeMs: 60_000
                     ),
                     cancellationToken
                 )

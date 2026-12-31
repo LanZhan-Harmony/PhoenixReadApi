@@ -49,10 +49,10 @@ public sealed class UserProfile
     public UserWorkPage WorksPage { get; init; } = new();
 
     /// <summary>账号收藏的剧集。</summary>
-    public IReadOnlyList<Drama> Collections { get; init; } = [];
+    public IReadOnlyList<Drama> Favorites { get; init; } = [];
 
     /// <summary>收藏列表的分页状态。</summary>
-    public UserPageInfo CollectionsPage { get; init; } = new();
+    public UserPageInfo FavoritesPage { get; init; } = new();
 
     /// <summary>账号点赞过的条目。</summary>
     public IReadOnlyList<LikeItem> Likes { get; init; } = [];

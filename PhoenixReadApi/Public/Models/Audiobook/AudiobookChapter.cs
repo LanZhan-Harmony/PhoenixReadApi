@@ -3,7 +3,7 @@ namespace PhoenixReadApi;
 /// <summary>有声听书章节/分集目录条目。</summary>
 public sealed class AudiobookChapter
 {
-    /// <summary>音频章节 ID（<c>item_id</c>）。</summary>
+    /// <summary>音频章节 ID。</summary>
     public string Id { get; init; } = string.Empty;
 
     /// <summary>章节标题。</summary>

@@ -84,7 +84,7 @@ public sealed class SearchAndRecommendationTests
             DramaType.LiveDrama,
             offset: 0,
             sessionId: null,
-            seen: null,
+            seenIds: null,
             cancellationToken: timeout.Token
         );
 
@@ -109,7 +109,7 @@ public sealed class SearchAndRecommendationTests
             DramaType.MotionComic,
             offset: 0,
             sessionId: null,
-            seen: null,
+            seenIds: null,
             cancellationToken: timeout.Token
         );
 
@@ -134,7 +134,7 @@ public sealed class SearchAndRecommendationTests
             DramaType.AiDrama,
             offset: 0,
             sessionId: null,
-            seen: null,
+            seenIds: null,
             cancellationToken: timeout.Token
         );
 
@@ -168,7 +168,7 @@ public sealed class SearchAndRecommendationTests
             DramaType.LiveDrama,
             offset: firstPage.NextOffset,
             sessionId: firstPage.SessionId,
-            seen: firstPage.Items.Select(static item => item.Id),
+            seenIds: firstPage.Items.Select(static item => item.Id),
             cancellationToken: timeout.Token
         );
 

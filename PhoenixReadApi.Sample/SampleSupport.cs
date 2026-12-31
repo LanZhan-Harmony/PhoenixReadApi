@@ -219,7 +219,7 @@ internal static partial class SampleSteps
         if (profile is not null)
         {
             Console.WriteLine(
-                $"  用户：{profile.User.Id}/{profile.User.Name} | collections={profile.Collections.Count} likes={profile.Likes.Count} circle={profile.CircleItems.Count} works={profile.Works.Count}"
+                $"  用户：{profile.User.Id}/{profile.User.Name} | favorites={profile.Favorites.Count} likes={profile.Likes.Count} circle={profile.CircleItems.Count} works={profile.Works.Count}"
             );
         }
     }

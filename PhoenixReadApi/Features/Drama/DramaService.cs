@@ -46,36 +46,22 @@ internal sealed partial class DramaService : PhoenixFeatureService
             return cached;
         }
 
-        Lazy<Task<DramaDetails>> pending = _pending.GetOrAdd(
+        Task<DramaDetails> shared = GetOrStartSharedTask(
+            _pending,
             normalizedId,
-            static (id, state) =>
-                new Lazy<Task<DramaDetails>>(
-                    () => state.LoadAsync(id),
-                    LazyThreadSafetyMode.ExecutionAndPublication
-                ),
-            this
+            () => LoadAsync(normalizedId),
+            cancellationToken
         );
-        try
+        DramaDetails result = await shared.WaitAsync(cancellationToken).ConfigureAwait(false);
+        lock (_stateLock)
         {
-            DramaDetails result = await pending
-                .Value.WaitAsync(cancellationToken)
-                .ConfigureAwait(false);
-            lock (_stateLock)
-            {
-                _cache[normalizedId] = new CachedValue<DramaDetails>(
-                    result,
-                    DateTimeOffset.UtcNow.Add(CacheLifetime)
-                );
-            }
-
-            return result;
-        }
-        finally
-        {
-            _pending.TryRemove(
-                new KeyValuePair<string, Lazy<Task<DramaDetails>>>(normalizedId, pending)
+            _cache[normalizedId] = new CachedValue<DramaDetails>(
+                result,
+                DateTimeOffset.UtcNow.Add(CacheLifetime)
             );
         }
+
+        return result;
     }
 
     private async Task<DramaDetails> LoadAsync(string dramaId)
@@ -174,7 +160,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
             Episodes = episodes,
             AlbumId = detail.EffectiveAlbumId,
             IsMultiSeason = detail.IsMultiSeason,
-            SeasonIndex = detail.SeasonIndex > 0 ? detail.SeasonIndex : 1,
+            SeasonNumber = detail.SeasonIndex > 0 ? detail.SeasonIndex : 1,
             SourceNovel = MapSourceNovel(detail.RelateBook),
         };
     }
@@ -264,7 +250,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
             Duration =
                 dto.DurationSeconds > 0 ? TimeSpan.FromSeconds(dto.DurationSeconds) : TimeSpan.Zero,
             CoverUrl = dto.EffectiveCover,
-            Playable = !dto.DisablePlay,
+            IsPlayable = !dto.DisablePlay,
             IsVertical = dto.Vertical,
             IsNewlyUpdated = dto.IsNewlyUpdate,
             CommentCount = dto.CommentCount,
@@ -356,7 +342,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
                     Episodes = episodes,
                     AlbumId = videoData.EffectiveAlbumId,
                     IsMultiSeason = videoData.IsMultiSeason,
-                    SeasonIndex = videoData.SeasonIndex > 0 ? videoData.SeasonIndex : 1,
+                    SeasonNumber = videoData.SeasonIndex > 0 ? videoData.SeasonIndex : 1,
                     SourceNovel = MapSourceNovel(entry.RelateBook),
                 };
             }
@@ -422,7 +408,8 @@ internal sealed partial class DramaService : PhoenixFeatureService
                         {
                             DramaId = sid,
                             Title = ValueNormalizer.First(item.SeriesTitle, item.Title, item.Name),
-                            Index = item.SeasonIndex > 0 ? item.SeasonIndex : seasons.Count + 1,
+                            SeasonNumber =
+                                item.SeasonIndex > 0 ? item.SeasonIndex : seasons.Count + 1,
                             CoverUrl = ValueNormalizer.First(item.Cover, item.SeriesCover),
                             EpisodeCount = item.EpisodeCount,
                             Status = sid == dramaId ? details.Drama.Status : ReleaseStatus.Unknown,
@@ -432,12 +419,12 @@ internal sealed partial class DramaService : PhoenixFeatureService
 
                 if (seasons.Count > 0)
                 {
-                    seasons.Sort(static (a, b) => a.Index.CompareTo(b.Index));
+                    seasons.Sort(static (a, b) => a.SeasonNumber.CompareTo(b.SeasonNumber));
                     return seasons;
                 }
             }
         }
-        catch (Exception)
+        catch (Exception exception) when (IsRecoverable(exception))
         {
             // Plan feed 降级
         }
@@ -464,7 +451,8 @@ internal sealed partial class DramaService : PhoenixFeatureService
                         {
                             DramaId = sid,
                             Title = item.Title,
-                            Index = item.SeasonIndex > 0 ? item.SeasonIndex : seasons.Count + 1,
+                            SeasonNumber =
+                                item.SeasonIndex > 0 ? item.SeasonIndex : seasons.Count + 1,
                             CoverUrl = item.Cover,
                             EpisodeCount = item.EpisodeCount,
                             Status =
@@ -477,11 +465,11 @@ internal sealed partial class DramaService : PhoenixFeatureService
 
                 if (seasons.Count > 0)
                 {
-                    seasons.Sort(static (a, b) => a.Index.CompareTo(b.Index));
+                    seasons.Sort(static (a, b) => a.SeasonNumber.CompareTo(b.SeasonNumber));
                     return seasons;
                 }
             }
-            catch (Exception)
+            catch (Exception exception) when (IsRecoverable(exception))
             {
                 // 合集接口降级
             }
@@ -494,7 +482,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
             {
                 DramaId = dramaId,
                 Title = details.Drama.Title,
-                Index = details.SeasonIndex > 0 ? details.SeasonIndex : 1,
+                SeasonNumber = details.SeasonNumber > 0 ? details.SeasonNumber : 1,
                 CoverUrl = details.Drama.CoverUrl,
                 EpisodeCount = details.Episodes.Count,
                 Status = details.Drama.Status,
@@ -733,8 +721,8 @@ internal sealed partial class DramaService : PhoenixFeatureService
             Description = book.Abstract,
             Status = status,
             CoverUrl = book.ThumbUrl,
-            ReadCount = book.ReadCount,
-            SerialCount = book.SerialCount,
+            ActiveReaderCount = book.ReadCount,
+            ChapterCount = book.SerialCount,
             Tags = tags,
         };
     }
@@ -768,7 +756,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
             ShortTitle = info.BookShortName,
             Status = status,
             CoverUrl = info.ThumbUrl,
-            ReadCount = info.ReadCount,
+            ActiveReaderCount = info.ReadCount,
             Tags = tags,
         };
     }

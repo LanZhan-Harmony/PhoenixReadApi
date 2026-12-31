@@ -66,7 +66,7 @@ public sealed partial class PhoenixReadApiClient
 
     /// <summary>获取并解密指定小说单个章节的正文内容。</summary>
     /// <param name="novelId">所属小说 ID。</param>
-    /// <param name="chapterId">章节 ID（<c>item_id</c>）。</param>
+    /// <param name="chapterId">章节 ID。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>解密后的章节正文对象。</returns>
     public Task<NovelChapterContent> GetNovelChapterContentAsync(

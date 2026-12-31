@@ -3,7 +3,7 @@ namespace PhoenixReadApi;
 /// <summary>解密后的漫画话次图片列表及加密元数据。</summary>
 public sealed class ComicChapterContent
 {
-    /// <summary>话次 ID（<c>item_id</c>）。</summary>
+    /// <summary>话次 ID。</summary>
     public string Id { get; init; } = string.Empty;
 
     /// <summary>所属漫画 ID。</summary>

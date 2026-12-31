@@ -7,7 +7,7 @@ public sealed partial class PhoenixReadApiClient
     /// </summary>
     /// <param name="dramaId">剧集 ID。</param>
     /// <param name="videoId">分集视频 ID。</param>
-    /// <param name="startMs">时间窗口起点（毫秒）。</param>
+    /// <param name="startOffsetMs">起始时间偏移（毫秒）。</param>
     /// <param name="durationMs">时间窗口长度（毫秒），不是结束时间。</param>
     /// <param name="cancellationToken">取消请求的令牌。</param>
     /// <returns>
@@ -21,23 +21,23 @@ public sealed partial class PhoenixReadApiClient
     public Task<DanmakuPage> GetDramaEpisodeDanmakuAsync(
         string dramaId,
         string videoId,
-        long startMs,
+        long startOffsetMs,
         long durationMs,
         CancellationToken cancellationToken = default
-    ) => _danmaku.GetAsync(dramaId, videoId, startMs, durationMs, cancellationToken);
+    ) => _danmaku.GetAsync(dramaId, videoId, startOffsetMs, durationMs, cancellationToken);
 
     /// <summary>获取独立短视频或视频合集分集在指定时间窗口内的弹幕。</summary>
     /// <param name="videoId">短视频或合集分集视频 ID，必须是数字字符串。</param>
-    /// <param name="startMs">起始时间偏移（毫秒）。</param>
+    /// <param name="startOffsetMs">起始时间偏移（毫秒）。</param>
     /// <param name="durationMs">查询窗口时长（毫秒），必须大于 0 且不超过 24 小时。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>按时间排序并清洗后的弹幕分页结果。</returns>
     public Task<DanmakuPage> GetShortVideoDanmakuAsync(
         string videoId,
-        long startMs,
+        long startOffsetMs,
         long durationMs,
         CancellationToken cancellationToken = default
-    ) => _danmaku.GetShortVideoAsync(videoId, startMs, durationMs, cancellationToken);
+    ) => _danmaku.GetShortVideoAsync(videoId, startOffsetMs, durationMs, cancellationToken);
 
     /// <summary>为短剧分集发送一条弹幕。</summary>
     /// <param name="dramaId">剧集 ID。</param>
@@ -70,19 +70,19 @@ public sealed partial class PhoenixReadApiClient
     ) => _comment.SendShortVideoDanmakuAsync(videoId, text, offsetMs, cancellationToken);
 
     /// <summary>点赞或取消点赞弹幕。</summary>
-    /// <param name="commentId">弹幕 ID。</param>
+    /// <param name="danmakuId">弹幕 ID。</param>
     /// <param name="videoId">视频 ID。</param>
     /// <param name="active">true 表示点赞，false 表示取消点赞。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>服务端操作结果。</returns>
     public Task<PhoenixOperationResult> SetDanmakuLikeAsync(
-        string commentId,
+        string danmakuId,
         string videoId,
         bool active = true,
         CancellationToken cancellationToken = default
     ) =>
         _comment.LikeCommentAsync(
-            commentId,
+            danmakuId,
             videoId,
             active,
             cancellationToken,
@@ -91,17 +91,17 @@ public sealed partial class PhoenixReadApiClient
         );
 
     /// <summary>删除一条弹幕。</summary>
-    /// <param name="commentId">弹幕 ID。</param>
+    /// <param name="danmakuId">弹幕 ID。</param>
     /// <param name="videoId">视频 ID。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>服务端操作结果。</returns>
     public Task<PhoenixOperationResult> DeleteDanmakuAsync(
-        string commentId,
+        string danmakuId,
         string videoId,
         CancellationToken cancellationToken = default
     ) =>
         _comment.DeleteCommentAsync(
-            commentId,
+            danmakuId,
             videoId,
             cancellationToken,
             dataType: 4,

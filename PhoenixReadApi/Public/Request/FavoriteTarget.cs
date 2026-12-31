@@ -1,12 +1,12 @@
 namespace PhoenixReadApi;
 
-/// <summary>收藏或取消收藏操作的目标描述符（支持短剧、视频合集、短视频、图文帖子、有声书与小说）。</summary>
+/// <summary>收藏或取消收藏操作的目标描述符（支持短剧、视频合集、短视频、图文帖子、有声书、小说与漫画）。</summary>
 public sealed class FavoriteTarget
 {
     /// <summary>目标内容类型。</summary>
     public required PhoenixContentType ContentType { get; init; }
 
-    /// <summary>目标内容 ID（短剧/合集/短视频/图文/有声书/小说 ID）。</summary>
+    /// <summary>目标作品或内容的唯一标识。</summary>
     public required string TargetId { get; init; }
 
     /// <summary>分集视频 ID（仅短剧收藏定位需要）。</summary>
@@ -43,16 +43,16 @@ public sealed class FavoriteTarget
         new() { ContentType = PhoenixContentType.Post, TargetId = postId };
 
     /// <summary>构造有声听书书架收藏目标。</summary>
-    /// <param name="bookId">书籍 ID 或听书资源 ID（<c>listen_book_id</c>）。</param>
+    /// <param name="audiobookId">有声书 ID 或原著小说 ID。</param>
     /// <returns>有声书收藏目标描述符。</returns>
-    public static FavoriteTarget FromAudiobook(string bookId) =>
-        new() { ContentType = PhoenixContentType.Audiobook, TargetId = bookId };
+    public static FavoriteTarget FromAudiobook(string audiobookId) =>
+        new() { ContentType = PhoenixContentType.Audiobook, TargetId = audiobookId };
 
     /// <summary>构造小说书架收藏目标。</summary>
-    /// <param name="bookId">小说 ID。</param>
+    /// <param name="novelId">小说 ID。</param>
     /// <returns>小说收藏目标描述符。</returns>
-    public static FavoriteTarget FromNovel(string bookId) =>
-        new() { ContentType = PhoenixContentType.Book, TargetId = bookId };
+    public static FavoriteTarget FromNovel(string novelId) =>
+        new() { ContentType = PhoenixContentType.Book, TargetId = novelId };
 
     /// <summary>构造漫画书架收藏目标。</summary>
     /// <param name="comicId">漫画 ID。</param>

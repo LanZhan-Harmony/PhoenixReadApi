@@ -45,8 +45,7 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
     private const string ComicHotCellName = "热门推荐";
 
     private readonly Lock _comicMetaLock = new();
-    private string _cachedComicCellId = string.Empty;
-    private string _cachedComicPlanId = string.Empty;
+    private ComicHotMeta? _cachedComicMeta;
     private readonly Lock _dramaFilterMetaLock = new();
     private readonly Dictionary<int, DramaTabFilterMeta> _dramaTabFilterMeta = [];
 
@@ -284,29 +283,42 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
             cancellationToken
         );
 
+    internal async Task<IReadOnlyList<ComicHotCategory>> GetComicCategoriesAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        ComicHotMeta meta = await EnsureComicHotMetaAsync(cancellationToken).ConfigureAwait(false);
+        return meta.Categories;
+    }
+
     internal async Task<DiscoverPage<Comic>> GetComicPageAsync(
-        ComicHotCategory category,
+        string? categoryId,
         string? cursor,
         CancellationToken cancellationToken
     )
     {
-        if (!Enum.IsDefined(category))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(category),
-                category,
-                "不支持的漫画热门推荐分类。"
-            );
-        }
-
-        int categoryId = (int)category;
         if (!string.IsNullOrWhiteSpace(cursor))
         {
             DiscoverCellChangeState state = DecodeCursor(cursor);
             return await FetchComicHotChangeAsync(state, cancellationToken).ConfigureAwait(false);
         }
 
-        if (category == ComicHotCategory.Urban)
+        string normalizedCategoryId = string.IsNullOrWhiteSpace(categoryId)
+            ? string.Empty
+            : categoryId.Trim();
+        if (normalizedCategoryId.Length > 0 && !ValueNormalizer.IsNumericId(normalizedCategoryId))
+        {
+            throw new ArgumentException("漫画分类 ID 必须为非负纯数字。", nameof(categoryId));
+        }
+
+        ComicHotMeta? cached;
+        lock (_comicMetaLock)
+        {
+            cached = _cachedComicMeta;
+        }
+
+        // 首次调用直接拉取 tab/v，一次完成元数据缓存与默认分类首屏提取
+        if (cached is null)
         {
             AppBookmallTabItemDto? tab = await FetchTabAsync(
                     ComicTabType,
@@ -320,55 +332,65 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
             AppBookmallCellDto? hotCell = tab?.CellData.FirstOrDefault(static c =>
                 c.ShowType == ComicHotShowType
             );
-            if (hotCell is not null)
+            if (hotCell is null)
             {
-                string cellId = ResolveCellId(hotCell);
-                string planId = ParsePlanIdFromUrl(hotCell.CellUrl);
-                CacheComicHotMeta(cellId, planId);
-
-                List<Comic> items = [];
-                HashSet<string> seen = [with(StringComparer.Ordinal)];
-                ExtractComicsFromPictureData(hotCell.PictureData, categoryId, items, seen);
-
-                if (items.Count > 0)
-                {
-                    DiscoverCellChangeState nextState = new()
-                    {
-                        CellId = cellId,
-                        PlanId = planId,
-                        CategoryId = categoryId.ToString(CultureInfo.InvariantCulture),
-                        TabType = ComicTabType.ToString(CultureInfo.InvariantCulture),
-                        ShowType = ComicHotShowType.ToString(CultureInfo.InvariantCulture),
-                        Offset = items.Count,
-                        Limit = 24,
-                        UseV1Endpoint = true,
-                    };
-                    return new DiscoverPage<Comic>
-                    {
-                        Items = items,
-                        Cursor = string.IsNullOrWhiteSpace(cellId)
-                            ? string.Empty
-                            : EncodeCursor(nextState),
-                        HasMore = !string.IsNullOrWhiteSpace(cellId),
-                    };
-                }
+                return new DiscoverPage<Comic>();
             }
+
+            cached = BuildAndCacheComicHotMeta(hotCell);
+            string resolvedFirst = ResolveComicCategoryId(cached, normalizedCategoryId);
+            int parsedFirst = int.Parse(
+                resolvedFirst,
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture
+            );
+
+            List<Comic> firstItems = [];
+            HashSet<string> seen = [with(StringComparer.Ordinal)];
+            ExtractComicsFromPictureData(
+                hotCell.PictureData,
+                parsedFirst,
+                firstItems,
+                seen,
+                allowFallbackToOtherGroups: false
+            );
+            if (firstItems.Count > 0)
+            {
+                DiscoverCellChangeState nextState = new()
+                {
+                    CellId = cached.CellId,
+                    PlanId = cached.PlanId,
+                    CategoryId = resolvedFirst,
+                    TabType = ComicTabType.ToString(CultureInfo.InvariantCulture),
+                    ShowType = ComicHotShowType.ToString(CultureInfo.InvariantCulture),
+                    Offset = firstItems.Count,
+                    Limit = 24,
+                    UseV1Endpoint = true,
+                };
+                return new DiscoverPage<Comic>
+                {
+                    Items = firstItems,
+                    Cursor = string.IsNullOrWhiteSpace(cached.CellId)
+                        ? string.Empty
+                        : EncodeCursor(nextState),
+                    HasMore = !string.IsNullOrWhiteSpace(cached.CellId),
+                };
+            }
+
+            normalizedCategoryId = resolvedFirst;
         }
 
-        (string cachedCellId, string cachedPlanId) = await EnsureComicHotMetaAsync(
-                cancellationToken
-            )
-            .ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(cachedCellId))
+        if (string.IsNullOrWhiteSpace(cached.CellId))
         {
             return new DiscoverPage<Comic>();
         }
 
+        string effectiveCategoryId = ResolveComicCategoryId(cached, normalizedCategoryId);
         DiscoverCellChangeState initialState = new()
         {
-            CellId = cachedCellId,
-            PlanId = cachedPlanId,
-            CategoryId = categoryId.ToString(CultureInfo.InvariantCulture),
+            CellId = cached.CellId,
+            PlanId = cached.PlanId,
+            CategoryId = effectiveCategoryId,
             TabType = ComicTabType.ToString(CultureInfo.InvariantCulture),
             ShowType = ComicHotShowType.ToString(CultureInfo.InvariantCulture),
             Offset = 0,
@@ -1040,15 +1062,13 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
         );
     }
 
-    private async Task<(string CellId, string PlanId)> EnsureComicHotMetaAsync(
-        CancellationToken cancellationToken
-    )
+    private async Task<ComicHotMeta> EnsureComicHotMetaAsync(CancellationToken cancellationToken)
     {
         lock (_comicMetaLock)
         {
-            if (_cachedComicCellId.Length > 0)
+            if (_cachedComicMeta is not null)
             {
-                return (_cachedComicCellId, _cachedComicPlanId);
+                return _cachedComicMeta;
             }
         }
 
@@ -1065,31 +1085,72 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
         );
         if (hotCell is null)
         {
-            return (string.Empty, string.Empty);
+            return new ComicHotMeta(string.Empty, string.Empty, []);
         }
 
+        return BuildAndCacheComicHotMeta(hotCell);
+    }
+
+    private ComicHotMeta BuildAndCacheComicHotMeta(AppBookmallCellDto hotCell)
+    {
         string cellId = ResolveCellId(hotCell);
         string planId = ParsePlanIdFromUrl(hotCell.CellUrl);
-        CacheComicHotMeta(cellId, planId);
-        return (cellId, planId);
-    }
-
-    private void CacheComicHotMeta(string cellId, string planId)
-    {
-        if (string.IsNullOrWhiteSpace(cellId))
+        List<ComicHotCategory> categories = [];
+        HashSet<string> seen = [with(StringComparer.Ordinal)];
+        foreach (AppBookmallPictureData group in hotCell.PictureData ?? [])
         {
-            return;
-        }
-
-        lock (_comicMetaLock)
-        {
-            _cachedComicCellId = cellId;
-            if (!string.IsNullOrWhiteSpace(planId))
+            if (group.CategoryId <= 0 || string.IsNullOrWhiteSpace(group.Title))
             {
-                _cachedComicPlanId = planId;
+                continue;
+            }
+
+            string id = group.CategoryId.ToString(CultureInfo.InvariantCulture);
+            if (seen.Add(id))
+            {
+                categories.Add(new ComicHotCategory { Id = id, Name = group.Title.Trim() });
             }
         }
+
+        ComicHotMeta meta = new(cellId, planId, categories);
+        if (cellId.Length > 0)
+        {
+            lock (_comicMetaLock)
+            {
+                _cachedComicMeta = meta;
+            }
+        }
+
+        return meta;
     }
+
+    private static string ResolveComicCategoryId(ComicHotMeta meta, string normalizedCategoryId)
+    {
+        if (normalizedCategoryId.Length == 0)
+        {
+            return meta.Categories.Count > 0 ? meta.Categories[0].Id : "1";
+        }
+
+        if (
+            meta.Categories.Count > 0
+            && !meta.Categories.Any(c =>
+                string.Equals(c.Id, normalizedCategoryId, StringComparison.Ordinal)
+            )
+        )
+        {
+            throw new ArgumentException(
+                $"不支持的漫画热门推荐分类：{normalizedCategoryId}。",
+                "categoryId"
+            );
+        }
+
+        return normalizedCategoryId;
+    }
+
+    private sealed record ComicHotMeta(
+        string CellId,
+        string PlanId,
+        IReadOnlyList<ComicHotCategory> Categories
+    );
 
     private static DiscoverPage<T> BuildNextPage<T>(
         DiscoverCellChangeState state,
@@ -1358,7 +1419,14 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
         {
             foreach (DramaDto item in nestedVideos)
             {
-                AddCommunityShortVideo(item, items, seen, filterIds, directDetail.SeriesPlayCount);
+                AddCommunityShortVideo(
+                    item,
+                    items,
+                    seen,
+                    filterIds,
+                    directDetail.SeriesPlayCount,
+                    directDetail
+                );
             }
         }
 
@@ -1388,7 +1456,8 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
         List<CommunityDiscoverItem> items,
         HashSet<string> seen,
         List<string> filterIds,
-        string? playCountOverride = null
+        string? playCountOverride = null,
+        DramaVideoDetailDto? parentDetail = null
     )
     {
         if (dto.ContentType != 1001)
@@ -1396,7 +1465,7 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
             return;
         }
 
-        ShortVideo? video = MapShortVideo(dto, playCountOverride);
+        ShortVideo? video = MapShortVideo(dto, playCountOverride, parentDetail);
         if (video is not null && seen.Add("sv:" + video.Id))
         {
             items.Add(video);
@@ -1478,9 +1547,9 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
                     book.CoverUrl,
                     string.Empty
                 ),
-                ListenCount = book.ListenCount > 0 ? book.ListenCount : book.ReadCount,
+                ActiveListenerCount = book.ListenCount > 0 ? book.ListenCount : book.ReadCount,
                 Score = ValueNormalizer.Score(book.Score),
-                SerialCount = book.SerialCount,
+                ChapterCount = book.SerialCount,
                 Tags = CollectBookTags(book),
             }
         );
@@ -1553,8 +1622,8 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
                 StatusText = statusText,
                 CoverUrl = book.CoverUrl,
                 Score = ValueNormalizer.Score(book.Score),
-                SerialCount = book.SerialCount,
-                ReadCount = book.ReadCount,
+                ChapterCount = book.SerialCount,
+                ActiveReaderCount = book.ReadCount,
                 Tags = CollectBookTags(book),
             }
         );
@@ -1564,7 +1633,8 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
         IReadOnlyList<AppBookmallPictureData> pictureData,
         int targetCategoryId,
         List<Comic> items,
-        HashSet<string> seen
+        HashSet<string> seen,
+        bool allowFallbackToOtherGroups = true
     )
     {
         IEnumerable<AppBookmallPictureData> matched = pictureData.Where(p =>
@@ -1578,7 +1648,7 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
             }
         }
 
-        if (items.Count == 0 && targetCategoryId != 0)
+        if (allowFallbackToOtherGroups && items.Count == 0 && targetCategoryId != 0)
         {
             foreach (AppBookmallPictureData group in pictureData)
             {
@@ -1617,8 +1687,8 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
                 StatusText = statusText,
                 CoverUrl = book.CoverUrl,
                 Score = ValueNormalizer.Score(book.Score),
-                SerialCount = book.SerialCount,
-                ReadCount = book.ReadCount,
+                ChapterCount = book.SerialCount,
+                ActiveReaderCount = book.ReadCount,
                 Tags = CollectBookTags(book),
             }
         );
@@ -1676,7 +1746,11 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
         };
     }
 
-    private static ShortVideo? MapShortVideo(DramaDto dto, string? playCountOverride)
+    private static ShortVideo? MapShortVideo(
+        DramaDto dto,
+        string? playCountOverride,
+        DramaVideoDetailDto? parentDetail = null
+    )
     {
         string vid = ValueNormalizer.First(dto.SeriesId, dto.SeriesIdNumber, dto.VideoId);
         if (!ValueNormalizer.IsNumericId(vid))
@@ -1695,6 +1769,14 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
         )
             ? parsedCreatedAt
             : 0;
+        User author = MapCreatorUser(dto.UgcUserInfo);
+        if (author.Id.Length == 0 && author.Name.Length == 0)
+        {
+            author = MapCreatorUser(parentDetail?.UgcUserInfo);
+        }
+
+        long favoriteCount =
+            dto.FollowedCount > 0 ? dto.FollowedCount : parentDetail?.FollowedCount ?? 0;
         return new ShortVideo
         {
             Id = vid,
@@ -1702,14 +1784,18 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
             Description = ValueNormalizer.First(dto.SeriesIntro, dto.VideoDescription, dto.Intro),
             CoverUrl = DramaMapper.ResolveCover(dto),
             Duration = TimeSpan.FromSeconds(Math.Max(0, dto.DurationSeconds)),
-            Author = MapCreatorUser(dto.UgcUserInfo),
+            Author = author,
             CreatedAtUnixSeconds = Math.Max(0, createdAt),
             LikeCount = Math.Max(dto.DiggCount, dto.DiggedCount),
-            FavoriteCount = Math.Max(0, dto.FollowedCount),
+            FavoriteCount = Math.Max(0, favoriteCount),
             PlayCount = Math.Max(0, playCount),
             IsLiked = dto.HasDigg,
             IsFavorited = dto.Followed,
-            IsAiGenerated = dto.AiUsageType > 0 || !string.IsNullOrWhiteSpace(dto.AiLogoImageUrl),
+            IsAiGenerated =
+                dto.AiUsageType > 0
+                || !string.IsNullOrWhiteSpace(dto.AiLogoImageUrl)
+                || (parentDetail?.AiUsageType ?? 0) > 0
+                || !string.IsNullOrWhiteSpace(parentDetail?.AiLogoImageUrl),
         };
     }
 
@@ -1760,7 +1846,7 @@ internal sealed partial class DiscoverService : PhoenixFeatureService
         {
             Id = userId,
             Name = ugcUser.BaseInfo?.Name ?? string.Empty,
-            Introduction = ugcUser.BaseInfo?.Description ?? string.Empty,
+            Description = ugcUser.BaseInfo?.Description ?? string.Empty,
             AvatarUrl = ugcUser.BaseInfo?.AvatarUrl ?? string.Empty,
         };
     }

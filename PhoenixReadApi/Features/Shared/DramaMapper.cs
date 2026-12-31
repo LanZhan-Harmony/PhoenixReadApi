@@ -295,7 +295,7 @@ internal static class DramaMapper
         {
             Id = userId,
             Name = ugcUser.BaseInfo?.Name ?? string.Empty,
-            Introduction = ugcUser.BaseInfo?.Description ?? string.Empty,
+            Description = ugcUser.BaseInfo?.Description ?? string.Empty,
             AvatarUrl = ugcUser.BaseInfo?.AvatarUrl ?? string.Empty,
         };
     }
@@ -510,7 +510,7 @@ internal static class DramaMapper
             {
                 Id = id,
                 Name = name ?? string.Empty,
-                Introduction = introduction ?? string.Empty,
+                Description = introduction ?? string.Empty,
                 AvatarUrl = avatarUrl ?? string.Empty,
             };
             if (positions.TryGetValue(id, out int position))
@@ -535,7 +535,7 @@ internal static class DramaMapper
             {
                 Id = first.User.Id.Length > 0 ? first.User.Id : user.Id,
                 Name = ValueNormalizer.First(first.User.Name, user.Name),
-                Introduction = ValueNormalizer.First(first.User.Introduction, user.Introduction),
+                Description = ValueNormalizer.First(first.User.Description, user.Description),
                 AvatarUrl = ValueNormalizer.First(first.User.AvatarUrl, user.AvatarUrl),
             },
             Roles = MergeRoles(first.Roles, roles),

@@ -66,7 +66,7 @@ public sealed class DramaBatchDetailsTests
         await Assert.That(details.Count).IsEqualTo(1);
         await Assert.That(details[0].AlbumId).IsEqualTo("7540959931562740761");
         await Assert.That(details[0].IsMultiSeason).IsTrue();
-        await Assert.That(details[0].SeasonIndex).IsEqualTo(2);
+        await Assert.That(details[0].SeasonNumber).IsEqualTo(2);
         await Assert.That(details[0].SourceNovel?.Title).IsEqualTo("一品布衣原著");
     }
 

@@ -106,7 +106,7 @@ internal sealed class NotificationService : PhoenixFeatureService
                     Title = ValueNormalizer.First(common.Title, id),
                     CoverUrl = common.CoverUrl,
                     EpisodeCount = Math.Max(0, expand.EpisodeCount),
-                    LatestWatchedEpisodeIndex = Math.Max(0, expand.LatestWatchedIndex),
+                    LatestWatchedEpisodeNumber = Math.Max(0, expand.LatestWatchedIndex),
                     HasWatchedLatest = expand.HasWatchedLatest,
                     IsFinished = expand.SeriesStatus == 1,
                     UpdateFrequency = expand.UpdateInfo.Frequency,
@@ -165,7 +165,7 @@ internal sealed class NotificationService : PhoenixFeatureService
 
             int lastSeen = _lastKnownEpisodes.TryGetValue(item.DramaId, out int ep)
                 ? ep
-                : Math.Max(0, item.LatestWatchedEpisodeIndex);
+                : Math.Max(0, item.LatestWatchedEpisodeNumber);
 
             if (item.EpisodeCount > lastSeen)
             {
@@ -177,7 +177,7 @@ internal sealed class NotificationService : PhoenixFeatureService
                     DramaId = item.DramaId,
                     Title = item.Title,
                     CoverUrl = item.CoverUrl,
-                    FromEpisode = lastSeen,
+                    StartEpisodeNumber = lastSeen,
                     EpisodeCount = item.EpisodeCount,
                     CreatedAtUnixMilliseconds =
                         item.LastReleasedAtUnixMilliseconds > 0
@@ -228,7 +228,7 @@ internal sealed class NotificationService : PhoenixFeatureService
                     DramaId = notice.DramaId,
                     Title = notice.Title,
                     CoverUrl = notice.CoverUrl,
-                    FromEpisode = notice.FromEpisode,
+                    StartEpisodeNumber = notice.StartEpisodeNumber,
                     EpisodeCount = notice.EpisodeCount,
                     CreatedAtUnixMilliseconds = notice.CreatedAtUnixMilliseconds,
                     IsRead = true,

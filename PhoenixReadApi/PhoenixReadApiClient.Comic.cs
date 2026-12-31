@@ -22,7 +22,7 @@ public sealed partial class PhoenixReadApiClient
 
     /// <summary>获取并解密指定漫画单个话次的图片列表与加密元数据。</summary>
     /// <param name="comicId">所属漫画 ID。</param>
-    /// <param name="chapterId">话次 ID（<c>item_id</c>）。</param>
+    /// <param name="chapterId">话次 ID。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>解密后的话次内容对象。</returns>
     public Task<ComicChapterContent> GetComicChapterContentAsync(

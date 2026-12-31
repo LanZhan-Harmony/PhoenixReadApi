@@ -3,7 +3,7 @@ namespace PhoenixReadApi;
 /// <summary>小说章节目录条目。</summary>
 public sealed class NovelChapter
 {
-    /// <summary>章节 ID（<c>item_id</c>）。</summary>
+    /// <summary>章节 ID。</summary>
     public string Id { get; init; } = string.Empty;
 
     /// <summary>章节标题。</summary>

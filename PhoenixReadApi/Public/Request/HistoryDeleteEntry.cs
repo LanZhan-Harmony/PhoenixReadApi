@@ -6,7 +6,7 @@ public sealed class HistoryDeleteEntry
     /// <summary>历史记录类型。</summary>
     public required PhoenixContentType ContentType { get; init; }
 
-    /// <summary>目标内容 ID（小说/有声书/短剧/合集/短视频/图文 ID）。</summary>
+    /// <summary>目标作品或内容的唯一标识。</summary>
     public required string TargetId { get; init; }
 
     /// <summary>集数或子视频序号（视频类默认为 1，其他为 0）。</summary>
@@ -44,16 +44,16 @@ public sealed class HistoryDeleteEntry
         new() { ContentType = PhoenixContentType.Post, TargetId = postId };
 
     /// <summary>构造删除小说历史的条目。</summary>
-    public static HistoryDeleteEntry FromNovel(string bookId) =>
-        new() { ContentType = PhoenixContentType.Book, TargetId = bookId };
+    public static HistoryDeleteEntry FromNovel(string novelId) =>
+        new() { ContentType = PhoenixContentType.Book, TargetId = novelId };
 
     /// <summary>构造删除漫画历史的条目。</summary>
     public static HistoryDeleteEntry FromComic(string comicId) =>
         new() { ContentType = PhoenixContentType.Book, TargetId = comicId };
 
     /// <summary>构造删除有声听书历史的条目。</summary>
-    public static HistoryDeleteEntry FromAudiobook(string bookId) =>
-        new() { ContentType = PhoenixContentType.Audiobook, TargetId = bookId };
+    public static HistoryDeleteEntry FromAudiobook(string audiobookId) =>
+        new() { ContentType = PhoenixContentType.Audiobook, TargetId = audiobookId };
 
     /// <summary>从强类型历史记录项直接构造删除条目。</summary>
     public static HistoryDeleteEntry FromItem<T>(HistoryItem<T> item)
@@ -67,6 +67,12 @@ public sealed class HistoryDeleteEntry
             Post p => FromPost(p.Id),
             Novel n => FromNovel(n.Id),
             Comic c => FromComic(c.Id),
+            BookHistoryItem book => book.Value switch
+            {
+                Novel n => FromNovel(n.Id),
+                Comic c => FromComic(c.Id),
+                _ => throw new NotSupportedException($"不支持的书籍历史记录类型: {typeof(T).Name}"),
+            },
             Audiobook ab => FromAudiobook(ab.Id),
             _ => throw new NotSupportedException($"不支持的历史记录目标类型: {typeof(T).Name}"),
         };

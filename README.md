@@ -235,7 +235,8 @@ DiscoverPage<ComprehensiveDiscoverItem> discover = await client.GetComprehensive
     cancellationToken: cts.Token
 );
 DiscoverPage<Novel> novelDiscover = await client.GetNovelDiscoverPageAsync(cancellationToken: cts.Token);
-DiscoverPage<Comic> comicDiscover = await client.GetComicDiscoverPageAsync(ComicHotCategory.Urban, cancellationToken: cts.Token);
+IReadOnlyList<ComicHotCategory> comicCategories = await client.GetComicDiscoverCategoriesAsync(cts.Token);
+DiscoverPage<Comic> comicDiscover = await client.GetComicDiscoverPageAsync(comicCategories.FirstOrDefault()?.Id, cancellationToken: cts.Token);
 DiscoverPage<CommunityDiscoverItem> communityDiscover = await client.GetCommunityDiscoverPageAsync(cancellationToken: cts.Token);
 Console.WriteLine($"发现频道条目数: {discover.Items.Count}, 下一页游标: {discover.Cursor}");
 
@@ -262,7 +263,7 @@ foreach (DailyReleaseItem item in dailyPage.Items)
 NewDramaRecommendationPage newDramas = await client.GetNewDramaRecommendationsAsync(
     channel: AudienceChannel.All,
     offset: 0,
-    limit: 18,
+    count: 18,
     cancellationToken: cts.Token
 );
 foreach (Drama drama in newDramas.Items)
@@ -298,7 +299,7 @@ foreach (SearchSuggestion suggestion in suggestions)
 
 // 1. 搜索剧集（仅返回普通短剧）
 SearchPage<Drama> dramaSearch = await client.SearchDramasAsync("逆袭", cancellationToken: cts.Token);
-Console.WriteLine($"短剧命中: {dramaSearch.Items.Count} 部 (总计: {dramaSearch.Total}, 是否受限: {dramaSearch.Limited})");
+Console.WriteLine($"短剧命中: {dramaSearch.Items.Count} 部 (总计: {dramaSearch.Total}, 是否受限: {dramaSearch.IsLimited})");
 
 // 2. 搜索视频（返回视频合集 VideoAlbum 或独立短视频 ShortVideo 的 C# 15 原生 Union）
 SearchPage<VideoSearchItem> videoSearch = await client.SearchVideosAsync("娇女诡爱畸恋", cancellationToken: cts.Token);
@@ -339,7 +340,7 @@ foreach (BookSearchItem item in bookSearch.Items)
 SearchPage<User> userSearch = await client.SearchUsersAsync("张", count: 5, cancellationToken: cts.Token);
 foreach (User user in userSearch.Items)
 {
-    Console.WriteLine($"明星/演员: {user.Name} (ID: {user.Id}) - 简介: {user.Introduction}");
+    Console.WriteLine($"明星/演员: {user.Name} (ID: {user.Id}) - 简介: {user.Description}");
 }
 
 // 获取搜索框轮播提示词（滚动热搜词）
@@ -503,7 +504,7 @@ if (audioSearch.Items.FirstOrDefault() is { } matchedAudio)
 
     // 解析播放直链与 CENC AES-128 解密密钥（支持 mp4/opus、m4a/aac）
     AudiobookMedia media = await client.ResolveAudiobookMediaAsync(audioDetails.Audiobook.Id, audioDetails.Chapters[0], toneId, cts.Token);
-    // 获取原文高亮时间轴（标题哨兵 start_para == 10000 自动标记为 IsTitle = true；真人讲书返回空列表）
+    // 获取原文高亮时间轴（标题哨兵段落索引 10000 自动标记为 IsTitle = true；真人讲书返回空列表）
     IReadOnlyList<AudiobookTimepoint> timepoints = await client.GetAudiobookTimepointsAsync(audioDetails.Audiobook.Id, audioDetails.Chapters[0], toneId, cts.Token);
     // 批量获取章节级在线/离线 TTS 音色列表（含名称、性别倾向与时长）
     IReadOnlyList<AudiobookChapterTones> tones = await client.GetBatchAudiobookTonesAsync(audioDetails.Chapters.Take(2).Select(static c => c.Id), cts.Token);
@@ -513,7 +514,7 @@ if (audioSearch.Items.FirstOrDefault() is { } matchedAudio)
 > **提示**：
 > - 服务端对紧贴连发的 `/reading/reader/batch_full/v` 请求可能静默截断返回条数，建议适当增加间隔或合并为单批（最多 20 章/话）。
 > - 请勿将 `ComicChapterContent.EncryptionKey`、`AudiobookMedia.DecryptionKey` 或 `PlaybackMedia.DecryptionKey` 写入日志或异常消息；调用 `client.Logout()` 会同步擦除内存中的内容密钥。
-> - 听书的“边听边读”原文可直接复用 `GetNovelChapterContentAsync` 获取；真人讲书切换 AI 朗读时可通过 `Audiobook.RelatedNovelId` 获取原著小说 ID。
+> - 听书的“边听边读”原文可直接复用 `GetNovelChapterContentAsync` 获取；真人讲书切换 AI 朗读时可通过 `Audiobook.SourceNovelId` 获取原著小说 ID。
 
 ---
 
@@ -529,7 +530,7 @@ string videoId = "74987654321";
 DanmakuPage danmaku = await client.GetDramaEpisodeDanmakuAsync(
     dramaId,
     videoId,
-    startMs: 0,
+    startOffsetMs: 0,
     durationMs: 600_000,
     cancellationToken: cts.Token
 );
@@ -597,7 +598,7 @@ await client.ReportHistoryAsync(
 
 // 上报细粒度阅读/播放进度（支持小说段落、有声书章节、短剧、合集、短视频）
 await client.ReportProgressAsync(
-    ProgressUpdate.FromDrama(dramaId, videoId, currentPlayTimeMs: 45_000, cumulativeTotalDurationMs: 120_000),
+    ProgressUpdate.FromDrama(dramaId, videoId, currentPositionMs: 45_000, accumulatedPlayTimeMs: 120_000),
     cts.Token
 );
 
@@ -769,7 +770,7 @@ foreach (CircleItem item in circle.Items)
 
 // 获取图文帖子正文详情（含高清图集与 #话题）与评论
 Post post = await client.GetPostDetailsAsync("7699803166862688830", cts.Token);
-Console.WriteLine($"图文正文: {post.PureText}, 配图数: {post.Images.Count}, 话题: {string.Join(", ", post.Topics)}");
+Console.WriteLine($"图文正文: {post.Text}, 配图数: {post.Images.Count}, 话题: {string.Join(", ", post.Topics)}");
 CommentPage postComments = await client.GetCommentsAsync(CommentTarget.FromPost("7699803166862688830"), count: 20, cancellationToken: cts.Token);
 
 // 获取独立短视频或合集子视频详情、播放链接与评论
@@ -822,9 +823,9 @@ foreach (CommentImage emo in emoticons.Items)
 }
 
 // 收藏表情包
-await client.CollectEmoticonAsync(
+await client.SetEmoticonFavoriteAsync(
     imageId: emoticons.Items[0].Id,
-    isAdd: true,
+    active: true,
     imageUrl: emoticons.Items[0].Url,
     imageWidth: emoticons.Items[0].Width,
     imageHeight: emoticons.Items[0].Height,

@@ -35,8 +35,8 @@ internal sealed class CatalogService : PhoenixFeatureService
         ValidateCategory(category);
         List<string> warnings = [];
         List<Drama> items = [];
-        bool usedWebFallback = category == CatalogCategory.Comic;
-        if (category != CatalogCategory.Comic)
+        bool usedWebFallback = category == CatalogCategory.Animation;
+        if (category != CatalogCategory.Animation)
         {
             try
             {
@@ -79,7 +79,7 @@ internal sealed class CatalogService : PhoenixFeatureService
                 CatalogCategory.LiveDrama => [("real-drama", "真人剧")],
                 CatalogCategory.MotionComic => [("comic-drama", "漫剧")],
                 CatalogCategory.AiDrama => [("ai-drama", "AI剧")],
-                CatalogCategory.Comic => [("comic", "动漫")],
+                CatalogCategory.Animation => [("comic", "动漫")],
                 _ =>
                 [
                     ("real-drama", "真人剧"),
@@ -567,7 +567,7 @@ internal sealed class CatalogService : PhoenixFeatureService
                         AvatarUrl = avatar,
                         Popularity = actor.RecTextItem?.RecommendText ?? string.Empty,
                         RepresentativeWork = actor.Intro ?? string.Empty,
-                        SubTitles = subTitles,
+                        Subtitles = subTitles,
                         RankChangeType = actor.RankChangeData?.ChangeType ?? 0,
                         RankChangeValue = actor.RankChangeData?.ChangeNum ?? 0,
                     }
@@ -673,7 +673,7 @@ internal sealed class CatalogService : PhoenixFeatureService
         DramaType type,
         int offset = 0,
         string? sessionId = null,
-        IEnumerable<string>? seen = null,
+        IEnumerable<string>? seenIds = null,
         CancellationToken cancellationToken = default
     )
     {
@@ -682,7 +682,7 @@ internal sealed class CatalogService : PhoenixFeatureService
             Type = type,
             Offset = offset,
             SessionId = sessionId ?? string.Empty,
-            Seen = [.. seen ?? []],
+            SeenIds = [.. seenIds ?? []],
         };
 
         return GetRecommendationsCoreAsync(query, cancellationToken);
@@ -698,7 +698,7 @@ internal sealed class CatalogService : PhoenixFeatureService
         string[] seen =
         [
             .. query
-                .Seen.Select(static id =>
+                .SeenIds.Select(static id =>
                     id.StartsWith("hongguo:", StringComparison.Ordinal) ? id[8..] : id
                 )
                 .Distinct(StringComparer.Ordinal),

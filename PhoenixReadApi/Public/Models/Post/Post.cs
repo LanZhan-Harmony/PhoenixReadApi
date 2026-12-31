@@ -10,10 +10,10 @@ public sealed class Post
     public string Title { get; init; } = string.Empty;
 
     /// <summary>纯文本内容。</summary>
-    public string PureText { get; init; } = string.Empty;
+    public string Text { get; init; } = string.Empty;
 
     /// <summary>图集图片列表。</summary>
-    public IReadOnlyList<CircleImage> Images { get; init; } = [];
+    public IReadOnlyList<PostImage> Images { get; init; } = [];
 
     /// <summary>发布者信息。</summary>
     public User Author { get; init; } = new();

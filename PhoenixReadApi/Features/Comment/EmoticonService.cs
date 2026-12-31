@@ -84,7 +84,7 @@ internal sealed class EmoticonService : PhoenixFeatureService
         };
     }
 
-    internal async Task<bool> CollectEmoticonAsync(
+    internal async Task<bool> SetEmoticonFavoriteAsync(
         string imageId,
         bool isAdd,
         string imageUrl,

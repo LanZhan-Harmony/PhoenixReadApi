@@ -328,7 +328,7 @@ internal sealed class AudiobookService : PhoenixFeatureService
             AudiobookId = audiobookId,
             ChapterId = ValueNormalizer.First(item.ItemId, chapterId),
             ToneId = toneId,
-            VideoId = ValueNormalizer.First(videoModel?.VideoId, item.Vid),
+            AudioResourceId = ValueNormalizer.First(videoModel?.VideoId, item.Vid),
             Url = ValueNormalizer.First(firstStream?.MainUrl, item.MainUrl),
             BackupUrl = ValueNormalizer.First(firstStream?.BackupUrl, item.BackupUrl),
             Duration = duration,
@@ -380,7 +380,7 @@ internal sealed class AudiobookService : PhoenixFeatureService
                 new AudiobookTone
                 {
                     Id = item.Id,
-                    Title = item.Title,
+                    Name = item.Title,
                     ParentToneId = item.ParentToneId,
                     Gender = item.ToneGender switch
                     {
@@ -388,7 +388,7 @@ internal sealed class AudiobookService : PhoenixFeatureService
                         2 => ToneGender.Female,
                         _ => ToneGender.Unknown,
                     },
-                    DurationMs = Math.Max(0, item.Duration),
+                    Duration = TimeSpan.FromMilliseconds(Math.Max(0, item.Duration)),
                     IconUrl = item.IconUrl,
                     IsOffline = isOffline,
                 }

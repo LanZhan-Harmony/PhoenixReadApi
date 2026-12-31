@@ -17,25 +17,25 @@ public sealed partial class PhoenixReadApiClient
 
     /// <summary>收藏或移除表情包。</summary>
     /// <param name="imageId">表情 ID。</param>
-    /// <param name="isAdd">true 为收藏添加，false 为移除收藏。</param>
+    /// <param name="active">true 为收藏添加，false 为移除收藏。</param>
     /// <param name="imageUrl">表情 URL（添加时可传入）。</param>
     /// <param name="imageWidth">表情宽度（像素）。</param>
     /// <param name="imageHeight">表情高度（像素）。</param>
     /// <param name="imageType">表情类型编码。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>操作是否成功。</returns>
-    public Task<bool> CollectEmoticonAsync(
+    public Task<bool> SetEmoticonFavoriteAsync(
         string imageId,
-        bool isAdd,
+        bool active,
         string imageUrl = "",
         int imageWidth = 0,
         int imageHeight = 0,
         int imageType = 0,
         CancellationToken cancellationToken = default
     ) =>
-        _emoticon.CollectEmoticonAsync(
+        _emoticon.SetEmoticonFavoriteAsync(
             imageId,
-            isAdd,
+            active,
             imageUrl,
             imageWidth,
             imageHeight,

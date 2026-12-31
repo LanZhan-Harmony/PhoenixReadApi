@@ -215,7 +215,7 @@ internal sealed class FollowService : PhoenixFeatureService
                     {
                         Id = id,
                         Name = ValueNormalizer.First(baseInfo.UserName, id),
-                        Introduction = baseInfo.Description ?? string.Empty,
+                        Description = baseInfo.Description ?? string.Empty,
                         AvatarUrl = baseInfo.UserAvatar,
                     },
                     Gender = baseInfo.Gender,

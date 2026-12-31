@@ -17,7 +17,7 @@ internal static partial class SampleSteps
             () =>
                 client.GetNewDramaRecommendationsAsync(
                     AudienceChannel.All,
-                    limit: 5,
+                    count: 5,
                     cancellationToken: cancellationToken
                 )
         );

@@ -10,7 +10,7 @@ public sealed class DramaSeason
     public string Title { get; init; } = string.Empty;
 
     /// <summary>季序号（从 1 开始）。</summary>
-    public int Index { get; init; }
+    public int SeasonNumber { get; init; }
 
     /// <summary>该季短剧封面图直链。</summary>
     public string CoverUrl { get; init; } = string.Empty;

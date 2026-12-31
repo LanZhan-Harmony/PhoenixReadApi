@@ -173,7 +173,7 @@ public static class SharedScenario
         await Assert.That(user).IsNotNull();
         await Assert.That(user!.Id).IsNotNull();
         await Assert.That(user.Name).IsNotNull();
-        await Assert.That(user.Introduction).IsNotNull();
+        await Assert.That(user.Description).IsNotNull();
         await Assert.That(user.AvatarUrl).IsNotNull();
     }
 
@@ -306,7 +306,7 @@ public static class SharedScenario
         await Assert.That(post).IsNotNull();
         await Assert.That(post!.Id).IsNotNull();
         await Assert.That(post.Title).IsNotNull();
-        await Assert.That(post.PureText).IsNotNull();
+        await Assert.That(post.Text).IsNotNull();
         await Assert.That(post.Images).IsNotNull();
         await Assert.That(post.Topics).IsNotNull();
         await Assert.That(post.LikeCount >= 0).IsTrue();

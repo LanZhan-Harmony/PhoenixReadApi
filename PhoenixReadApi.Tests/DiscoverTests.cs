@@ -120,6 +120,16 @@ public sealed class DiscoverTests
                             "show_type": 504,
                             "cell_name": "PUGC视频",
                             "video_detail": {
+                              "followed_cnt": 123,
+                              "ai_usage_type": 1,
+                              "ugc_user_info": {
+                                "user_id": "1154959089344595",
+                                "base_info": {
+                                  "user_id": "1154959089344595",
+                                  "user_name": "日新阅益",
+                                  "user_avatar": "https://img/avatar.png"
+                                }
+                              },
                               "video_list": [
                                 { "series_id": "9002", "series_title": "短视频A", "content_type": 1001 },
                                 { "series_id": "9003", "series_title": "非短视频应过滤", "content_type": 1 }
@@ -166,6 +176,12 @@ public sealed class DiscoverTests
         await Assert.That(page1.Items.Count).IsEqualTo(2);
         await Assert.That(page1.Items[0].Value is Post).IsTrue();
         await Assert.That(page1.Items[1].Value is ShortVideo).IsTrue();
+        ShortVideo sv = (ShortVideo)page1.Items[1].Value!;
+        await Assert.That(sv.Author.Id).IsEqualTo("1154959089344595");
+        await Assert.That(sv.Author.Name).IsEqualTo("日新阅益");
+        await Assert.That(sv.Author.AvatarUrl).IsEqualTo("https://img/avatar.png");
+        await Assert.That(sv.FavoriteCount).IsEqualTo(123);
+        await Assert.That(sv.IsAiGenerated).IsTrue();
         await Assert.That(page1.HasMore).IsTrue();
 
         DiscoverPage<CommunityDiscoverItem> page2 = await client.GetCommunityDiscoverPageAsync(
@@ -386,18 +402,21 @@ public sealed class DiscoverTests
         using HttpClient httpClient = new(handler);
         using PhoenixReadApiClient client = new(httpClient);
 
-        DiscoverPage<Comic> urban = await client.GetComicDiscoverPageAsync(ComicHotCategory.Urban);
-        await Assert.That(urban.Items.Count).IsEqualTo(2);
-        await Assert.That(urban.Items[0].Title).IsEqualTo("都市漫画A");
+        IReadOnlyList<ComicHotCategory> categories = await client.GetComicDiscoverCategoriesAsync();
+        await Assert.That(categories.Count).IsEqualTo(2);
+        await Assert.That(categories[0].Id).IsEqualTo("1");
+        await Assert.That(categories[0].Name).IsEqualTo("都市");
+        await Assert.That(categories[1].Id).IsEqualTo("5");
+        await Assert.That(categories[1].Name).IsEqualTo("古代言情");
 
-        DiscoverPage<Comic> ancient = await client.GetComicDiscoverPageAsync(
-            ComicHotCategory.AncientRomance
-        );
+        // 首次调用都市（命中缓存，不重复请求 tab/v；都市首屏无预载时走 v1）
+        DiscoverPage<Comic> urban = await client.GetComicDiscoverPageAsync(categories[0].Id);
+        await Assert.That(urban.Items.Count).IsEqualTo(1);
+        DiscoverPage<Comic> ancient = await client.GetComicDiscoverPageAsync(categories[1].Id);
         await Assert.That(ancient.Items.Count).IsEqualTo(1);
         await Assert.That(ancient.Items[0].Title).IsEqualTo("古言漫画A");
-        // 第二次切换分类应命中缓存，不再请求 tab/v
-        await Assert.That(handler.Requests.Count).IsEqualTo(2);
-        string v1Query = handler.Requests[1].Query;
+        await Assert.That(handler.Requests.Count).IsEqualTo(3);
+        string v1Query = handler.Requests[2].Query;
         await Assert.That(v1Query.Contains("category_id=5", StringComparison.Ordinal)).IsTrue();
         await Assert
             .That(v1Query.Contains("plan_id=7301139578562281523", StringComparison.Ordinal))
@@ -405,6 +424,10 @@ public sealed class DiscoverTests
         await Assert
             .That(v1Query.Contains("cell_id=7028545632419708936", StringComparison.Ordinal))
             .IsTrue();
+        // 确认未传非法分类时直接抛 ArgumentException
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await client.GetComicDiscoverPageAsync("99999")
+        );
     }
 
     [Test]
@@ -713,14 +736,14 @@ public sealed class DiscoverTests
     }
 
     [Test]
-    public async Task InvalidComicCategoryThrowsArgumentOutOfRangeException()
+    public async Task InvalidComicCategoryThrowsArgumentException()
     {
         using RecordingHandler handler = new(_ => """{"code":"0","data":{}}""");
         using HttpClient httpClient = new(handler);
         using PhoenixReadApiClient client = new(httpClient);
 
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () =>
-            await client.GetComicDiscoverPageAsync((ComicHotCategory)99999)
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await client.GetComicDiscoverPageAsync("abc")
         );
     }
 

@@ -226,7 +226,7 @@ internal static partial class SampleSteps
                 foreach (DramaSeason season in seasons)
                 {
                     Console.WriteLine(
-                        $"     - 第 {season.Index} 季: 《{season.Title}》 (ID: {season.DramaId}, {season.EpisodeCount}集)"
+                        $"     - 第 {season.SeasonNumber} 季: 《{season.Title}》 (ID: {season.DramaId}, {season.EpisodeCount}集)"
                     );
                 }
             }

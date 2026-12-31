@@ -133,7 +133,7 @@ public sealed class FeatureExpansionTests
             await Assert.That(actor.AvatarUrl).IsNotNull();
             await Assert.That(actor.Popularity).IsNotNull();
             await Assert.That(actor.RepresentativeWork).IsNotNull();
-            await Assert.That(actor.SubTitles).IsNotNull();
+            await Assert.That(actor.Subtitles).IsNotNull();
         }
     }
 

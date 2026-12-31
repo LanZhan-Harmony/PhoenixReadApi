@@ -54,8 +54,8 @@ public sealed class Novel
     /// <summary>连载状态描述文本（如“连载中”、“已完结”）。</summary>
     public string StatusText { get; init; } = string.Empty;
 
-    /// <summary>总章节或连载回数。</summary>
-    public int SerialCount { get; init; }
+    /// <summary>总章节数。</summary>
+    public int ChapterCount { get; init; }
 
     /// <summary>作品总字数。</summary>
     public long WordCount { get; init; }
@@ -64,7 +64,7 @@ public sealed class Novel
     public double Score { get; init; }
 
     /// <summary>当前在读人数（近 14 日 UV）。</summary>
-    public long ReadCount { get; init; }
+    public long ActiveReaderCount { get; init; }
 
     /// <summary>历史累计总阅读量（列表接口未返回时为 0）。</summary>
     public long TotalReadCount { get; init; }

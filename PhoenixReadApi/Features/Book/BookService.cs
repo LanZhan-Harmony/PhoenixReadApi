@@ -818,7 +818,7 @@ internal sealed class BookService : PhoenixFeatureService
                 : string.Empty,
             Name = name,
             AvatarUrl = authorInfo?.UserAvatar ?? string.Empty,
-            Introduction = authorInfo?.Description ?? string.Empty,
+            Description = authorInfo?.Description ?? string.Empty,
         };
     }
 
@@ -846,10 +846,10 @@ internal sealed class BookService : PhoenixFeatureService
             StatusText = statusText,
             CoverUrl = ValueNormalizer.First(info.DetailPageThumbUrl, info.ThumbUrl),
             Score = ValueNormalizer.Score(ValueNormalizer.First(info.FinalScoreV2, info.Score)),
-            ReadCount = Math.Max(0, info.ReadCount),
+            ActiveReaderCount = Math.Max(0, info.ReadCount),
             TotalReadCount = Math.Max(0, info.ReadCountAll),
             FavoriteCount = Math.Max(0, info.ShelfCntHistory),
-            SerialCount = Math.Max(0, info.SerialCount),
+            ChapterCount = Math.Max(0, info.SerialCount),
             WordCount = Math.Max(0, info.WordNumber),
             Tags = SplitTags(info.Tags),
         };
@@ -866,7 +866,7 @@ internal sealed class BookService : PhoenixFeatureService
         return new Comic
         {
             Id = ValueNormalizer.First(primary?.BookId, fallback?.BookId, fallbackId),
-            RelatedNovelId = ValueNormalizer.First(
+            SourceNovelId = ValueNormalizer.First(
                 primary?.RelatedNovelBookId,
                 fallback?.RelatedNovelBookId
             ),
@@ -905,7 +905,7 @@ internal sealed class BookService : PhoenixFeatureService
                     fallback?.Score
                 )
             ),
-            ReadCount = Math.Max(
+            ActiveReaderCount = Math.Max(
                 0,
                 (primary?.ReadCount ?? 0) > 0 ? primary!.ReadCount : fallback?.ReadCount ?? 0
             ),
@@ -921,7 +921,7 @@ internal sealed class BookService : PhoenixFeatureService
                     ? primary!.ShelfCntHistory
                     : fallback?.ShelfCntHistory ?? 0
             ),
-            SerialCount = Math.Max(
+            ChapterCount = Math.Max(
                 0,
                 Math.Max(primary?.SerialCount ?? 0, fallback?.SerialCount ?? 0)
             ),
@@ -943,13 +943,13 @@ internal sealed class BookService : PhoenixFeatureService
         return new Audiobook
         {
             Id = id,
-            RelatedNovelId = ValueNormalizer.First(
+            SourceNovelId = ValueNormalizer.First(
                 primary?.RelatedNovelBookId,
                 fallback?.RelatedNovelBookId
             ),
             Title = ValueNormalizer.First(primary?.BookName, fallback?.BookName),
             Author = author,
-            OriginalAuthor = ValueNormalizer.First(
+            OriginalAuthorName = ValueNormalizer.First(
                 primary?.OriginalAuthor,
                 fallback?.OriginalAuthor,
                 author.Name
@@ -982,7 +982,7 @@ internal sealed class BookService : PhoenixFeatureService
                 fallback?.DetailPageThumbUrl,
                 fallback?.ThumbUrl
             ),
-            ListenCount = Math.Max(
+            ActiveListenerCount = Math.Max(
                 0,
                 (primary?.ListenCount ?? 0) > 0 ? primary!.ListenCount
                     : (fallback?.ListenCount ?? 0) > 0 ? fallback!.ListenCount
@@ -1009,14 +1009,13 @@ internal sealed class BookService : PhoenixFeatureService
                     fallback?.Score
                 )
             ),
-            SerialCount = Math.Max(
+            ChapterCount = Math.Max(
                 0,
                 Math.Max(primary?.SerialCount ?? 0, fallback?.SerialCount ?? 0)
             ),
             WordCount = Math.Max(0, Math.Max(primary?.WordNumber ?? 0, fallback?.WordNumber ?? 0)),
-            DurationSeconds = Math.Max(
-                0,
-                Math.Max(primary?.DurationSeconds ?? 0, fallback?.DurationSeconds ?? 0)
+            Duration = TimeSpan.FromSeconds(
+                Math.Max(0, Math.Max(primary?.DurationSeconds ?? 0, fallback?.DurationSeconds ?? 0))
             ),
             Tags = SplitTags(ValueNormalizer.First(primary?.Tags, fallback?.Tags)),
             ToneIds = ParseToneIds(ValueNormalizer.First(primary?.Tones, fallback?.Tones)),

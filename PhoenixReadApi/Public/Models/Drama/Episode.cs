@@ -19,7 +19,7 @@ public sealed class Episode
     public string CoverUrl { get; init; } = string.Empty;
 
     /// <summary>是否可播放（当服务端标记限制或下架时为 false）。</summary>
-    public bool Playable { get; init; } = true;
+    public bool IsPlayable { get; init; } = true;
 
     /// <summary>是否为竖屏画幅。</summary>
     public bool IsVertical { get; init; }

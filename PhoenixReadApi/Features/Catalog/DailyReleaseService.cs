@@ -151,7 +151,7 @@ internal sealed class DailyReleaseService : PhoenixFeatureService
                 {
                     Drama = drama,
                     IsOnline = item.IsOnline,
-                    PublishTime = publishTime,
+                    ScheduledReleaseAt = publishTime,
                     Note = item.SubInfo,
                     Categories = item.Categories,
                 }

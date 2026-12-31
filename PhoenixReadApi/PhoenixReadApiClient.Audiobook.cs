@@ -21,7 +21,7 @@ public sealed partial class PhoenixReadApiClient
     ) => _book.GetBatchAudiobooksAsync(audiobookIds, cancellationToken);
 
     /// <summary>获取指定有声听书详情页的主播其他书籍与“大家在听”推荐列表。</summary>
-    /// <remarks>如需获取关联的原著小说详情，请使用 <see cref="Audiobook.RelatedNovelId"/> 调用 <see cref="GetNovelDetailsAsync"/> 或 <see cref="GetBatchNovelDetailsAsync"/>。</remarks>
+    /// <remarks>如需获取关联的原著小说详情，请使用 <see cref="Audiobook.SourceNovelId"/> 调用 <see cref="GetNovelDetailsAsync"/> 或 <see cref="GetBatchNovelDetailsAsync"/>。</remarks>
     /// <param name="audiobookId">有声书 ID。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>包含主播其他书籍与推荐有声书的结果对象。</returns>
@@ -31,9 +31,9 @@ public sealed partial class PhoenixReadApiClient
     ) => _book.GetAudiobookRecommendationsAsync(audiobookId, cancellationToken);
 
     /// <summary>解析单章有声听书播放地址与 CENC AES-128 内容解密密钥。</summary>
-    /// <remarks>真人讲书传有声书 ID 与 <c>toneId = 0</c>；AI 智能朗读传原著小说 ID（可从 <see cref="Audiobook.RelatedNovelId"/> 获取）及对应正整数音色 ID。</remarks>
+    /// <remarks>真人讲书传有声书 ID 与 <c>toneId = 0</c>；AI 智能朗读传原著小说 ID（可从 <see cref="Audiobook.SourceNovelId"/> 获取）及对应正整数音色 ID。</remarks>
     /// <param name="audiobookId">作品 ID（真人讲书为有声书 ID，AI 朗读为原著小说 ID）。</param>
-    /// <param name="chapterId">章节 ID（<c>item_id</c>）。</param>
+    /// <param name="chapterId">章节 ID。</param>
     /// <param name="toneId">音色 ID，真人讲书传 <c>0</c>。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>音频播放地址、规格及 CENC 解密信息。</returns>
@@ -76,7 +76,7 @@ public sealed partial class PhoenixReadApiClient
 
     /// <summary>获取单章 AI 朗读的原文高亮时间轴（真人讲书无时间轴时返回空列表）。</summary>
     /// <param name="audiobookId">作品 ID。</param>
-    /// <param name="chapterId">章节 ID（<c>item_id</c>）。</param>
+    /// <param name="chapterId">章节 ID。</param>
     /// <param name="toneId">音色 ID，真人讲书传 <c>0</c>。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>时间轴条目列表；无时间轴数据时为空列表。</returns>

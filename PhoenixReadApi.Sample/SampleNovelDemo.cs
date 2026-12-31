@@ -82,11 +82,9 @@ internal static partial class SampleSteps
         if (firstContent is not null)
         {
             string preview =
-                firstContent.Content.Length > 100
-                    ? firstContent.Content[..100]
-                    : firstContent.Content;
+                firstContent.Text.Length > 100 ? firstContent.Text[..100] : firstContent.Text;
             Console.WriteLine(
-                $"  首章《{firstContent.Title}》段落：{firstContent.ParagraphCount}，正文长度：{firstContent.Content.Length}"
+                $"  首章《{firstContent.Title}》段落：{firstContent.ParagraphCount}，正文长度：{firstContent.Text.Length}"
             );
             Console.WriteLine($"  预览：{preview.Replace("\n", " / ")}");
         }
@@ -108,7 +106,7 @@ internal static partial class SampleSteps
             Console.WriteLine($"  批量获取：{batch?.Count ?? 0}/{nextChapters.Length} 章");
             foreach (NovelChapterContent item in batch ?? [])
             {
-                Console.WriteLine($"    - 《{item.Title}》（{item.Content.Length} 字）");
+                Console.WriteLine($"    - 《{item.Title}》（{item.Text.Length} 字）");
             }
         }
     }

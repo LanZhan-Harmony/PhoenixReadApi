@@ -80,7 +80,7 @@ public sealed class CatalogTests
     {
         using CancellationTokenSource timeout = SharedScenario.CreateTimeout();
         IReadOnlyList<Drama> catalog = await SharedScenario.Client.GetCatalogAsync(
-            CatalogCategory.Comic,
+            CatalogCategory.Animation,
             timeout.Token
         );
 
@@ -210,7 +210,7 @@ public sealed class CatalogTests
             await SharedScenario.Client.GetNewDramaRecommendationsAsync(
                 AudienceChannel.All,
                 offset: 0,
-                limit: 10,
+                count: 10,
                 cancellationToken: timeout.Token
             );
         await Assert.That(page1).IsNotNull();
@@ -228,7 +228,7 @@ public sealed class CatalogTests
                 await SharedScenario.Client.GetNewDramaRecommendationsAsync(
                     AudienceChannel.All,
                     offset: page1.NextOffset,
-                    limit: 10,
+                    count: 10,
                     sessionId: page1.SessionId,
                     cancellationToken: timeout.Token
                 );
@@ -241,7 +241,7 @@ public sealed class CatalogTests
             await SharedScenario.Client.GetNewDramaRecommendationsAsync(
                 AudienceChannel.Female,
                 offset: 0,
-                limit: 10,
+                count: 10,
                 cancellationToken: timeout.Token
             );
         await Assert.That(femalePage.Items.Count > 0).IsTrue();

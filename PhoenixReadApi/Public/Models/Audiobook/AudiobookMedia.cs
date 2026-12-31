@@ -6,14 +6,14 @@ public sealed class AudiobookMedia
     /// <summary>所属作品 ID（真人讲书为有声书 ID，AI 智能朗读为原著小说 ID）。</summary>
     public string AudiobookId { get; init; } = string.Empty;
 
-    /// <summary>章节 ID（<c>item_id</c>）。</summary>
+    /// <summary>章节 ID。</summary>
     public string ChapterId { get; init; } = string.Empty;
 
     /// <summary>音色 ID（真人讲书为 <c>0</c>，AI 智能朗读为正整数音色 ID）。</summary>
     public int ToneId { get; init; }
 
-    /// <summary>服务端音频资源 ID（<c>vid</c>）。用于核对与时间轴是否对应同一版音频流，或作为本地音频缓存与去重键；播放和解密本身不依赖此字段。</summary>
-    public string VideoId { get; init; } = string.Empty;
+    /// <summary>服务端音频资源 ID。用于核对与时间轴是否对应同一版音频流，或作为本地音频缓存与去重键；播放和解密本身不依赖此字段。</summary>
+    public string AudioResourceId { get; init; } = string.Empty;
 
     /// <summary>主播放直链。</summary>
     public string Url { get; init; } = string.Empty;

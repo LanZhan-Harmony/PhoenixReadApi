@@ -73,7 +73,7 @@ internal sealed class NovelCategoryService : PhoenixFeatureService
                     CoverUrl = dto.Cover,
                     Status = status,
                     StatusText = statusText,
-                    ReadCount = dto.ReadCount,
+                    ActiveReaderCount = dto.ReadCount,
                     Tags = tags,
                 }
             );

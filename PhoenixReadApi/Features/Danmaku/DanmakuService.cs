@@ -21,27 +21,27 @@ internal sealed class DanmakuService : PhoenixFeatureService
     internal Task<DanmakuPage> GetAsync(
         string dramaId,
         string videoId,
-        long startMs,
+        long startOffsetMs,
         long durationMs,
         CancellationToken cancellationToken
     )
     {
         string drama = NormalizeDramaId(dramaId);
         string video = NormalizeVideoId(videoId);
-        ValidateRange(startMs, durationMs);
-        return LoadAsync(drama, video, startMs, durationMs, cancellationToken);
+        ValidateRange(startOffsetMs, durationMs);
+        return LoadAsync(drama, video, startOffsetMs, durationMs, cancellationToken);
     }
 
     internal Task<DanmakuPage> GetShortVideoAsync(
         string videoId,
-        long startMs,
+        long startOffsetMs,
         long durationMs,
         CancellationToken cancellationToken
     )
     {
         string video = NormalizeVideoId(videoId);
-        ValidateRange(startMs, durationMs);
-        return LoadAsync(video, video, startMs, durationMs, cancellationToken);
+        ValidateRange(startOffsetMs, durationMs);
+        return LoadAsync(video, video, startOffsetMs, durationMs, cancellationToken);
     }
 
     private static void ValidateRange(long startMs, long durationMs)
@@ -127,8 +127,8 @@ internal sealed class DanmakuService : PhoenixFeatureService
         return new DanmakuPage
         {
             VideoId = videoId,
-            StartMs = startMs,
-            NextMs = nextMs,
+            StartOffsetMs = startMs,
+            NextOffsetMs = nextMs,
             Total = Math.Max(total, items.Count),
             Items = items,
         };

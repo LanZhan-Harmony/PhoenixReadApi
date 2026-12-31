@@ -39,6 +39,7 @@ public sealed partial class PhoenixReadApiClient
     /// <param name="passback">翻页时回传的服务端透传参数。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>短剧分页结果。</returns>
+    /// <remarks>默认首页查询（无筛选、<c>offset = 0</c>、<c>count = 20</c> 且无游标）会并行聚合 Web 搜索建议，即使关闭 <see cref="PhoenixReadApiOptions.EnableWebFallback"/> 仍可能请求搜索建议接口。</remarks>
     public Task<SearchPage<Drama>> SearchDramasAsync(
         string keyword,
         int offset = 0,
@@ -83,22 +84,14 @@ public sealed partial class PhoenixReadApiClient
     /// <param name="passback">翻页时回传的服务端透传参数。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>讨论图文分页结果。</returns>
-    public Task<SearchPage<Post>> SearchDiscussionsAsync(
+    public Task<SearchPage<Post>> SearchPostsAsync(
         string keyword,
         int offset = 0,
         int count = 20,
         string? searchId = null,
         string? passback = null,
         CancellationToken cancellationToken = default
-    ) =>
-        _search.SearchDiscussionsAsync(
-            keyword,
-            offset,
-            count,
-            searchId,
-            passback,
-            cancellationToken
-        );
+    ) => _search.SearchPostsAsync(keyword, offset, count, searchId, passback, cancellationToken);
 
     /// <summary>搜索书籍内容（返回小说 <see cref="Novel"/>、漫画 <see cref="Comic"/> 或有声听书 <see cref="Audiobook"/> 的联合类型）。</summary>
     /// <param name="keyword">搜索关键词，不能为空，最多 80 个字符。</param>

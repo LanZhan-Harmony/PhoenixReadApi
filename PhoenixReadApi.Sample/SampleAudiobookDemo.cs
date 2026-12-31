@@ -59,7 +59,7 @@ internal static partial class SampleSteps
             foreach (AudiobookTone tone in firstTones.Tones.Take(5))
             {
                 Console.WriteLine(
-                    $"    - toneId={tone.Id}：{tone.Title} ({tone.Gender}, {tone.DurationMs} ms)"
+                    $"    - toneId={tone.Id}：{tone.Name} ({tone.Gender}, {tone.Duration.TotalMilliseconds:F0} ms)"
                 );
             }
         }
@@ -99,10 +99,10 @@ internal static partial class SampleSteps
             Console.WriteLine(
                 $"  时间轴：{timepoints.Count} 条，首条 IsTitle={firstPoint.IsTitle} ({firstPoint.StartOffsetMs}~{firstPoint.EndOffsetMs} ms)"
             );
-            if (aiMedia is not null && !string.IsNullOrEmpty(aiMedia.VideoId))
+            if (aiMedia is not null && !string.IsNullOrEmpty(aiMedia.AudioResourceId))
             {
                 Console.WriteLine(
-                    $"  音频资源 VideoId：{aiMedia.VideoId}（可用于校验时间轴一致性）"
+                    $"  音频资源 AudioResourceId：{aiMedia.AudioResourceId}（可用于校验时间轴一致性）"
                 );
             }
         }
@@ -131,7 +131,7 @@ internal static partial class SampleSteps
             () => client.GetAudiobookRecommendationsAsync(humanBook.Audiobook.Id, cancellationToken)
         );
         Console.WriteLine(
-            $"  《{humanBook.Audiobook.Title}》ID={humanBook.Audiobook.Id}，支持TTS：{humanBook.Audiobook.SupportsTextToSpeech}，原著 ID：{humanBook.Audiobook.RelatedNovelId}"
+            $"  《{humanBook.Audiobook.Title}》ID={humanBook.Audiobook.Id}，支持TTS：{humanBook.Audiobook.SupportsTextToSpeech}，原著 ID：{humanBook.Audiobook.SourceNovelId}"
         );
         Console.WriteLine(
             $"  主播其他书籍：{humanRecommendations?.NarratorOtherAudiobooks.Count ?? 0} 本，大家在听：{humanRecommendations?.RecommendedAudiobooks.Count ?? 0} 本"
@@ -164,10 +164,10 @@ internal static partial class SampleSteps
         );
         Console.WriteLine($"  时间轴条数：{humanPoints?.Count ?? 0}（真人讲书预期为 0）");
 
-        if (!string.IsNullOrWhiteSpace(humanBook.Audiobook.RelatedNovelId))
+        if (!string.IsNullOrWhiteSpace(humanBook.Audiobook.SourceNovelId))
         {
             NovelDetails? relatedNovel = await TryAsync("GetNovelDetailsAsync(Related)", () =>
-                client.GetNovelDetailsAsync(humanBook.Audiobook.RelatedNovelId, cancellationToken)
+                client.GetNovelDetailsAsync(humanBook.Audiobook.SourceNovelId, cancellationToken)
             );
             if (relatedNovel is { Chapters.Count: > 0 })
             {
@@ -188,7 +188,7 @@ internal static partial class SampleSteps
                     foreach (AudiobookTone tone in first.Tones.Take(5))
                     {
                         Console.WriteLine(
-                            $"    - toneId={tone.Id}：{tone.Title} ({tone.Gender}, {tone.DurationMs} ms)"
+                            $"    - toneId={tone.Id}：{tone.Name} ({tone.Gender}, {tone.Duration.TotalMilliseconds:F0} ms)"
                         );
                     }
                 }

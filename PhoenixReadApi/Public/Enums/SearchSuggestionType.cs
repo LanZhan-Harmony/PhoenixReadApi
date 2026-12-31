@@ -7,10 +7,10 @@ public enum SearchSuggestionType
     Unknown = 0,
 
     /// <summary>短剧名称。</summary>
-    ShortPlayName = 1,
+    DramaTitle = 1,
 
     /// <summary>短剧分类。</summary>
-    ShortPlayCategory = 2,
+    DramaCategory = 2,
 
     /// <summary>普通搜索词。</summary>
     CommonQuery = 3,
@@ -19,5 +19,5 @@ public enum SearchSuggestionType
     ActorName = 4,
 
     /// <summary>短剧演员相关词。</summary>
-    ShortPlayActor = 5,
+    DramaActor = 5,
 }

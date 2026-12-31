@@ -101,7 +101,7 @@ internal sealed class LikeService : LibraryServiceBase
         CancellationToken cancellationToken
     )
     {
-        postId = NormalizeVideoId(postId);
+        postId = NormalizeNumericId(postId, "红果帖子 ID", paramName: nameof(postId));
         AppResponse<AppOperationResponse> response = await _appTransport
             .PostAsync<AppArticleActionPayload, AppOperationResponse>(
                 "/novel/articleapi/do_action/v1/",

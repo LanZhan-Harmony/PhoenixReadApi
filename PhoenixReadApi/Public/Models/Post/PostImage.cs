@@ -1,7 +1,7 @@
 namespace PhoenixReadApi;
 
-/// <summary>红果圈图文图片信息。</summary>
-public sealed class CircleImage
+/// <summary>图文帖子图片信息。</summary>
+public sealed class PostImage
 {
     /// <summary>图片 URL。</summary>
     public string Url { get; init; } = string.Empty;

@@ -19,7 +19,7 @@ public sealed class NoticeItem
     public string CoverUrl { get; init; } = string.Empty;
 
     /// <summary>起始分集序号（例如追更从第 20 集更新到 30 集）。</summary>
-    public int FromEpisode { get; init; }
+    public int StartEpisodeNumber { get; init; }
 
     /// <summary>当前剧集总集数。</summary>
     public int EpisodeCount { get; init; }

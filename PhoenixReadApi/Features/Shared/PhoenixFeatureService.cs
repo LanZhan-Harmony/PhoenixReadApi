@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using PhoenixReadApi.Internal.Infrastructure.Http;
@@ -75,13 +76,13 @@ internal abstract class PhoenixFeatureService(PhoenixReadClientRuntime runtime)
             query.Offset is < 0 or > 1_000_000
             || query.SessionId.Length > 4096
             || query.SessionId.AsSpan().ContainsAny(InvalidSessionIdChars)
-            || query.Seen.Count > 540
+            || query.SeenIds.Count > 540
         )
         {
             throw new ArgumentException("推荐分类或分页参数无效。", nameof(query));
         }
 
-        foreach (string id in query.Seen)
+        foreach (string id in query.SeenIds)
         {
             string value = id.StartsWith("hongguo:", StringComparison.Ordinal) ? id[8..] : id;
             if (!ValueNormalizer.IsNumericId(value))
@@ -91,37 +92,32 @@ internal abstract class PhoenixFeatureService(PhoenixReadClientRuntime runtime)
         }
     }
 
-    protected static string NormalizeDramaId(string value)
+    protected static string NormalizeNumericId(
+        string value,
+        string displayName,
+        string? prefix = null,
+        string paramName = "value"
+    )
     {
         value = (value ?? string.Empty).Trim();
-        if (value.StartsWith("hongguo:", StringComparison.Ordinal))
+        if (!string.IsNullOrEmpty(prefix) && value.StartsWith(prefix, StringComparison.Ordinal))
         {
-            value = value[8..];
+            value = value[prefix.Length..];
         }
 
         if (!ValueNormalizer.IsNumericId(value))
         {
-            throw new ArgumentException("红果剧集 ID 无效。", nameof(value));
+            throw new ArgumentException($"{displayName}无效。", paramName);
         }
 
         return value;
     }
 
-    protected static string NormalizeVideoId(string value)
-    {
-        value = (value ?? string.Empty).Trim();
-        if (value.StartsWith("hongguo-cenc://", StringComparison.Ordinal))
-        {
-            value = value[15..];
-        }
+    protected static string NormalizeDramaId(string value) =>
+        NormalizeNumericId(value, "红果剧集 ID", "hongguo:", nameof(value));
 
-        if (!ValueNormalizer.IsNumericId(value))
-        {
-            throw new ArgumentException("红果视频 ID 无效。", nameof(value));
-        }
-
-        return value;
-    }
+    protected static string NormalizeVideoId(string value) =>
+        NormalizeNumericId(value, "红果视频 ID", "hongguo-cenc://", nameof(value));
 
     protected static string NormalizeUserId(string value)
     {
@@ -157,6 +153,59 @@ internal abstract class PhoenixFeatureService(PhoenixReadClientRuntime runtime)
         }
 
         return value;
+    }
+
+    protected static Task<T> GetOrStartSharedTask<T>(
+        ConcurrentDictionary<string, Lazy<Task<T>>> pendingMap,
+        string key,
+        Func<Task<T>> factory,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Lazy<Task<T>>? mine = null;
+        Lazy<Task<T>> pending = pendingMap.GetOrAdd(key, _ =>
+        {
+            mine = new Lazy<Task<T>>(factory, LazyThreadSafetyMode.ExecutionAndPublication);
+            return mine;
+        });
+
+        Task<T> task;
+        try
+        {
+            task = pending.Value;
+        }
+        catch
+        {
+            if (ReferenceEquals(pending, mine))
+            {
+                pendingMap.TryRemove(new KeyValuePair<string, Lazy<Task<T>>>(key, pending));
+            }
+
+            throw;
+        }
+
+        if (ReferenceEquals(pending, mine))
+        {
+            _ = task.ContinueWith(
+                static (_, state) =>
+                {
+                    var (map, k, entry) = ((
+                        ConcurrentDictionary<string, Lazy<Task<T>>>,
+                        string,
+                        Lazy<Task<T>>
+                    ))
+                        state!;
+                    map.TryRemove(new KeyValuePair<string, Lazy<Task<T>>>(k, entry));
+                },
+                (pendingMap, key, pending),
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default
+            );
+        }
+
+        return task;
     }
 
     protected static bool IsRecoverable(Exception exception) =>

@@ -1,19 +1,19 @@
 namespace PhoenixReadApi;
 
-/// <summary>查询细粒度阅读或播放进度时的目标描述符（对应 read_progress/get/v）。</summary>
+/// <summary>查询细粒度阅读或播放进度时的目标描述符。</summary>
 public sealed class ProgressQuery
 {
     /// <summary>内容类型。</summary>
     public required PhoenixContentType ContentType { get; init; }
 
-    /// <summary>目标作品 ID（书籍 ID、听书资源 ID 或剧集/合集 ID）。</summary>
+    /// <summary>目标作品或内容的唯一标识。</summary>
     public required string TargetId { get; init; }
 
     /// <summary>构造小说细粒度进度查询项。</summary>
-    /// <param name="bookId">小说 ID。</param>
+    /// <param name="novelId">小说 ID。</param>
     /// <returns>进度查询描述符。</returns>
-    public static ProgressQuery FromNovel(string bookId) =>
-        new() { ContentType = PhoenixContentType.Book, TargetId = bookId };
+    public static ProgressQuery FromNovel(string novelId) =>
+        new() { ContentType = PhoenixContentType.Book, TargetId = novelId };
 
     /// <summary>构造漫画细粒度进度查询项。</summary>
     /// <param name="comicId">漫画 ID。</param>
@@ -22,10 +22,10 @@ public sealed class ProgressQuery
         new() { ContentType = PhoenixContentType.Book, TargetId = comicId };
 
     /// <summary>构造有声书细粒度进度查询项。</summary>
-    /// <param name="bookId">书籍 ID 或听书资源 ID。</param>
+    /// <param name="audiobookId">有声书 ID 或原著小说 ID。</param>
     /// <returns>进度查询描述符。</returns>
-    public static ProgressQuery FromAudiobook(string bookId) =>
-        new() { ContentType = PhoenixContentType.Audiobook, TargetId = bookId };
+    public static ProgressQuery FromAudiobook(string audiobookId) =>
+        new() { ContentType = PhoenixContentType.Audiobook, TargetId = audiobookId };
 
     /// <summary>构造短剧细粒度进度查询项。</summary>
     /// <param name="dramaId">短剧 ID。</param>

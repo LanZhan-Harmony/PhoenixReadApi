@@ -68,7 +68,7 @@ public sealed class AudiobookTests
         await Assert.That(media.AudiobookId).IsEqualTo("10001");
         await Assert.That(media.ChapterId).IsEqualTo("20001");
         await Assert.That(media.ToneId).IsEqualTo(80);
-        await Assert.That(media.VideoId).IsEqualTo("v_inner");
+        await Assert.That(media.AudioResourceId).IsEqualTo("v_inner");
         await Assert.That(media.Url).IsEqualTo("https://cdn.example.com/audio.mp4");
         await Assert.That(media.Container).IsEqualTo(AudioContainer.Mp4);
         await Assert.That(media.Codec).IsEqualTo(AudioCodec.Opus);
@@ -245,7 +245,7 @@ public sealed class AudiobookTests
         await Assert.That(tones[0].OfflineTones[0].IsOffline).IsTrue();
 
         AudiobookDetails details = await client.GetAudiobookDetailsAsync("10001");
-        await Assert.That(details.Audiobook.ListenCount).IsEqualTo(3158);
+        await Assert.That(details.Audiobook.ActiveListenerCount).IsEqualTo(3158);
         await Assert.That(details.Audiobook.TotalListenCount).IsEqualTo(6319724);
         await Assert.That(details.Audiobook.FavoriteCount).IsEqualTo(1343513);
         await Assert.That(details.Audiobook.SupportsTextToSpeech).IsTrue();

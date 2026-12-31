@@ -105,7 +105,7 @@ internal sealed class FavoriteService : LibraryServiceBase
         CancellationToken cancellationToken
     )
     {
-        postId = NormalizeVideoId(postId);
+        postId = NormalizeNumericId(postId, "红果帖子 ID", paramName: nameof(postId));
         AppResponse<AppOperationResponse> response = await _appTransport
             .PostAsync<AppArticleActionPayload, AppOperationResponse>(
                 "/novel/articleapi/do_action/v1/",
@@ -139,7 +139,7 @@ internal sealed class FavoriteService : LibraryServiceBase
         CancellationToken cancellationToken
     )
     {
-        bookId = NormalizeVideoId(bookId);
+        bookId = NormalizeNumericId(bookId, "红果作品 ID", paramName: nameof(bookId));
         AppShelfBookUpdatePayload payload = new()
         {
             IsCancelled = false,
@@ -173,7 +173,7 @@ internal sealed class FavoriteService : LibraryServiceBase
         CancellationToken cancellationToken
     )
     {
-        bookId = NormalizeDramaId(bookId);
+        bookId = NormalizeNumericId(bookId, "红果书籍 ID", paramName: nameof(bookId));
         if (active)
         {
             AppBookShelfAddPayload addPayload = new()
@@ -244,7 +244,7 @@ internal sealed class FavoriteService : LibraryServiceBase
                 .Select(raw => new Novel
                 {
                     Id = raw.BookId,
-                    SerialCount = raw.SerialCount,
+                    ChapterCount = raw.SerialCount,
                     Tags = ParseTags(raw.Tags),
                 }),
         ];
@@ -267,7 +267,7 @@ internal sealed class FavoriteService : LibraryServiceBase
                 .Select(raw => new Comic
                 {
                     Id = raw.BookId,
-                    SerialCount = raw.SerialCount,
+                    ChapterCount = raw.SerialCount,
                     Tags = ParseTags(raw.Tags),
                 }),
         ];
@@ -286,7 +286,7 @@ internal sealed class FavoriteService : LibraryServiceBase
                 .Select(raw => new Audiobook
                 {
                     Id = raw.BookId,
-                    SerialCount = raw.SerialCount,
+                    ChapterCount = raw.SerialCount,
                     Tags = ParseTags(raw.Tags),
                 }),
         ];

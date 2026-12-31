@@ -43,21 +43,21 @@ public sealed partial class PhoenixReadApiClient
     /// <summary>获取新剧推荐的一页（对应应用新剧专区，包含“今日上新”与首发短剧，支持总榜、女频与男频筛选）。</summary>
     /// <param name="channel">受众频道（总榜、女频、男频），默认为 <see cref="AudienceChannel.All"/>。</param>
     /// <param name="offset">分页偏移量，首次请求传 0，后续传入上一页的 <see cref="NewDramaRecommendationPage.NextOffset"/>。</param>
-    /// <param name="limit">每页请求条数，默认为 18，范围为 1 到 50。</param>
+    /// <param name="count">每页请求条数，默认为 18，范围为 1 到 50。</param>
     /// <param name="sessionId">上一页返回的会话 ID，有助于保持推荐流连续性；首次请求可传 null。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>新剧推荐分页结果。</returns>
     public Task<NewDramaRecommendationPage> GetNewDramaRecommendationsAsync(
         AudienceChannel channel = AudienceChannel.All,
         int offset = 0,
-        int limit = 18,
+        int count = 18,
         string? sessionId = null,
         CancellationToken cancellationToken = default
     ) =>
         _catalog.GetNewDramaRecommendationsAsync(
             channel,
             offset,
-            limit,
+            count,
             sessionId,
             cancellationToken
         );
@@ -113,14 +113,14 @@ public sealed partial class PhoenixReadApiClient
     /// <param name="type">短剧内容大类，例如 <see cref="DramaType.LiveDrama"/>。</param>
     /// <param name="offset">分页偏移量；首次请求使用 0，后续使用上一页的 NextOffset。</param>
     /// <param name="sessionId">上一页返回的会话 ID；首次请求可为 null。</param>
-    /// <param name="seen">已经展示过的剧集 ID；可为 null，客户端会去重。</param>
+    /// <param name="seenIds">已经展示过的剧集 ID；可为 null，客户端会去重。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
     /// <returns>包含当前页剧集和下一页状态的 <see cref="RecommendationPage"/>。</returns>
     public Task<RecommendationPage> GetRecommendationsAsync(
         DramaType type,
         int offset = 0,
         string? sessionId = null,
-        IEnumerable<string>? seen = null,
+        IEnumerable<string>? seenIds = null,
         CancellationToken cancellationToken = default
-    ) => _catalog.GetRecommendationsAsync(type, offset, sessionId, seen, cancellationToken);
+    ) => _catalog.GetRecommendationsAsync(type, offset, sessionId, seenIds, cancellationToken);
 }

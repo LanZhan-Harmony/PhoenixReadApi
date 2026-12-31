@@ -14,7 +14,7 @@ public sealed class User
     public string Name { get; init; } = string.Empty;
 
     /// <summary>账号简介。</summary>
-    public string Introduction { get; init; } = string.Empty;
+    public string Description { get; init; } = string.Empty;
 
     /// <summary>账号头像 URL。</summary>
     public string AvatarUrl { get; init; } = string.Empty;

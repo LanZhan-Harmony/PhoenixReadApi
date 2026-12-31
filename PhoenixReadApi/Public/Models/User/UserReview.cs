@@ -10,7 +10,7 @@ public sealed class UserReview
     public Drama Drama { get; init; } = new();
 
     /// <summary>剧评正文内容。</summary>
-    public string Content { get; init; } = string.Empty;
+    public string Text { get; init; } = string.Empty;
 
     /// <summary>用户打分（10分制，如 10、9）。</summary>
     public int Rating { get; init; }

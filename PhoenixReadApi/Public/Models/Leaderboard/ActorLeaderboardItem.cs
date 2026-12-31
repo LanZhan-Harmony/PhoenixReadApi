@@ -25,7 +25,7 @@ public sealed class ActorLeaderboardItem
     public string RepresentativeWork { get; init; } = string.Empty;
 
     /// <summary>副标题文案标签（如“10部作品”、“双周追剧200万人”）。</summary>
-    public IReadOnlyList<string> SubTitles { get; init; } = [];
+    public IReadOnlyList<string> Subtitles { get; init; } = [];
 
     /// <summary>排名变化类型（0: 维持不变, 1: 上升, 2: 下降）。</summary>
     public int RankChangeType { get; init; }

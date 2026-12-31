@@ -134,10 +134,10 @@ internal sealed class CircleService : PhoenixFeatureService
         AppCircleRelatedDrama? relatedDrama = post.Expand.Videos.FirstOrDefault();
         string id = ValueNormalizer.First(post.PostId, string.Empty);
         string text = ValueNormalizer.First(common.Content.PureText, common.Title, string.Empty);
-        List<CircleImage> images = !string.IsNullOrWhiteSpace(common.Cover.Url)
+        List<PostImage> images = !string.IsNullOrWhiteSpace(common.Cover.Url)
             ?
             [
-                new CircleImage
+                new PostImage
                 {
                     Url = common.Cover.Url,
                     Width = common.Cover.Width,
@@ -150,7 +150,7 @@ internal sealed class CircleService : PhoenixFeatureService
         {
             Id = id,
             Title = ValueNormalizer.First(common.Title, text),
-            PureText = text,
+            Text = text,
             Images = images,
             Author = MapCommentUserInfo(common.UserInfo),
             CreatedAtUnixSeconds = Math.Max(0, common.CreatedAt),
@@ -194,7 +194,7 @@ internal sealed class CircleService : PhoenixFeatureService
             Id = id,
             Name = name,
             AvatarUrl = avatar,
-            Introduction = intro,
+            Description = intro,
         };
     }
 

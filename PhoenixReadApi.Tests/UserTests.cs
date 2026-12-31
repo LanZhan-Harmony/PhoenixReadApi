@@ -22,8 +22,8 @@ public sealed class UserTests
         await Assert.That(profile.User.Id).IsEqualTo(scenario.UserId);
         await SharedScenario.AssertValidUser(profile.User);
 
-        await Assert.That(profile.Collections).IsNotNull();
-        await SharedScenario.AssertValidUserPageInfo(profile.CollectionsPage);
+        await Assert.That(profile.Favorites).IsNotNull();
+        await SharedScenario.AssertValidUserPageInfo(profile.FavoritesPage);
 
         await Assert.That(profile.Likes).IsNotNull();
         await SharedScenario.AssertValidUserPageInfo(profile.LikesPage);
@@ -40,7 +40,7 @@ public sealed class UserTests
             await Assert.That(tab.Name).IsNotNull();
         }
 
-        foreach (Drama drama in profile.Collections)
+        foreach (Drama drama in profile.Favorites)
         {
             await SharedScenario.AssertValidDrama(drama);
         }

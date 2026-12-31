@@ -50,7 +50,7 @@ internal static partial class SampleSteps
         if (context.Danmaku is not null)
         {
             Console.WriteLine(
-                $"  弹幕：{context.Danmaku.Items.Count}/{context.Danmaku.Total}，NextMs={context.Danmaku.NextMs}"
+                $"  弹幕：{context.Danmaku.Items.Count}/{context.Danmaku.Total}，NextOffsetMs={context.Danmaku.NextOffsetMs}"
             );
         }
 

@@ -13,5 +13,5 @@ public sealed class RecommendationQuery
     public string SessionId { get; init; } = string.Empty;
 
     /// <summary>之前返回过的剧集 ID。</summary>
-    public IReadOnlyList<string> Seen { get; init; } = [];
+    public IReadOnlyList<string> SeenIds { get; init; } = [];
 }

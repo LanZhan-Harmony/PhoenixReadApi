@@ -6,8 +6,8 @@ public sealed class Audiobook
     /// <summary>听书作品 ID。</summary>
     public string Id { get; init; } = string.Empty;
 
-    /// <summary>关联原著小说 ID（若由原著小说改编）。</summary>
-    public string RelatedNovelId { get; init; } = string.Empty;
+    /// <summary>原著小说 ID（若由原著小说改编）。</summary>
+    public string SourceNovelId { get; init; } = string.Empty;
 
     /// <summary>作品标题。</summary>
     public string Title { get; init; } = string.Empty;
@@ -22,7 +22,7 @@ public sealed class Audiobook
     public User Author { get; init; } = new();
 
     /// <summary>原著作者名称（AI 听书未单独提供时回退 <see cref="Author"/>.<see cref="User.Name"/>）。</summary>
-    public string OriginalAuthor { get; init; } = string.Empty;
+    public string OriginalAuthorName { get; init; } = string.Empty;
 
     /// <summary>数字版权方 / 出品方名称。</summary>
     public string CopyrightOwner { get; init; } = string.Empty;
@@ -49,19 +49,19 @@ public sealed class Audiobook
     public string StatusText { get; init; } = string.Empty;
 
     /// <summary>总集数或章节数。</summary>
-    public int SerialCount { get; init; }
+    public int ChapterCount { get; init; }
 
     /// <summary>关联文本总字数。</summary>
     public long WordCount { get; init; }
 
-    /// <summary>有声总时长（秒）。</summary>
-    public int DurationSeconds { get; init; }
+    /// <summary>有声总时长。</summary>
+    public TimeSpan Duration { get; init; } = TimeSpan.Zero;
 
     /// <summary>作品评分（无评分时为 0）。</summary>
     public double Score { get; init; }
 
-    /// <summary>当前在听人数。</summary>
-    public long ListenCount { get; init; }
+    /// <summary>当前在听人数（若接口未单独提供听书人数，AI 听书等场景可能回退至原著在读人数）。</summary>
+    public long ActiveListenerCount { get; init; }
 
     /// <summary>历史累计总收听量（对于 AI 听书，该值为原著小说的总阅读量；列表接口未返回时为 0）。</summary>
     public long TotalListenCount { get; init; }

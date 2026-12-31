@@ -16,7 +16,7 @@ public sealed class FollowUpdateItem
     public int EpisodeCount { get; init; }
 
     /// <summary>最近观看过的分集序号（从 1 开始，0 表示未观看）。</summary>
-    public int LatestWatchedEpisodeIndex { get; init; }
+    public int LatestWatchedEpisodeNumber { get; init; }
 
     /// <summary>是否已观看到最新更新的分集。</summary>
     public bool HasWatchedLatest { get; init; }

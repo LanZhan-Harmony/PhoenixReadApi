@@ -200,7 +200,7 @@ public sealed class BookDetailsExtensionsTests
 
         NovelDetails details = await client.GetNovelDetailsAsync("100");
         await Assert.That(details.Novel.Title).IsEqualTo("测试小说");
-        await Assert.That(details.Novel.ReadCount).IsEqualTo(29773);
+        await Assert.That(details.Novel.ActiveReaderCount).IsEqualTo(29773);
         await Assert.That(details.Novel.CopyrightOwner).IsEqualTo("名田文化");
         await Assert.That(details.Novel.Publisher).IsEqualTo("湖南文艺出版社");
         await Assert.That(details.Novel.Isbn).IsEqualTo("9787540496715");
@@ -391,12 +391,12 @@ public sealed class BookDetailsExtensionsTests
         );
 
         ComicDetails details = await client.GetComicDetailsAsync("500");
-        await Assert.That(details.Comic.RelatedNovelId).IsEqualTo("599");
+        await Assert.That(details.Comic.SourceNovelId).IsEqualTo("599");
         await Assert.That(details.Comic.CopyrightOwner).IsEqualTo("YZK");
         await Assert.That(details.Comic.CreatedAtUnixSeconds).IsEqualTo(1659065850);
         await Assert.That(details.Comic.UpdatedAtUnixSeconds).IsEqualTo(1665676837);
         await Assert.That(details.Comic.LatestChapterTitle).IsEqualTo("第98话");
-        await Assert.That(details.Comic.ReadCount).IsEqualTo(2800);
+        await Assert.That(details.Comic.ActiveReaderCount).IsEqualTo(2800);
         await Assert.That(details.Comic.TotalReadCount).IsEqualTo(2475785);
         await Assert.That(details.Comic.FavoriteCount).IsEqualTo(276776);
         await Assert.That(details.RecommendedComics.Count).IsEqualTo(1);
@@ -491,8 +491,8 @@ public sealed class BookDetailsExtensionsTests
         );
 
         AudiobookDetails details = await client.GetAudiobookDetailsAsync("700");
-        await Assert.That(details.Audiobook.RelatedNovelId).IsEqualTo("800");
-        await Assert.That(details.Audiobook.OriginalAuthor).IsEqualTo("东周公子南");
+        await Assert.That(details.Audiobook.SourceNovelId).IsEqualTo("800");
+        await Assert.That(details.Audiobook.OriginalAuthorName).IsEqualTo("东周公子南");
         await Assert.That(details.Audiobook.CopyrightOwner).IsEqualTo("汉大");
         await Assert.That(details.Audiobook.CreatedAtUnixSeconds).IsEqualTo(1741012869);
         await Assert.That(details.Audiobook.UpdatedAtUnixSeconds).IsEqualTo(1798459650);

@@ -18,15 +18,15 @@ public sealed class CommentsAndDanmakuTests
         DanmakuPage danmaku = await SharedScenario.Client.GetDramaEpisodeDanmakuAsync(
             scenario.DramaId,
             scenario.Episode.VideoId,
-            startMs: 0,
+            startOffsetMs: 0,
             durationMs: 60_000,
             timeout.Token
         );
 
         await Assert.That(danmaku).IsNotNull();
         await Assert.That(danmaku.VideoId).IsEqualTo(scenario.Episode.VideoId);
-        await Assert.That(danmaku.StartMs).IsEqualTo(0L);
-        await Assert.That(danmaku.NextMs >= danmaku.StartMs).IsTrue();
+        await Assert.That(danmaku.StartOffsetMs).IsEqualTo(0L);
+        await Assert.That(danmaku.NextOffsetMs >= danmaku.StartOffsetMs).IsTrue();
         await Assert.That(danmaku.Total >= 0).IsTrue();
         await Assert.That(danmaku.Items).IsNotNull();
 
@@ -36,7 +36,9 @@ public sealed class CommentsAndDanmakuTests
             await Assert.That(string.IsNullOrWhiteSpace(item.Id)).IsFalse();
             await Assert.That(item.Text).IsNotNull();
             await Assert
-                .That(item.OffsetMs >= danmaku.StartMs && item.OffsetMs <= danmaku.NextMs)
+                .That(
+                    item.OffsetMs >= danmaku.StartOffsetMs && item.OffsetMs <= danmaku.NextOffsetMs
+                )
                 .IsTrue();
         }
     }

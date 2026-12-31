@@ -114,7 +114,7 @@ internal sealed class PostService : PhoenixFeatureService
         AppCirclePostStat stat = post.Stat;
         AppCirclePostContent content = common.Content;
 
-        List<CircleImage> images = [];
+        List<PostImage> images = [];
         List<string> topics = [];
 
         if (!string.IsNullOrWhiteSpace(content.Text))
@@ -142,7 +142,7 @@ internal sealed class PostService : PhoenixFeatureService
                                 if (!string.IsNullOrWhiteSpace(img.WebUrl))
                                 {
                                     images.Add(
-                                        new CircleImage
+                                        new PostImage
                                         {
                                             Url = img.WebUrl,
                                             Width = img.Width,
@@ -178,7 +178,7 @@ internal sealed class PostService : PhoenixFeatureService
         if (images.Count == 0 && !string.IsNullOrWhiteSpace(common.Cover.Url))
         {
             images.Add(
-                new CircleImage
+                new PostImage
                 {
                     Url = common.Cover.Url,
                     Width = common.Cover.Width,
@@ -228,7 +228,7 @@ internal sealed class PostService : PhoenixFeatureService
         {
             Id = post.PostId,
             Title = title,
-            PureText = content.PureText,
+            Text = content.PureText,
             Images = images,
             Topics = topics,
             Author = CircleService.MapCommentUserInfo(common.UserInfo),
