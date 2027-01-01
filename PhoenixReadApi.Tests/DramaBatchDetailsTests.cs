@@ -70,6 +70,63 @@ public sealed class DramaBatchDetailsTests
         await Assert.That(details[0].SourceNovel?.Title).IsEqualTo("一品布衣原著");
     }
 
+    [Test]
+    public async Task GetDramaDetailsAsync_MapsSiblingVideoRelateBookToSourceNovel()
+    {
+        using StubHandler handler = new(request =>
+        {
+            string path = request.RequestUri?.AbsolutePath ?? string.Empty;
+            if (path == "/service/2/device_register/")
+            {
+                return JsonResponse("""{"device_id":1234567890,"install_id":9876543210}""");
+            }
+
+            if (path == "/novel/player/video_detail/v1/")
+            {
+                return JsonResponse(
+                    """
+                    {
+                      "code": 0,
+                      "message": "ok",
+                      "data": {
+                        "video_data": {
+                          "series_id": "7567664386936949784",
+                          "series_title": "冒姓琅琊",
+                          "episode_cnt": 1,
+                          "video_list": [
+                            { "vid": "7567664386936949785", "vid_index": 1, "title": "第1集" }
+                          ]
+                        },
+                        "video_relate_book": {
+                          "book_info": {
+                            "book_id": "7414011485757639704",
+                            "book_name": "关于南朝贵公子是我冒充的这回事",
+                            "creation_status": "1",
+                            "tags": "历史古代,魂穿"
+                          }
+                        }
+                      }
+                    }
+                    """
+                );
+            }
+
+            return JsonResponse("""{"code":0,"message":"ok"}""");
+        });
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(
+            httpClient,
+            new PhoenixReadApiOptions { EnableNativeSignerFallback = false, RetryCount = 0 }
+        );
+
+        DramaDetails details = await client.GetDramaDetailsAsync("7567664386936949784");
+        await Assert.That(details.SourceNovel).IsNotNull();
+        await Assert.That(details.SourceNovel!.Id).IsEqualTo("7414011485757639704");
+        await Assert.That(details.SourceNovel.Title).IsEqualTo("关于南朝贵公子是我冒充的这回事");
+        await Assert.That(details.SourceNovel.Status).IsEqualTo(ReleaseStatus.Ongoing);
+    }
+
     private static HttpResponseMessage JsonResponse(string json) =>
         new(HttpStatusCode.OK)
         {

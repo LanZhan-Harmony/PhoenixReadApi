@@ -349,6 +349,7 @@ internal sealed class UserService : PhoenixFeatureService
             CanFollow = ugc?.UserRelation?.CanFollow ?? true,
             IsFollowing = ugc?.UserRelation?.RelationType is 2 or 4,
             BackgroundCoverUrl = bgCover,
+            LargeAvatarUrl = ugc?.BaseInfo?.ExpandUserAvatar ?? string.Empty,
             Works = worksPage.Items,
             WorksPage = new UserWorkPage
             {

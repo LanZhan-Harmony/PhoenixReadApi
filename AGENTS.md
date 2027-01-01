@@ -51,7 +51,7 @@ Contracts (App / Web / Shared)
 | 认证用户 | `AuthenticatedUser` | `CurrentUserInfo`、`AppCurrentUserInfo` |
 | 公共 XML 文档 | 仅描述面向调用方的语义与用法 | 禁止泄露内部协议字段名（如 `对应 <c>...</c>`） |
 
-4. **多态与目标描述符**：同一接口返回多种实体时优先使用 C# 15 `public readonly union`（如 `VideoSearchItem`, `UserWork`, `RelatedWorkItem`, `RecommendationFeedItem`, `CircleItem`）；跨多种目标的统一操作使用轻量描述符（如 `CommentTarget`、`HistoryDeleteEntry`）配合 `From*` 静态工厂方法，避免方法数量按“目标 × 动作”笛卡尔积膨胀。
+4. **多态与目标描述符**：同一接口返回多种实体时优先使用 C# 15 `public readonly union`（如 `VideoSearchItem`, `UserWork`, `RecommendationFeedItem`, `CircleItem`）；跨多种目标的统一操作使用轻量描述符（如 `CommentTarget`、`HistoryDeleteEntry`）配合 `From*` 静态工厂方法，避免方法数量按“目标 × 动作”笛卡尔积膨胀。
 5. **命名空间遮蔽处理**：当 `PhoenixReadApi.Internal.Features.[Domain]` 与根空间模型同名导致 `CS0118` 时，**必须在文件范围 `namespace ...;` 声明之后**添加显式别名（如 `using Drama = PhoenixReadApi.Drama;`），禁止写在 `namespace` 之前，也禁止把公共类改名为 `DramaModel`。
 
 ## 3. 编码与序列化边界

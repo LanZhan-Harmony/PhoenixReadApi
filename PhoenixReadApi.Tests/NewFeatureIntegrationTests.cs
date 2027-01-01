@@ -45,11 +45,10 @@ public sealed class NewFeatureIntegrationTests
 
         try
         {
-            IReadOnlyList<RelatedWorkItem> related =
-                await SharedScenario.Client.GetDramaRelatedWorksAsync(
-                    scenario.DramaId,
-                    timeout.Token
-                );
+            IReadOnlyList<Drama> related = await SharedScenario.Client.GetDramaRelatedDramasAsync(
+                scenario.DramaId,
+                timeout.Token
+            );
 
             await Assert.That(related).IsNotNull();
 

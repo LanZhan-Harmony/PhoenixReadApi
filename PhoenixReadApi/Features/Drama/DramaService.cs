@@ -18,7 +18,6 @@ namespace PhoenixReadApi.Internal.Features.Drama;
 
 using Drama = PhoenixReadApi.Drama;
 using Post = PhoenixReadApi.Post;
-using User = PhoenixReadApi.User;
 
 /// <summary>加载详情、校验分集归属，并缓存已完成的结果。</summary>
 internal sealed partial class DramaService : PhoenixFeatureService
@@ -161,7 +160,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
             AlbumId = detail.EffectiveAlbumId,
             IsMultiSeason = detail.IsMultiSeason,
             SeasonNumber = detail.SeasonIndex > 0 ? detail.SeasonIndex : 1,
-            SourceNovel = MapSourceNovel(detail.RelateBook),
+            SourceNovel = MapSourceNovel(data?.RelateBook) ?? MapSourceNovel(detail.RelateBook),
         };
     }
 
@@ -490,7 +489,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
         ];
     }
 
-    internal async Task<IReadOnlyList<RelatedWorkItem>> GetDramaRelatedWorksAsync(
+    internal async Task<IReadOnlyList<Drama>> GetDramaRelatedDramasAsync(
         string dramaId,
         CancellationToken cancellationToken
     )
@@ -511,30 +510,21 @@ internal sealed partial class DramaService : PhoenixFeatureService
             .ConfigureAwait(false);
 
         AppPlanCellDto? relatedCell = plan.Data.FirstOrDefault(static c => c.ShowType == 547);
-        List<RelatedWorkItem> relatedWorks = [];
+        List<Drama> relatedDramas = [];
         HashSet<string> seenRelated = [with(StringComparer.Ordinal)];
         if (relatedCell is not null)
         {
             foreach (DramaDto dto in relatedCell.VideoData)
             {
                 Drama drama = DramaMapper.FromDto(dto, "短剧");
-                if (drama.Id.Length > 0 && seenRelated.Add("d:" + drama.Id))
+                if (drama.Id.Length > 0 && seenRelated.Add(drama.Id))
                 {
-                    relatedWorks.Add(drama);
-                }
-            }
-
-            foreach (AppPlanBookDto book in relatedCell.BookData)
-            {
-                Novel novel = MapPlanBook(book);
-                if (novel.Id.Length > 0 && seenRelated.Add("n:" + novel.Id))
-                {
-                    relatedWorks.Add(novel);
+                    relatedDramas.Add(drama);
                 }
             }
         }
 
-        return relatedWorks;
+        return relatedDramas;
     }
 
     internal async Task<RecommendationFeedPage> GetDramaGuessYouLikeAsync(
@@ -694,36 +684,6 @@ internal sealed partial class DramaService : PhoenixFeatureService
             NextOffset = nextOffset,
             HasMore = hasMore,
             Items = items,
-        };
-    }
-
-    private static Novel MapPlanBook(AppPlanBookDto book)
-    {
-        ReleaseStatus status = book.CreationStatus switch
-        {
-            "1" => ReleaseStatus.Ongoing,
-            "2" => ReleaseStatus.Completed,
-            _ => ReleaseStatus.Unknown,
-        };
-
-        IReadOnlyList<string> tags = string.IsNullOrWhiteSpace(book.Tags)
-            ? []
-            : book.Tags.Split(
-                ',',
-                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
-            );
-
-        return new Novel
-        {
-            Id = book.BookId,
-            Title = book.BookName,
-            Author = new User { Name = book.Author },
-            Description = book.Abstract,
-            Status = status,
-            CoverUrl = book.ThumbUrl,
-            ActiveReaderCount = book.ReadCount,
-            ChapterCount = book.SerialCount,
-            Tags = tags,
         };
     }
 

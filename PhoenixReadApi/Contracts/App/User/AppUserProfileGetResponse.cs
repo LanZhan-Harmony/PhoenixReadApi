@@ -50,6 +50,10 @@ internal sealed class AppUgcUserBaseInfo
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string UserAvatar { get; init; } = string.Empty;
 
+    [JsonPropertyName("expand_user_avatar")]
+    [JsonConverter(typeof(FlexibleStringConverter))]
+    public string ExpandUserAvatar { get; init; } = string.Empty;
+
     [JsonPropertyName("description")]
     [JsonConverter(typeof(FlexibleStringConverter))]
     public string Description { get; init; } = string.Empty;

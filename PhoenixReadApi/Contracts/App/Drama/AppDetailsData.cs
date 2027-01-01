@@ -7,4 +7,7 @@ internal sealed class AppDetailsData
 {
     [JsonPropertyName("video_data")]
     public DramaDto VideoData { get; init; } = new();
+
+    [JsonPropertyName("video_relate_book")]
+    public DramaRelateBookContainerDto RelateBook { get; init; } = new();
 }

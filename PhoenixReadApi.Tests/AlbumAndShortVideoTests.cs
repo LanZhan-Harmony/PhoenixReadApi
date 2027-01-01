@@ -1064,12 +1064,11 @@ public sealed class AlbumAndShortVideoTests
         using HttpClient httpClient = new(handler);
         using PhoenixReadApiClient client = new(httpClient);
 
-        IReadOnlyList<RelatedWorkItem> related = await client.GetDramaRelatedWorksAsync(
+        IReadOnlyList<Drama> related = await client.GetDramaRelatedDramasAsync(
             "7527125460430375961"
         );
-        await Assert.That(related.Count).IsEqualTo(2);
-        await Assert.That((related[0].Value as Drama)?.Id).IsEqualTo("7593750960325790745");
-        await Assert.That((related[1].Value as Novel)?.Id).IsEqualTo("7111111111111111111");
+        await Assert.That(related.Count).IsEqualTo(1);
+        await Assert.That(related[0].Id).IsEqualTo("7593750960325790745");
 
         RecommendationFeedPage page1 = await client.GetDramaGuessYouLikeAsync(
             "7527125460430375961"
@@ -1593,11 +1592,11 @@ public sealed class AlbumAndShortVideoTests
             .That((likes.Items[3].Target.Value as Post)?.Id)
             .IsEqualTo("7684461338474578456");
 
-        IReadOnlyList<RelatedWorkItem> related = await client.GetDramaRelatedWorksAsync(
+        IReadOnlyList<Drama> related = await client.GetDramaRelatedDramasAsync(
             "7710882919933283352"
         );
         await Assert.That(related.Count).IsEqualTo(1);
-        await Assert.That((related[0].Value as Drama)?.Status).IsEqualTo(ReleaseStatus.Upcoming);
+        await Assert.That(related[0].Status).IsEqualTo(ReleaseStatus.Upcoming);
     }
 
     [Test]

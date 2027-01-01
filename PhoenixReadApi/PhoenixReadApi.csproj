@@ -17,7 +17,7 @@
 
   <PropertyGroup>
     <PackageId>PhoenixReadApi</PackageId>
-    <Version>0.2.0-preview.8</Version>
+    <Version>0.2.0-preview.9</Version>
     <Authors>LanZhan-Harmony</Authors>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/LanZhan-Harmony/PhoenixReadApi</PackageProjectUrl>
@@ -27,9 +27,9 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Description>红果免费短剧 API。
 
-支持剧库浏览、搜索、分集播放、弹幕、评论、收藏与历史记录等功能。
+支持短剧、合集、短视频、图文、小说、漫画、听书、弹幕、评论、收藏与历史记录等功能。
 兼容 NativeAOT。</Description>
-    <PackageReleaseNotes>首个剧库、搜索、播放和弹幕客户端版本。</PackageReleaseNotes>
+    <PackageReleaseNotes>首个客户端版本。</PackageReleaseNotes>
     <PackageIcon>Icon.png</PackageIcon>
   </PropertyGroup>
 

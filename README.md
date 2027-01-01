@@ -389,21 +389,14 @@ foreach (DramaCredit credit in details.Drama.Credits)
 IReadOnlyList<DramaSeason> seasons = await client.GetDramaSeasonsAsync("74123456789", cts.Token);
 foreach (DramaSeason season in seasons)
 {
-    Console.WriteLine($"  - 第 {season.Index} 季: 《{season.Title}》 ({season.EpisodeCount}集)");
+    Console.WriteLine($"  - 第 {season.SeasonNumber} 季: 《{season.Title}》 ({season.EpisodeCount}集)");
 }
 
-// 详情页“相关作品”（同系列其他季、同 IP 短剧或原著小说）与“猜你喜欢”信息流
-IReadOnlyList<RelatedWorkItem> relatedWorks = await client.GetDramaRelatedWorksAsync("74123456789", cts.Token);
-foreach (RelatedWorkItem work in relatedWorks)
+// 详情页“相关作品”（同系列其他季、同 IP 短剧）与“猜你喜欢”信息流
+IReadOnlyList<Drama> relatedDramas = await client.GetDramaRelatedDramasAsync("74123456789", cts.Token);
+foreach (Drama drama in relatedDramas)
 {
-    if (work.Value is Drama drama)
-    {
-        Console.WriteLine($"  - 相关短剧: 《{drama.Title}》 评分: {drama.Score}");
-    }
-    else if (work.Value is Novel novel)
-    {
-        Console.WriteLine($"  - 原著小说: 《{novel.Title}》 作者: {novel.Author}");
-    }
+    Console.WriteLine($"  - 相关短剧: 《{drama.Title}》 评分: {drama.Score}");
 }
 
 RecommendationFeedPage guessPage = await client.GetDramaGuessYouLikeAsync("74123456789", cancellationToken: cts.Token);

@@ -278,4 +278,79 @@ public sealed class UserTests
         await Assert.That((int)favorite).IsEqualTo(10);
         await Assert.That((int)work).IsEqualTo(23);
     }
+
+    [Test]
+    public async Task TestGetUserProfileAsync_MapsLargeAvatarUrl()
+    {
+        const string smallAvatar =
+            "https://p3-reading-sign.fqnovelpic.com/novel-pic/abc~tplv-s85hriknmn-jpeg-v1:144:0.heic";
+        const string largeAvatar =
+            "https://p3-reading-sign.fqnovelpic.com/novel-pic/abc~tplv-s85hriknmn-jpeg.jpeg";
+        const string bgCover = "https://p3-reading-sign.fqnovelpic.com/tos-cn-i-1yzifmftcy/bg.heic";
+
+        using StubHandler handler = new(req =>
+        {
+            string path = req.RequestUri?.AbsolutePath ?? string.Empty;
+            if (path == "/service/2/device_register/")
+            {
+                return JsonResponse("""{"device_id":1234567890,"install_id":9876543210}""");
+            }
+
+            if (path.StartsWith("/reading/user/profile/get/", StringComparison.Ordinal))
+            {
+                return JsonResponse(
+                    $$$"""
+                    {
+                      "code": 0,
+                      "data": {
+                        "bg_cover": "{{{bgCover}}}",
+                        "ugc_user": {
+                          "base_info": {
+                            "user_id": "4431495042959691",
+                            "user_name": "测试演员",
+                            "user_avatar": "{{{smallAvatar}}}",
+                            "expand_user_avatar": "{{{largeAvatar}}}",
+                            "description": "演员简介"
+                          }
+                        }
+                      }
+                    }
+                    """
+                );
+            }
+
+            if (path.StartsWith("/novel/commentapi/user/profile/", StringComparison.Ordinal))
+            {
+                return JsonResponse("""{"code":0,"data":{"tab_list":[],"data_list":[]}}""");
+            }
+
+            return JsonResponse("""{"code":0,"data":{}}""");
+        });
+
+        using HttpClient httpClient = new(handler);
+        using PhoenixReadApiClient client = new(
+            httpClient,
+            new PhoenixReadApiOptions { EnableNativeSignerFallback = false, RetryCount = 0 }
+        );
+
+        UserProfile profile = await client.GetUserProfileAsync("4431495042959691");
+        await Assert.That(profile.User.AvatarUrl).IsEqualTo(smallAvatar);
+        await Assert.That(profile.LargeAvatarUrl).IsEqualTo(largeAvatar);
+        await Assert.That(profile.BackgroundCoverUrl).IsEqualTo(bgCover);
+    }
+
+    private static HttpResponseMessage JsonResponse(string json) =>
+        new(System.Net.HttpStatusCode.OK)
+        {
+            Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+        };
+
+    private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder)
+        : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        ) => Task.FromResult(responder(request));
+    }
 }

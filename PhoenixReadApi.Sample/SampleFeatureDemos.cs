@@ -231,27 +231,17 @@ internal static partial class SampleSteps
                 }
             }
 
-            IReadOnlyList<RelatedWorkItem>? related = await TryAsync(
-                "GetDramaRelatedWorksAsync",
-                () => client.GetDramaRelatedWorksAsync(sampleDrama.Id, cancellationToken)
+            IReadOnlyList<Drama>? related = await TryAsync("GetDramaRelatedDramasAsync", () =>
+                client.GetDramaRelatedDramasAsync(sampleDrama.Id, cancellationToken)
             );
-            PrintCount("  相关作品数", related?.Count);
+            PrintCount("  相关短剧数", related?.Count);
             if (related?.Count > 0)
             {
-                foreach (RelatedWorkItem item in related.Take(3))
+                foreach (Drama drama in related.Take(3))
                 {
-                    if (item.Value is Drama drama)
-                    {
-                        Console.WriteLine(
-                            $"     - 相关短剧: 《{drama.Title}》 ({drama.EpisodeCount}集) - 评分: {drama.Score}"
-                        );
-                    }
-                    else if (item.Value is Novel novel)
-                    {
-                        Console.WriteLine(
-                            $"     - 原著小说: 《{novel.Title}》 - 作者: {novel.Author}"
-                        );
-                    }
+                    Console.WriteLine(
+                        $"     - 相关短剧: 《{drama.Title}》 ({drama.EpisodeCount}集) - 评分: {drama.Score}"
+                    );
                 }
             }
 

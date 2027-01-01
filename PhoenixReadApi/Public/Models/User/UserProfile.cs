@@ -42,6 +42,9 @@ public sealed class UserProfile
     /// <summary>主页顶部背景封面图 URL。</summary>
     public string BackgroundCoverUrl { get; init; } = string.Empty;
 
+    /// <summary>账号主页高清大图头像 URL（未提供时为空字符串）。</summary>
+    public string LargeAvatarUrl { get; init; } = string.Empty;
+
     /// <summary>账号主页作品（短剧作品或剧评作品列表，优先加载第 16 号作品 Tab）。</summary>
     public IReadOnlyList<UserWork> Works { get; init; } = [];
 
