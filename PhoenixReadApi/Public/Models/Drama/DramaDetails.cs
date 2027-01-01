@@ -18,6 +18,6 @@ public sealed class DramaDetails
     /// <summary>当前剧集在多季合集中的季序号（从 1 开始）。</summary>
     public int SeasonNumber { get; init; } = 1;
 
-    /// <summary>该短剧改编的原著小说信息（若服务端有提供）。</summary>
+    /// <summary>该短剧改编的原著小说基础摘要（若服务端有提供；不含作者、章节数、简介等完整字段，如需完整元数据请使用 <see cref="Novel.Id"/> 调用 <see cref="PhoenixReadApiClient.GetNovelDetailsAsync"/>）。</summary>
     public Novel? SourceNovel { get; init; }
 }

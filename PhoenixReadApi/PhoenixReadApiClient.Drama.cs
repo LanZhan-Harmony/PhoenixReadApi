@@ -35,15 +35,6 @@ public sealed partial class PhoenixReadApiClient
         CancellationToken cancellationToken = default
     ) => _drama.GetDramaSeasonsAsync(dramaId, cancellationToken);
 
-    /// <summary>获取指定短剧详情页的“相关作品”短剧列表（同系列其他季、同 IP 短剧）。</summary>
-    /// <param name="dramaId">短剧 ID。</param>
-    /// <param name="cancellationToken">用于取消请求的令牌。</param>
-    /// <returns>相关短剧列表。</returns>
-    public Task<IReadOnlyList<Drama>> GetDramaRelatedDramasAsync(
-        string dramaId,
-        CancellationToken cancellationToken = default
-    ) => _drama.GetDramaRelatedDramasAsync(dramaId, cancellationToken);
-
     /// <summary>获取预约或待播剧集关联的预告短视频详情列表（拿到后可用 <see cref="ResolveShortVideoMediaAsync(ShortVideo, CancellationToken)"/> 解析播放地址）。</summary>
     /// <param name="drama">包含 <see cref="Drama.TrailerVideoIds"/> 的剧集对象。</param>
     /// <param name="cancellationToken">用于取消请求的令牌。</param>
@@ -78,6 +69,15 @@ public sealed partial class PhoenixReadApiClient
         IEnumerable<string> trailerVideoIds,
         CancellationToken cancellationToken = default
     ) => _shortVideo.GetBatchDetailsAsync(trailerVideoIds, cancellationToken);
+
+    /// <summary>获取指定短剧详情页的“相关作品”短剧列表（同系列其他季、同 IP 短剧）。</summary>
+    /// <param name="dramaId">短剧 ID。</param>
+    /// <param name="cancellationToken">用于取消请求的令牌。</param>
+    /// <returns>相关短剧列表。</returns>
+    public Task<IReadOnlyList<Drama>> GetDramaRelatedDramasAsync(
+        string dramaId,
+        CancellationToken cancellationToken = default
+    ) => _drama.GetDramaRelatedDramasAsync(dramaId, cancellationToken);
 
     /// <summary>获取指定短剧详情页的“猜你喜欢”推荐信息流（支持首页拉取与后续翻页）。</summary>
     /// <param name="dramaId">当前短剧 ID。</param>

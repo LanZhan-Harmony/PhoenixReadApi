@@ -695,12 +695,9 @@ internal sealed partial class DramaService : PhoenixFeatureService
             return null;
         }
 
-        ReleaseStatus status = info.CreationStatus switch
-        {
-            "1" => ReleaseStatus.Ongoing,
-            "2" => ReleaseStatus.Completed,
-            _ => ReleaseStatus.Unknown,
-        };
+        (ReleaseStatus status, string statusText) = ValueNormalizer.NovelStatus(
+            info.CreationStatus
+        );
 
         IReadOnlyList<string> tags = string.IsNullOrWhiteSpace(info.Tags)
             ? []
@@ -715,6 +712,7 @@ internal sealed partial class DramaService : PhoenixFeatureService
             Title = info.BookName,
             ShortTitle = info.BookShortName,
             Status = status,
+            StatusText = statusText,
             CoverUrl = info.ThumbUrl,
             ActiveReaderCount = info.ReadCount,
             Tags = tags,
